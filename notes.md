@@ -16,11 +16,27 @@ Working notes, 25 December 2026. These capture the project discussion and resear
 ## Proposed planning algorithm (not yet implemented)
 1. Collect editable balance, salary and dates, daily and future expenses, reserve, goals and purchase details.
 2. Project daily or monthly cash flows: balance = opening balance + inflows - expenses - planned payments.
-3. Include each goal contribution once, show assumptions, and check the reserve over the full horizon.
+3. Include each goal contribution once, show assumptions, and check the reserve over the safety window for that payment (see below).
 4. After a feasible plan, estimate one-time saving room as max(0, minimum projected balance minus reserve).
 5. Compare buy, wait, lower-cost alternatives and user-chosen spending changes; recheck every cash-flow path.
 6. Compare total costs, including fees and terms, and display sources, eligibility and freshness of offers.
 7. Show projected goal dates and shortfalls, allow opt-in reminders, and count savings only when set aside.
+
+## Safety window by payment type (agreed 25 December 2026, not yet implemented)
+The code currently checks every payment over at least 12 months. Planned change:
+
+| Payment | Must stay above the minimum balance for | After that |
+| --- | --- | --- |
+| One-time, up to one month's take-home pay | 90 days | Warn about any shortfall up to 12 months |
+| One-time, above one month's take-home pay | 12 months | Not applicable |
+| EMI, any size | 12 months or past the last instalment, whichever is later | Not applicable |
+
+- Why: with one 12-month rule, someone heading for a shortfall in month 10 is told even a small treat is unsafe.
+- The cutoff follows salary, not a flat Rs 50,000, because the same amount is large for one person and small for another. One month's pay is a starting assumption to test.
+- The warning keeps later shortfalls visible. Example: "Safe for the next 90 days. But at your current spending, you may fall below your minimum in October."
+- Choose the window once per purchase, from the full price, and use it for every one-time option (pay now, wait, save up, cheaper, spending cuts). EMI keeps its longer window.
+- Emergencies: always show where the money can come from, with the 12-month result as a warning.
+- Tests to add: just below, at and above the cutoff; a shortfall after day 90; a cheaper option below the cutoff when the full price is above it; an EMI longer than 12 months.
 
 ## Tax-benefit flow (proposal)
 Organise salary documents and receipts; user verifies extraction. Show possible benefits, conditions and missing proof.
@@ -40,7 +56,7 @@ Official reference: https://www.incometax.gov.in/iec/foportal/help/new-tax-vs-ol
   Source: https://www.nber.org/bah/201003/do-reminders-increase-saving
 
 ## Validation and next steps
-Fix full-horizon safety checks first; test bills, salary timing, reserves, installments and late-horizon shortfalls with synthetic cases.
+Implement the safety window by payment type first; test bills, salary timing, reserves, installments and late-horizon shortfalls with synthetic cases.
 Prototype with manual inputs and a simulated car purchase; verify costs and goal impacts. Pilot with diverse salaried users and compare confirmed savings against a control, not postponed spending.
 
 ## Buy or Wait repository context

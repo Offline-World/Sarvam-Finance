@@ -42,6 +42,9 @@ Plain TypeScript functions in `src/lib/money`, with no framework code.
 A plan counts as safe only if the balance stays above the user's minimum on every day of the forecast, which runs for at
 least 12 months and always past the last instalment.
 
+**Planned:** one-time payments up to one month's take-home pay will need to stay safe for 90 days, with a warning about any
+shortfall up to 12 months. Larger payments and EMIs will keep the longer check.
+
 The forecasting approach builds on [buy-wait](https://github.com/bolishettyrahul/buy-wait).
 
 All data in this repository is made up. Results are estimates, not financial advice.
