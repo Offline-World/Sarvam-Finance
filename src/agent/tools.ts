@@ -8,7 +8,7 @@ import { forecast, HORIZON_MONTHS, isSafe } from "../lib/money/forecast";
 import { forecastSaving } from "../lib/money/goals";
 import { comparePurchase, coversPrice } from "../lib/money/purchase";
 import { cashFlowSafety, monthlyTakeHome } from "../lib/money/safety";
-import { monthlySurplus, savingIdeas } from "../lib/money/savings";
+import { daysLater, monthlySurplus, savingIdeas } from "../lib/money/savings";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
 import type { MoneyState } from "../lib/money/types";
 
@@ -60,10 +60,6 @@ function defineTool<I extends z.ZodType, F extends z.ZodType>(definition: {
     description,
     effect,
     inputSchema: z.toJSONSchema(input, { target: "draft-07", io: "input" }),
-    validate(args: unknown) {
-      const parsed = input.safeParse(args);
-      return parsed.success ? undefined : issueText(parsed.error);
-    },
     async run(state: MoneyState, args: unknown, payslips: ConfirmedPayslip[]): Promise<Result<z.output<F>>> {
       const parsed = input.safeParse(args);
       if (!parsed.success) return needs(parsed.error.issues[0].path.join(".") || "arguments", issueText(parsed.error));
@@ -91,11 +87,12 @@ const purchase = z.strictObject({
   allowPause: z.boolean().optional(),
   allowCuts: z.boolean().optional(),
   maxTotalCost: amount.optional(),
+  payOn: date.optional().describe("A future day they asked about paying on, YYYY-MM-DD. Use the 1st if they only name a month."),
 });
 
 const change = z.strictObject({
   amounts: z.array(z.strictObject({ id, perMonth: money.nonnegative() })).max(20).optional()
-    .describe("New total per month for income, bills or daily spending already in the plan. 0 stops it."),
+    .describe("New total per month for income, bills or daily spending already in the plan. When they say stop, give up or cancel, use 0, even for something find_savings only suggests reducing."),
   newBill: z.strictObject({ amount, dayOfMonth: z.number().int().min(1).max(31).optional() }).optional().describe("A monthly cost that isn't in the plan yet."),
   oneOff: z.strictObject({ direction: z.enum(["in", "out"]), amount, date: date.optional() }).optional()
     .describe("Money received or paid once, such as a bonus. Today if there is no date."),
@@ -120,6 +117,7 @@ const tools = {
       sources: z.array(z.object({ from: z.enum(["spare", "reserve", "goal"]), goalId: id.optional(), name: z.string(), amount: money })),
       sourceRequiringPermission: z.enum(["reserve", "goals"]).nullable(),
       affordableCatchUp: money.nullable(), reserveFullOn: date.nullable(), goals: z.array(goalForecast),
+      goalDelays: z.array(z.object({ id, name: z.string(), days: z.number().int().nullable() })),
       catchUpReserveFullOn: date.nullable(), catchUpGoals: z.array(goalForecast),
       safeThrough: date, warningThrough: date, laterWarning: point.nullable(),
       existingShortfall: summary, shortfall,
@@ -130,6 +128,7 @@ const tools = {
         return needs("takeHome", "Add a monthly take-home amount to choose a safety window.");
       }
       const result = planBreak(state, request);
+      const planned = forecastSaving(state).goals;
       return ok({
         requested: request.amount,
         funded: request.amount - result.uncovered,
@@ -141,6 +140,7 @@ const tools = {
         affordableCatchUp: result.extraPerMonth,
         reserveFullOn: result.after.saving.reserveFullOn,
         goals: result.after.saving.goals,
+        goalDelays: result.after.saving.goals.map(({ id, name, reachedOn }, i) => ({ id, name, days: daysLater(planned[i].reachedOn, reachedOn) })),
         catchUpReserveFullOn: result.catchUpSaving.reserveFullOn,
         catchUpGoals: result.catchUpSaving.goals,
         safeThrough: result.safeThrough,
@@ -232,7 +232,7 @@ const tools = {
   check_purchase: defineTool({
     description: [
       "Compares every way to buy one planned thing: pay today, wait, EMI, a cheaper version, or paying with spending cuts.",
-      "Returns options with the best first. Each has whether it is safe, the total cost, the payment date, the lowest balance and how many days it delays each goal.",
+      "Returns options with the best one marked recommended. Each has whether it is safe, the total cost, the payment date, the lowest balance and how many days it delays each goal.",
       "Only the price is needed, because paying today and waiting are always compared. Add emi only when the person mentions one. If they mention no upfront amount, payToday is 0.",
       "Examples: \"Can I buy a 40,000 phone?\", \"60,000 laptop on a 12 month EMI of 5,500?\". To compare two things, call it once for each.",
       "Not for an emergency or repair: use plan_break.",
@@ -242,7 +242,8 @@ const tools = {
     facts: z.object({
       price: money,
       options: z.array(z.object({
-        kind: z.enum(["payNow", "wait", "saveUp", "emi", "cheaper", "withCuts"]),
+        kind: z.enum(["payNow", "wait", "saveUp", "emi", "cheaper", "withCuts", "onDate"]),
+        recommended: z.boolean(),
         safe: z.boolean(), totalCost: money, firstPaymentDate: date,
         lowest: point, safeThrough: date, warningThrough: date,
         laterWarning: point.nullable(), existingShortfall: summary, shortfall, pausedMonths: z.number().int(),
@@ -262,8 +263,12 @@ const tools = {
       if (request.goalId && !state.goals.some((goal) => goal.id === request.goalId)) {
         return { status: "not_found", field: "goalId", message: "No matching savings goal was found." };
       }
-      const options = comparePurchase(state, request).map((option) => {
-        return { ...option, firstPaymentDate: option.payments[0].date };
+      if (request.payOn && (request.payOn <= state.today || request.payOn > addMonths(state.today, HORIZON_MONTHS))) {
+        return needs("payOn", `Today is ${state.today}. Use a later day, at most ${HORIZON_MONTHS} months ahead, or leave it out for today.`);
+      }
+      // They come best first, so the model and the card on the screen recommend the same one.
+      const options = comparePurchase(state, request).map((option, i) => {
+        return { ...option, recommended: i === 0 && option.safe, firstPaymentDate: option.payments[0].date };
       });
       return ok({ price: request.price, options });
     },
@@ -313,6 +318,7 @@ const tools = {
   explain_balance: defineTool({
     description: [
       "Returns the balance on a future date and everything that moves it between today and then: income, each bill, daily spending and money moved to savings.",
+      "Lists only what happens up to that day, so a bill that isn't listed comes later and didn't cause the balance.",
       "Give a date, or a month to explain its tightest day. With neither, it explains the tightest day of the next 12 months.",
       "Examples: \"Why does my balance drop in January?\" (month), \"How much will I have on 15 March?\" (date), \"When will money be tightest?\" (neither).",
     ].join(" "),
@@ -325,7 +331,7 @@ const tools = {
     run(state, { date, month }) {
       const last = addMonths(state.today, MAX_MONTHS_AHEAD);
       if ((date && (date <= state.today || date > last)) || (month && (month < state.today.slice(0, 7) || month >= last.slice(0, 7)))) {
-        return needs(date ? "date" : "month", `Use a time after today (${state.today}) and less than ${MAX_MONTHS_AHEAD} months ahead.`);
+        return needs(date ? "date" : "month", `Today is ${state.today}. Use a later time, less than ${MAX_MONTHS_AHEAD} months ahead. If they didn't name a year, they mean the next one.`);
       }
       return ok(explainBalance(state, date ?? (month && tightestDayIn(state, month))));
     },
@@ -363,14 +369,15 @@ export function isToolName(name: string): name is ToolName {
   return Object.hasOwn(tools, name);
 }
 
+/** Drop what zod adds that tells the model nothing, because every question pays for it again. */
+function withoutNoise(schema: object): Record<string, unknown> {
+  return JSON.parse(JSON.stringify(schema, (key, value) => (key === "$schema" || Math.abs(value) === Number.MAX_SAFE_INTEGER ? undefined : value)));
+}
+
 export const toolCatalog = (Object.keys(tools) as ToolName[]).map((name) => {
   const { description, inputSchema, effect } = tools[name];
-  return { name, description, inputSchema, effect };
+  return { name, description, inputSchema: withoutNoise(inputSchema), effect };
 });
-
-export function validateToolArguments(name: string, args: unknown): string | undefined {
-  return isToolName(name) ? tools[name].validate(args) : "Choose an enabled tool.";
-}
 
 /** Payslips default to the made-up one, for the demo tool page. */
 export async function runTool(state: MoneyState, name: string, args: unknown, payslips = samplePayslips()) {

@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { redis } from "./redis";
 import { BudgetError, listeningCost, mostTokenCost, reserve, speakingCost, tokenCost } from "./live";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@vercel/blob", async (load) => ({ ...(await load<typeof import("@vercel/blob")>()), get: vi.fn(), put: vi.fn() }));
+vi.mock("./redis", () => ({ redis: vi.fn() }));
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -42,54 +42,50 @@ describe("the ₹50 limit", () => {
 });
 
 describe("the shared total on hosted servers", () => {
-  /** Blob storage with one file, which only accepts a write based on its latest version. */
-  function store(rupees: number | null) {
-    const file = { rupees, version: 1, writes: 0 };
+  /** Follows the same rules as the script in spending.ts, which itself was checked on the real database. */
+  function store(rupees: number) {
+    const shared = { rupees };
     vi.stubEnv("VERCEL", "1");
-    vi.mocked(get).mockImplementation(async () => file.rupees === null ? null : {
-      statusCode: 200, stream: new Response(JSON.stringify({ rupees: file.rupees })).body, blob: { etag: String(file.version) },
-    } as Awaited<ReturnType<typeof get>>);
-    vi.mocked(put).mockImplementation(async (_, body, options) => {
-      if (file.rupees !== null && !options.allowOverwrite) throw new Error("This blob already exists");
-      if (file.rupees !== null && options.ifMatch !== String(file.version)) throw new BlobPreconditionFailedError();
-      Object.assign(file, { rupees: JSON.parse(String(body)).rupees, version: file.version + 1, writes: file.writes + 1 });
-      return {} as Awaited<ReturnType<typeof put>>;
+    vi.mocked(redis).mockImplementation(async (...command) => {
+      const [amount, limit] = command.slice(-2);
+      if (limit !== "" && shared.rupees + Number(amount) > Number(limit)) return [String(shared.rupees), 0];
+      shared.rupees = Math.max(0, shared.rupees + Number(amount));
+      return [String(shared.rupees), 1];
     });
-    return file;
+    return shared;
   }
 
-  it("counts every request when several servers write at once", async () => {
-    const file = store(0);
+  it("counts every request, then keeps the real cost", async () => {
+    const shared = store(0);
     const settled = await Promise.all([1, 2, 3].map((cost) => reserve(cost)));
-    expect(file.rupees).toBe(6);
+    expect(shared.rupees).toBe(6);
     await settled[2](0.5);
-    expect(file.rupees).toBe(3.5);
+    expect(shared.rupees).toBe(3.5);
   });
   it("lets only one of two requests have the last of the credit", async () => {
-    const file = store(45);
+    const shared = store(45);
     const results = await Promise.allSettled([reserve(4), reserve(4)]);
     expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect(file.rupees).toBe(49);
+    expect(shared.rupees).toBe(49);
   });
-  it("stops without writing once ₹50 is reached", async () => {
-    const file = store(50);
+  it("stops once ₹50 is reached", async () => {
+    store(50);
     await expect(reserve(0.01)).rejects.toThrow("₹50.00 of ₹50 is used");
-    expect(file.writes).toBe(0);
   });
-  it("creates the total once, even when two servers start together", async () => {
-    const file = store(null);
-    await Promise.all([reserve(1), reserve(2)]);
-    expect(file.rupees).toBe(3);
+  it.each([["is down", new Error("down")], ["has no total", new Error("The spending total is missing")]])("refuses when the database %s", async (_, error) => {
+    vi.stubEnv("VERCEL", "1");
+    vi.mocked(redis).mockRejectedValue(error);
+    await expect(reserve(0.01)).rejects.toThrow(BudgetError);
   });
-  it("refuses when storage is down", async () => {
-    store(0);
-    vi.mocked(get).mockRejectedValue(new Error("down"));
+  it("refuses when the reply isn't a total", async () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.mocked(redis).mockResolvedValue(null);
     await expect(reserve(0.01)).rejects.toThrow(BudgetError);
   });
   it("still gives the answer when the real cost can't be recorded", async () => {
     store(0);
     const settle = await reserve(1);
-    vi.mocked(get).mockRejectedValue(new Error("down"));
+    vi.mocked(redis).mockRejectedValue(new Error("down"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await settle(0.1);
     expect(warn).toHaveBeenCalledOnce();

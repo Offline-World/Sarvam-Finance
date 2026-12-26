@@ -4,6 +4,7 @@ import { AgentError, runAgent, type ToolRun } from "@/agent/graph";
 import { BudgetError, liveEnabled } from "@/agent/live";
 import { documentFacts, documentInput, documentRequest } from "@/agent/payslip";
 import { MAX_PAYSLIPS } from "@/documents/upload";
+import { answerOnce } from "@/agent/saved-answers";
 import { readMoneyState } from "@/agent/state";
 import { toolCatalog, type ToolName } from "@/agent/tools";
 import { confirmedPayslip } from "@/documents/payslip-figures";
@@ -44,9 +45,15 @@ function readRequest(text: string) {
 /** Tools whose result the page can draw. */
 const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents"]);
 
-/** The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them. */
+/** Cards about one decision. They still fit when the model looked something else up as well. */
+const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense"]);
+
+/**
+ * The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them.
+ * A general card has its own headline, so it only appears when it is the whole answer.
+ */
 function cardFor(runs: ToolRun[]) {
-  const done = runs.filter((run) => CARDS.has(run.tool) && run.result.status === "ok");
+  const done = runs.filter((run) => CARDS.has(run.tool) && run.result.status === "ok" && (DECISIONS.has(run.tool) || runs.length === 1));
   const last = done.at(-1);
   const compared = done.some((run) => run.tool === last?.tool && JSON.stringify(run.inputs) !== JSON.stringify(last.inputs));
   return last?.result.status === "ok" && !compared ? { ...last, facts: last.result.facts } : undefined;
@@ -82,10 +89,10 @@ export async function POST(request: Request) {
 
       try {
         emit({ type: "status", stage: "understanding" });
-        const outcome = await runAgent({
+        const outcome = await answerOnce({
           turnId, text: input.text, language, state, payslips: body.payslips, history, signal,
           onCalculating: () => emit({ type: "status", stage: "calculating" }),
-        });
+        }, runAgent);
         signal.throwIfAborted();
         if (outcome.kind === "ask") return emit({ type: "clarify", text: outcome.question });
 

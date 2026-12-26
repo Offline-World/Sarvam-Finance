@@ -15,6 +15,7 @@ export function moneyOverview(state: MoneyState) {
   const bills = active(state, "out");
   const leftBeforeSaving = monthlySurplus(state);
   const income = monthlyTakeHome(state);
+  const spending = income - leftBeforeSaving;
   return {
     today: state.today,
     balance: state.balance,
@@ -30,13 +31,13 @@ export function moneyOverview(state: MoneyState) {
     monthlyTotals: {
       income,
       bills: total(bills),
-      dailySpending: income - total(bills) - leftBeforeSaving,
+      dailySpending: spending - total(bills),
       leftBeforeSaving,
       movedToSavings: state.monthlySaving,
       leftAfterSaving: leftBeforeSaving - state.monthlySaving,
     },
     savingDayOfMonth: state.savingDay,
-    emergencyReserve: state.reserve,
+    emergencyReserve: { ...state.reserve, monthsOfSpendingCovered: spending > 0 ? Math.round((state.reserve.saved / spending) * 10) / 10 : null },
     goals: state.goals.map(({ id, name, target, saved, wantedBy }) => ({ id, name, target, saved, stillNeeded: Math.max(0, target - saved), wantedBy })),
   };
 }
@@ -49,7 +50,7 @@ export function explainBalance(state: MoneyState, date?: ISODate) {
     .filter((item) => item.direction === direction)
     .map(({ name, amount, day: dayOfMonth, endsOn }) => {
       const times = monthlyDates(state.today, endsOn && endsOn < day.date ? endsOn : day.date, dayOfMonth).length;
-      return { name, times, amount: times * amount };
+      return { name, dayOfMonth, times, amount: times * amount };
     })
     .filter(({ times }) => times > 0);
   const moneyIn = between("in");
@@ -147,7 +148,7 @@ export function whatIf(state: MoneyState, change: Change) {
     const moved = (from: ISODate | null, to: ISODate | null) => ({ plannedDate: from, newDate: to, daysSooner: daysLater(to, from) });
     return {
       emergencyReserve: moved(planned.reserveFullOn, saving.reserveFullOn),
-      goals: saving.goals.map((goal, i) => ({ id: goal.id, name: goal.name, ...moved(planned.goals[i].reachedOn, goal.reachedOn), wantedBy: state.goals[i].wantedBy })),
+      goals: saving.goals.map((goal, i) => ({ id: goal.id, name: goal.name, ...moved(planned.goals[i].reachedOn, goal.reachedOn), wantedBy: state.goals[i].wantedBy, missingOnWantedDate: goal.shortBy })),
     };
   };
 

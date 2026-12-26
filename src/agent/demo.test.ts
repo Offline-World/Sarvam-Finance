@@ -1,19 +1,17 @@
 import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getTools, POST as postTool } from "../app/api/agent/tools/route";
 import { POST as postTurn } from "../app/api/agent/turn/route";
-import { decideTool, DecisionError } from "./decision";
-import { BudgetError } from "./live";
+import { completeWithSarvam } from "./sarvam";
+import { modelCalls, modelSays } from "./fake-model";
 import { samplePayslips } from "./payslip";
 import { createSampleSnapshot } from "./sample";
 import { SAMPLE_TODAY } from "../lib/money/sample";
 import { readAnswer } from "../voice/answers";
 
 vi.mock("server-only", () => ({}));
-vi.mock("./decision", async (load) => {
-  const actual = await load<typeof import("./decision")>();
-  return { ...actual, decideTool: vi.fn() };
-});
+vi.mock("./sarvam", async (load) => ({ ...(await load<typeof import("./sarvam")>()), completeWithSarvam: vi.fn(), rankWithPrism: vi.fn() }));
 
 const emergency = { type: "emergency", amount: 120_000, date: SAMPLE_TODAY };
 
@@ -28,7 +26,7 @@ function ask(text: string, language = "en", change: object = {}) {
     method: "POST",
     body: JSON.stringify({
       conversationId: "sample", turnId: "test-turn", language, input: { kind: "text", text },
-      state: createSampleSnapshot(), sample: true, payslips: samplePayslips(), ...change,
+      state: createSampleSnapshot(), sample: true, payslips: samplePayslips(), history: [], ...change,
     }),
   }));
 }
@@ -39,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.clearAllMocks();
+  vi.mocked(completeWithSarvam).mockReset();
 });
 
 describe("sample tool routes", () => {
@@ -47,6 +45,7 @@ describe("sample tool routes", () => {
     const catalog = await getTools().json();
     expect(catalog.tools.map(({ name }: { name: string }) => name)).toEqual([
       "plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents",
+      "get_overview", "explain_balance", "what_if",
     ]);
     expect(catalog.tools[0]).toMatchObject({ description: expect.stringContaining("unplanned"), inputSchema: {
       additionalProperties: false, required: ["type", "amount", "date"],
@@ -62,6 +61,15 @@ describe("sample tool routes", () => {
   ])("runs %s against the request-local sample", async (tool, args, facts) => {
     const response = await direct(tool, args);
     expect(await response.json()).toMatchObject({ status: "ok", facts });
+  });
+
+  it("marks one safe purchase option as recommended, and checks a day the person picked", async () => {
+    const { facts } = await (await direct("check_purchase", { price: 40_000, payOn: "2027-03-01" })).json();
+    expect(facts.options.map(({ recommended }: { recommended: boolean }) => recommended).indexOf(true)).toBe(0);
+    expect(facts.options.filter(({ recommended }: { recommended: boolean }) => recommended)).toEqual([expect.objectContaining({ safe: true, kind: "wait", firstPaymentDate: "2027-10-02" })]);
+    expect(facts.options).toContainEqual(expect.objectContaining({ kind: "onDate", firstPaymentDate: "2027-03-01" }));
+    const past = await direct("check_purchase", { price: 40_000, payOn: "2026-03-01" });
+    expect(await past.json()).toMatchObject({ status: "needs_input", field: "payOn" });
   });
 
   it("runs simultaneous previews without spending another turn's sample money", async () => {
@@ -113,9 +121,10 @@ async function eventIn(response: Response, type: string) {
 describe("Ask route", () => {
   it("returns a Telugu payslip answer with a signed copy to read aloud", async () => {
     const query = "నా పే స్లిప్‌లో TDS ఎంత?";
-    vi.mocked(decideTool).mockResolvedValueOnce({ kind: "tool", tool: "search_documents", arguments: { query, field: "tds" } });
+    modelCalls(["search_documents", { query, field: "tds" }]);
+    modelSays("నవంబర్‌లో మీ TDS ₹5,000.");
     const { text, speech } = await eventIn(await ask(query, "te"), "text");
-    expect(text).toContain("మీ పే స్లిప్‌లో TDS ₹5,000");
+    expect(text).toBe("నవంబర్‌లో మీ TDS ₹5,000.");
     expect(readAnswer(speech)).toEqual({ answer: text, language: "te" });
   });
 
@@ -123,15 +132,17 @@ describe("Ask route", () => {
     vi.stubEnv("SARVAM_DEMO_LIVE", "");
     const response = await ask("Can I afford this?");
     expect(response.status).toBe(503);
-    expect(decideTool).not.toHaveBeenCalled();
+    expect(completeWithSarvam).not.toHaveBeenCalled();
   });
 
   it("works from the numbers it was sent", async () => {
-    vi.mocked(decideTool).mockResolvedValueOnce({ kind: "tool", tool: "plan_break", arguments: emergency });
+    modelCalls(["plan_break", emergency]);
+    modelSays("You can cover ₹97,240.");
     const card = await eventIn(await ask("Can I cover a ₹1.2 lakh emergency today?"), "card");
     expect(card).toMatchObject({ facts: { funded: 97_240, uncovered: 22_760 }, referenceDate: SAMPLE_TODAY });
     const state = { ...createSampleSnapshot(), reserve: { target: 0, saved: 0 } };
-    vi.mocked(decideTool).mockResolvedValueOnce({ kind: "tool", tool: "plan_break", arguments: emergency });
+    modelCalls(["plan_break", emergency]);
+    modelSays("You can't cover all of it.");
     const without = await eventIn(await ask("And without a reserve?", "en", { state, sample: false }), "card");
     expect(without.facts.uncovered).toBeGreaterThan(22_760);
     expect(without.sample).toBe(false);
@@ -144,17 +155,33 @@ describe("Ask route", () => {
     ["a huge amount", { state: { ...createSampleSnapshot(), balance: 1e15 } }],
     ["too many goals", { state: { ...createSampleSnapshot(), goals: Array.from({ length: 101 }, (_, i) => ({ ...createSampleSnapshot().goals[0], id: `g${i}` })) } }],
     ["a user ID", { userId: "any" }],
-    ["a made-up earlier tool", { previous: { text: "Hi", reply: { kind: "tool", tool: "transfer_money", arguments: {} } } }],
+    ["too much history", { history: Array.from({ length: 5 }, () => ({ text: "Hi" })) }],
   ])("refuses %s before calling the model", async (_, change) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const response = await ask("How much can I spend?", "en", change);
     expect(response.status).toBe(400);
-    expect(decideTool).not.toHaveBeenCalled();
+    expect(completeWithSarvam).not.toHaveBeenCalled();
+  });
+
+  it("draws one card, and none when two things are compared", async () => {
+    modelCalls(["check_purchase", { price: 40_000 }], ["check_purchase", { price: 25_000 }]);
+    modelSays("The trip is easier on your goals.");
+    const body = await (await ask("A phone for 40000 or a trip for 25000?")).text();
+    expect(body).toContain("The trip is easier");
+    expect(body).not.toContain("event: card");
+  });
+
+  it("shows the fixed sentence when the model keeps making up numbers", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    modelCalls(["get_cash_flow", {}]);
+    modelSays("You can spend ₹99,999.");
+    modelSays("You can spend ₹88,888.");
+    expect((await eventIn(await ask("How much can I spend?"), "text")).text).toContain("₹10,240");
   });
 
   it("says so when the spending limit stops it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.mocked(decideTool).mockRejectedValueOnce(new DecisionError("stopped", false, { cause: new BudgetError("₹50 is used") }));
+    writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":49}');
     expect(await eventIn(await ask("How much can I spend?"), "error")).toMatchObject({ code: "budget_reached", canRetry: false });
   });
 });

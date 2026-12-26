@@ -75,14 +75,6 @@
 }
 
 @media (max-width: 699px) {
-  .chat-again span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
   .views > .tabs {
     column-gap: 16px;
   }

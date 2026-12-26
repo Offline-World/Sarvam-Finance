@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
+import { mentionNext } from "../ask/composer";
+import { mentionable } from "../ask/mentions";
 import { paperNames, samplePaper, sumsDiffer } from "./payslip";
 import { TAX_FIGURES, yearNamed } from "@/documents/payslip-figures";
 import { payslipFields, update, type Paper } from "./store";
@@ -207,7 +209,11 @@ export function PaperReview({
                   </div>
                 ))}
               <div className="row">
-                <Link className="button button-main" href="/ask">
+                <Link
+                className="button button-main"
+                href="/ask"
+                onClick={() => mentionNext(mentionable(view).find(({ id }) => id === paper.id)!)}
+              >
                   {t("askAboutIt")}
                 </Link>
                 <Button

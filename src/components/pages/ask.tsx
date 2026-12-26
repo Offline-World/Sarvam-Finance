@@ -9,7 +9,7 @@ import { Button, Icon } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { Answer, Starters, usesForecast } from "../ask/answers";
 import { Composer } from "../ask/composer";
-import { mentionable } from "../ask/mentions";
+import { mentionable, readMentions } from "../ask/mentions";
 import type { Understood } from "../ask/understand";
 import { useAsk } from "../ask/use-ask";
 import ThoughtLine from "../reactbits/ThoughtLine";
@@ -37,8 +37,7 @@ function Ask({ view }: { view: AppView }) {
   }, [newestId]);
 
   const ask = (text: string, given?: Understood) => {
-    const named = items.filter((item) => text.includes(`@${item.name}`));
-    const question = named.reduce((rest, item) => rest.replace(`@${item.name}`, item.name), text);
+    const { question, named } = readMentions(text, items);
     send(question, named.map((item) => item.id), given);
   };
 
@@ -66,7 +65,7 @@ function Ask({ view }: { view: AppView }) {
             onClick={() =>
               update((draft) => {
                 draft.turns = [];
-              })
+              }, t("chatCleared"))
             }
           >
             <Icon name="replay" /> <span>{t("newChat")}</span>

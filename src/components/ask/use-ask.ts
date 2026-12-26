@@ -22,7 +22,7 @@ export function useAsk({ state }: AppView, items: Mention[]) {
     const before = app.turns.slice(0, at);
     setWorking({ id, stage: "understanding" });
     try {
-      const answered = await askServer({ turnId: id, text: question, app, state, before }, work.signal, (stage) =>
+      const answered = await askServer({ turnId: id, text: question, app, state, mentions, before }, work.signal, (stage) =>
         setWorking({ id, stage }),
       );
       if (work.signal.aborted) return;

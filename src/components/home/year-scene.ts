@@ -24,7 +24,9 @@ const RISE = 0.52;
 const SPAN = 37;
 const SPAN_TALL = 24;
 /** Keeps the date beside the phone from running off the side. */
-const TAG_ROOM = 68;
+const TAG_ROOM = 92;
+/** Pixels a month name needs, so the last one isn't cut off on a phone. */
+const MONTH_ROOM = 40;
 const PHONE = { width: 3, height: 6, depth: 0.36 };
 
 export interface YearScene {
@@ -133,15 +135,15 @@ export function createYearScene({ canvas, months, tag, dates, still, onPick }: O
   const colours = { good: new Color(), bad: new Color() };
   let price = "";
   const readTheme = () => {
-    const css = getComputedStyle(document.documentElement);
+    const css = getComputedStyle(canvas);
     const token = (name: string) => css.getPropertyValue(name).trim();
     const dark = css.colorScheme.includes("dark");
-    colours.good.set(token("--accent"));
+    colours.good.set(token("--graph"));
     colours.bad.set(token("--unsafe-stack"));
     floorMaterial.color.set(token("--floor"));
     floorMaterial.opacity = dark ? 0.5 : 0.42;
     shade.opacity = dark ? 0.45 : 0.18;
-    drawFace(face, price, { ground: token("--ink"), ink: token("--page") });
+    drawFace(face, price, { ground: token("--phone"), ink: token("--on-phone") });
     faceTexture.needsUpdate = true;
   };
 
@@ -250,7 +252,7 @@ export function createYearScene({ canvas, months, tag, dates, still, onPick }: O
     camera.lookAt(view.at);
     camera.updateMatrixWorld();
     renderer.render(scene, camera);
-    for (const { day, element } of months) label(element, 16.6, 0, spots[day].z);
+    for (const { day, element } of months) label(element, 16.6, 0, spots[day].z, MONTH_ROOM);
     label(tag, phoneAt.x, phoneAt.y + PHONE.height / 2 + 0.5, phoneAt.z, TAG_ROOM);
     if (moving) wake();
   };

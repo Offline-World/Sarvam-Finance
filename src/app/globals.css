@@ -523,7 +523,6 @@
 /* Lines the first digit stroke up with the text around it. */
 .big-amount .rupee {
   margin: 0 0.03em 0 -0.05em;
-  font-family: var(--font-rupee);
 }
 
 .lead {
@@ -1882,6 +1881,25 @@ dialog::backdrop {
   opacity: 1;
 }
 
+.year-sketch {
+  fill: var(--graph);
+  transition: opacity 0.3s ease-out;
+}
+
+.year-sketch [data-under] {
+  fill: var(--unsafe-stack);
+}
+
+.year-sketch line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.year-hero[data-drawn] > .year-sketch {
+  opacity: 0;
+}
+
 .year-marks {
   position: absolute;
   pointer-events: none;
@@ -1901,12 +1919,12 @@ dialog::backdrop {
 
 .year-marks span {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-label);
 }
 
 .year-marks b {
-  margin: -36px 0 0 -65px;
-  width: 130px;
+  margin: -36px 0 0 -90px;
+  width: 180px;
   border-radius: 8px;
   background: var(--page);
   font-size: 16px;
@@ -1921,14 +1939,21 @@ dialog::backdrop {
   pointer-events: none;
 }
 
-.year-words > :is(.row, .year-slider) {
+.year-words > :is(.row, .year-slider, .year-switch) {
   pointer-events: auto;
 }
 
+.year-words h1 {
+  font-weight: 600;
+}
+
+/* Two lines: "Can I" and "buy this?" */
 html[lang="en"] .year-words h1 {
-  font-size: clamp(3.5rem, 1.6rem + 6.4vw, 8.5rem);
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  max-width: 7ch;
+  font-size: clamp(3.5rem, 1.6rem + 10vw, 9.5rem);
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
 }
 
 html:not([lang="en"]) .year-words h1 {
@@ -1944,7 +1969,7 @@ html:not([lang="en"]) .year-words h1 {
   display: grid;
   gap: 6px;
   max-width: 27em;
-  font-size: 19px;
+  font-size: var(--t-lead);
 }
 
 /* Room for the longer answer, so nothing below moves when the day changes. */
@@ -1956,7 +1981,8 @@ html:not([lang="en"]) .year-words h1 {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  font-size: var(--t-title);
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -1996,12 +2022,24 @@ html:not([lang="en"]) .year-words h1 {
     inset: 0;
   }
 
+  .year-sketch {
+    position: absolute;
+    top: 30%;
+    right: var(--side);
+    width: 44%;
+    height: 40%;
+  }
+
   .year-marks {
     inset: 0;
   }
 
   .year-words {
     max-width: min(52vw, 860px);
+  }
+
+  html[lang="en"] .year-words h1 {
+    font-size: clamp(5rem, 1.2rem + 7.2vw, 9.5rem);
   }
 
   .year-words > :not(h1) {
@@ -2015,7 +2053,7 @@ html:not([lang="en"]) .year-words h1 {
   }
 }
 
-/* The question and its answer, then the year itself, then what to do next. */
+/* The question, its answer and what to do next, then the year itself. */
 @media (max-width: 899px) {
   .year-hero {
     display: grid;
@@ -2036,18 +2074,38 @@ html:not([lang="en"]) .year-words h1 {
     grid-row: 2;
   }
 
-  .year-words > .lead {
-    order: 1;
+  .year-switch {
+    grid-row: 3;
   }
 
-  .year-words > .small {
-    order: 2;
+  .year-words > .row {
+    grid-row: 4;
   }
 
   .year-hero > canvas,
-  .year-marks {
-    grid-row: 3;
+  .year-marks,
+  .year-sketch {
+    grid-row: 5;
+    grid-column: 1;
     height: min(84vw, 560px);
+  }
+
+  .year-sketch {
+    align-self: center;
+    width: 100%;
+    height: min(50vw, 320px);
+  }
+
+  .year-slider {
+    grid-row: 6;
+  }
+
+  .year-words > .lead {
+    grid-row: 7;
+  }
+
+  .year-words > .small {
+    grid-row: 8;
   }
 
   .year-hero > canvas {
@@ -2057,10 +2115,6 @@ html:not([lang="en"]) .year-words h1 {
 
   .year-marks {
     inset: 0 calc(-1 * var(--side));
-  }
-
-  .year-marks span {
-    font-size: 12px;
   }
 
   .year-marks span:not(:nth-of-type(3n + 1)) {

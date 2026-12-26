@@ -19,6 +19,8 @@ interface Question {
   text: string;
   app: AppState;
   state: MoneyState;
+  /** Goals, bills and papers the person pointed at. */
+  mentions: string[];
   /** The questions before this one, oldest first. */
   before: Turn[];
 }
@@ -27,7 +29,9 @@ const failed = (code: Failure, canRetry: boolean): Answer => ({ result: { tool: 
 
 /** Ask the server. Null means AI isn't available, so the caller can read the question another way. */
 export async function askServer(question: Question, signal: AbortSignal, onStage: (stage: Stage) => void): Promise<Answer | null> {
-  const { turnId, text, app, state, before } = question;
+  const { turnId, text, app, state, mentions, before } = question;
+  const papers = confirmedPayslips(app);
+  const pointedAt = papers.filter(({ id }) => mentions.includes(id));
   if (text.length > MAX_QUESTION) return failed("tooLong", false);
   const response = await fetch("/api/agent/turn", {
     method: "POST",
@@ -40,7 +44,8 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
       input: { kind: "text", text },
       state,
       sample: app.mode === "sample",
-      payslips: confirmedPayslips(app),
+      // Pointing at a paper means the answer can only come from that one.
+      payslips: pointedAt.length > 0 ? pointedAt : papers,
       history: before.flatMap(earlierTurn).slice(-MAX_HISTORY),
     }),
   }).catch((error) => {

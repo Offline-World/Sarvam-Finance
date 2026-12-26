@@ -66,6 +66,15 @@ describe("Sarvam connection", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("only waits as long as it was told to", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(rateLimit("5"));
+    stubSarvam(fetch);
+
+    await expect(completeWithSarvam(request, { ...context, maxWaitMs: 4_000 }))
+      .rejects.toMatchObject({ statusCode: 429 });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("does not retry an authorization error", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(Response.json({ error: { message: "Forbidden" } }, { status: 403 }));
     stubSarvam(fetch);
@@ -73,6 +82,17 @@ describe("Sarvam connection", () => {
     await expect(completeWithSarvam(request, context))
       .rejects.toMatchObject({ statusCode: 403 });
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("counts nothing for a refused request, and everything when it can't be sure", async () => {
+    const settle = vi.fn(async () => {});
+    const paid = { ...context, maxWaitMs: 500, reserve: async () => settle };
+    stubSarvam(vi.fn().mockResolvedValueOnce(rateLimit("5")).mockResolvedValueOnce(Response.json({}, { status: 503 })));
+
+    await expect(completeWithSarvam(request, paid)).rejects.toMatchObject({ statusCode: 429 });
+    expect(settle).toHaveBeenCalledExactlyOnceWith(0);
+    await expect(completeWithSarvam(request, paid)).rejects.toMatchObject({ statusCode: 503 });
+    expect(settle).toHaveBeenCalledOnce();
   });
 });
 

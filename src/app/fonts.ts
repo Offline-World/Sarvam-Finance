@@ -4,18 +4,15 @@ import {
   Anek_Gujarati,
   Anek_Gurmukhi,
   Anek_Kannada,
+  Anek_Latin,
   Anek_Malayalam,
   Anek_Odia,
   Anek_Tamil,
   Anek_Telugu,
-  Geist,
-  Hanken_Grotesk,
 } from "next/font/google";
 
-/** Hanken Grotesk for Latin, and the Anek family for the ten Indian scripts, which load only when used. */
-const latin = Hanken_Grotesk({ variable: "--font-latin", subsets: ["latin", "latin-ext"] });
-/** For the ₹ in very large, light numbers: Hanken Grotesk only has a heavy one. */
-const rupee = Geist({ variable: "--font-rupee", subsets: ["latin-ext"] });
+/** One family, Anek, for English and the ten Indian scripts. The Indian ones load only when used. */
+const latin = Anek_Latin({ variable: "--font-latin", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
 const devanagari = Anek_Devanagari({
   variable: "--font-devanagari",
   subsets: ["devanagari"],
@@ -35,7 +32,6 @@ const gurmukhi = Anek_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukh
 const odia = Anek_Odia({ variable: "--font-odia", subsets: ["oriya"], preload: false });
 
 export const fontVariables = [
-  rupee,
   latin,
   devanagari,
   telugu,
