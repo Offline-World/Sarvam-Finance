@@ -1,0 +1,117 @@
+import type { TextKey } from "./en";
+
+/** Drafted by AI: only the most-used words. A fluent speaker still has to check them. */
+export const otherLanguages: Record<"ta" | "kn" | "ml" | "mr" | "bn" | "gu" | "pa" | "or", Partial<Record<TextKey, string>>> = {
+  ta: {
+    today: "இன்று",
+    ask: "கேளுங்கள்",
+    savings: "சேமிப்பு",
+    papers: "ஆவணங்கள்",
+    plan: "திட்டம்",
+    listen: "கேட்க",
+    safe: "பாதுகாப்பானது",
+    notSafe: "பாதுகாப்பில்லை",
+    yesToday: "ஆம், இன்றே வாங்கலாம்.",
+    notToday: "இன்று வேண்டாம்.",
+    buyOn: "{d} அன்று வாங்குங்கள்.",
+    covered: "ஆம், {a} போதும்."
+  },
+  kn: {
+    today: "ಇಂದು",
+    ask: "ಕೇಳಿ",
+    savings: "ಉಳಿತಾಯ",
+    papers: "ದಾಖಲೆಗಳು",
+    plan: "ಯೋಜನೆ",
+    listen: "ಆಲಿಸಿ",
+    safe: "ಸುರಕ್ಷಿತ",
+    notSafe: "ಸುರಕ್ಷಿತವಲ್ಲ",
+    yesToday: "ಹೌದು, ಇಂದೇ ಖರೀದಿಸಿ.",
+    notToday: "ಇಂದು ಬೇಡ.",
+    buyOn: "{d} ರಂದು ಖರೀದಿಸಿ.",
+    covered: "ಹೌದು, {a} ಸಾಕಾಗುತ್ತದೆ."
+  },
+  ml: {
+    today: "ഇന്ന്",
+    ask: "ചോദിക്കൂ",
+    savings: "സമ്പാദ്യം",
+    papers: "രേഖകൾ",
+    plan: "പദ്ധതി",
+    listen: "കേൾക്കൂ",
+    safe: "സുരക്ഷിതം",
+    notSafe: "സുരക്ഷിതമല്ല",
+    yesToday: "അതെ, ഇന്ന് വാങ്ങാം.",
+    notToday: "ഇന്ന് വേണ്ട.",
+    buyOn: "{d}-ന് വാങ്ങൂ.",
+    covered: "അതെ, {a} തികയും."
+  },
+  mr: {
+    today: "आज",
+    ask: "विचारा",
+    savings: "बचत",
+    papers: "कागदपत्रे",
+    plan: "योजना",
+    listen: "ऐका",
+    safe: "सुरक्षित",
+    notSafe: "सुरक्षित नाही",
+    yesToday: "हो, आजच खरेदी करा.",
+    notToday: "आज नको.",
+    buyOn: "{d} रोजी खरेदी करा.",
+    covered: "हो, {a} ची सोय आहे."
+  },
+  bn: {
+    today: "আজ",
+    ask: "জিজ্ঞাসা",
+    savings: "সঞ্চয়",
+    papers: "কাগজপত্র",
+    plan: "পরিকল্পনা",
+    listen: "শুনুন",
+    safe: "নিরাপদ",
+    notSafe: "নিরাপদ নয়",
+    yesToday: "হ্যাঁ, আজই কিনুন।",
+    notToday: "আজ নয়।",
+    buyOn: "{d} কিনুন।",
+    covered: "হ্যাঁ, {a} হয়ে যাবে।"
+  },
+  gu: {
+    today: "આજે",
+    ask: "પૂછો",
+    savings: "બચત",
+    papers: "કાગળો",
+    plan: "યોજના",
+    listen: "સાંભળો",
+    safe: "સલામત",
+    notSafe: "સલામત નથી",
+    yesToday: "હા, આજે જ ખરીદો.",
+    notToday: "આજે નહીં.",
+    buyOn: "{d}ના રોજ ખરીદો.",
+    covered: "હા, {a}ની વ્યવસ્થા છે."
+  },
+  pa: {
+    today: "ਅੱਜ",
+    ask: "ਪੁੱਛੋ",
+    savings: "ਬੱਚਤ",
+    papers: "ਕਾਗਜ਼",
+    plan: "ਯੋਜਨਾ",
+    listen: "ਸੁਣੋ",
+    safe: "ਸੁਰੱਖਿਅਤ",
+    notSafe: "ਸੁਰੱਖਿਅਤ ਨਹੀਂ",
+    yesToday: "ਹਾਂ, ਅੱਜ ਹੀ ਖਰੀਦੋ।",
+    notToday: "ਅੱਜ ਨਹੀਂ।",
+    buyOn: "{d} ਨੂੰ ਖਰੀਦੋ।",
+    covered: "ਹਾਂ, {a} ਦਾ ਪ੍ਰਬੰਧ ਹੈ।"
+  },
+  or: {
+    today: "ଆଜି",
+    ask: "ପଚାରନ୍ତୁ",
+    savings: "ସଞ୍ଚୟ",
+    papers: "କାଗଜପତ୍ର",
+    plan: "ଯୋଜନା",
+    listen: "ଶୁଣନ୍ତୁ",
+    safe: "ସୁରକ୍ଷିତ",
+    notSafe: "ସୁରକ୍ଷିତ ନୁହେଁ",
+    yesToday: "ହଁ, ଆଜି କିଣନ୍ତୁ।",
+    notToday: "ଆଜି ନୁହେଁ।",
+    buyOn: "{d} ରେ କିଣନ୍ତୁ।",
+    covered: "ହଁ, {a} ର ବ୍ୟବସ୍ଥା ଅଛି।"
+  }
+};
