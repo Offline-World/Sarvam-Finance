@@ -26,11 +26,14 @@ export function formatMoney(amount: number, language: Language): string {
   return `${whole < 0 ? "-" : ""}₹${rupees.format(Math.abs(whole))}`;
 }
 
-/** "2026-12-25" becomes "25 December". Pass `year` for dates that may fall in another year. */
+/** "2026-12-25" becomes "25 December", or "డిసెంబర్ 25" in Telugu, where the month is said first. Pass `year` for dates that may fall in another year. */
 export function formatDate(date: string, language: Language, options: { year?: boolean } = {}): string {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : null;
   if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date)
     throw new Error(`No such calendar date: ${date}`);
-  const text = `${parsed.getUTCDate()} ${MONTHS[language][parsed.getUTCMonth()]}`;
-  return options.year ? `${text} ${parsed.getUTCFullYear()}` : text;
+  const day = parsed.getUTCDate();
+  const month = MONTHS[language][parsed.getUTCMonth()];
+  const year = parsed.getUTCFullYear();
+  if (language === "te") return options.year ? `${month} ${day}, ${year}` : `${month} ${day}`;
+  return options.year ? `${day} ${month} ${year}` : `${day} ${month}`;
 }

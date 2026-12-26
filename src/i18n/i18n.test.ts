@@ -31,7 +31,7 @@ describe("formats", () => {
   it("use Indian commas and 0-9 digits in every language", () => {
     for (const language of LANGUAGES) {
       expect(formatMoney(1_40_000, language)).toBe("₹1,40,000");
-      expect(formatDate("2026-12-25", language)).toMatch(/^25 \D+$/);
+      expect(formatDate("2026-12-25", language)).toMatch(/^(25 \D+|\D+ 25)$/);
     }
   });
   it("handle negatives, rounding and bad amounts", () => {
@@ -42,7 +42,8 @@ describe("formats", () => {
   });
   it("write dates in the chosen language", () => {
     expect(formatDate("2026-12-25", "hi")).toBe("25 दिसंबर");
-    expect(formatDate("2026-12-25", "te")).toBe("25 డిసెంబర్");
+    expect(formatDate("2026-12-25", "te")).toBe("డిసెంబర్ 25");
+    expect(formatDate("2027-02-05", "te", { year: true })).toBe("ఫిబ్రవరి 5, 2027");
     expect(formatDate("2028-02-29", "en", { year: true })).toBe("29 February 2028");
   });
   it("reject dates that don't exist", () => {
@@ -63,7 +64,7 @@ describe("screen text", () => {
   });
   it("fills slots and refuses to show an empty one", () => {
     expect(translate("te", "answer.spareToday", { amount: formatMoney(9_780, "te") }))
-      .toBe("మీరు ఈరోజు ₹9,780 వరకు నిశ్చింతగా ఖర్చు చేయవచ్చు.");
+      .toBe("ఈరోజు మీరు ₹9,780 వరకు ఖర్చు చేయొచ్చు.");
     expect(() => translate("en", "answer.spareToday")).toThrow("{amount}");
   });
   it("shows English and logs once when a translation is missing", () => {

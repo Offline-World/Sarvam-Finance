@@ -1,10 +1,9 @@
 import { isLanguage } from "@/i18n/languages";
+import { errorResponse } from "@/voice/errorResponse";
 import { listen } from "@/voice/listen";
-import { MAX_AUDIO_BYTES, VoiceError, type VoiceErrorCode } from "@/voice/shared";
+import { MAX_AUDIO_BYTES, VoiceError } from "@/voice/shared";
 
 export const maxDuration = 30;
-
-const STATUS: Partial<Record<VoiceErrorCode, number>> = { tooManyRequests: 429, notHeard: 422, audioTooLong: 413 };
 
 /** Form data in: `audio` and `language`. Out: ListenResult, or `{ code, canRetry }` with an error status. */
 export async function POST(request: Request) {
@@ -20,8 +19,6 @@ export async function POST(request: Request) {
     if (audio.size > MAX_AUDIO_BYTES) throw new VoiceError("audioTooLong", false);
     return Response.json(await listen(audio, language));
   } catch (error) {
-    if (!(error instanceof VoiceError)) console.error("Listening failed", error);
-    const { code, canRetry } = error instanceof VoiceError ? error : new VoiceError("general", false);
-    return Response.json({ code, canRetry }, { status: STATUS[code] ?? 502 });
+    return errorResponse(error);
   }
 }

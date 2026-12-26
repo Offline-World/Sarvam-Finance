@@ -143,9 +143,9 @@ const te: Messages = {
   "error.audioTooLong": "రికార్డింగ్ చాలా పొడవుగా ఉంది. దయచేసి 30 సెకన్లలోపు చెప్పండి.",
   "error.microphoneBlocked": "దయచేసి మైక్‌కు అనుమతి ఇవ్వండి, లేదా మీ ప్రశ్నను టైప్ చేయండి.",
 
-  "answer.spareToday": "మీరు ఈరోజు {amount} వరకు నిశ్చింతగా ఖర్చు చేయవచ్చు.",
-  "answer.goalLate.one": "మీ {goal} లక్ష్యం {days} రోజు ఆలస్యంగా పూర్తవుతుంది.",
-  "answer.goalLate.other": "మీ {goal} లక్ష్యం {days} రోజులు ఆలస్యంగా పూర్తవుతుంది.",
+  "answer.spareToday": "ఈరోజు మీరు {amount} వరకు ఖర్చు చేయొచ్చు.",
+  "answer.goalLate.one": "మీ {goal} లక్ష్యం {days} రోజు ఆలస్యం అవుతుంది.",
+  "answer.goalLate.other": "మీ {goal} లక్ష్యం {days} రోజులు ఆలస్యం అవుతుంది.",
 };
 
 /** Languages missing here, or missing a key, show English. */
