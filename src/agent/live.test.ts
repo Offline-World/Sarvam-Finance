@@ -50,7 +50,8 @@ describe("the shared total on hosted servers", () => {
       statusCode: 200, stream: new Response(JSON.stringify({ rupees: file.rupees })).body, blob: { etag: String(file.version) },
     } as Awaited<ReturnType<typeof get>>);
     vi.mocked(put).mockImplementation(async (_, body, options) => {
-      if (options.ifMatch !== String(file.version)) throw new BlobPreconditionFailedError();
+      if (file.rupees !== null && !options.allowOverwrite) throw new Error("This blob already exists");
+      if (file.rupees !== null && options.ifMatch !== String(file.version)) throw new BlobPreconditionFailedError();
       Object.assign(file, { rupees: JSON.parse(String(body)).rupees, version: file.version + 1, writes: file.writes + 1 });
       return {} as Awaited<ReturnType<typeof put>>;
     });
@@ -75,9 +76,13 @@ describe("the shared total on hosted servers", () => {
     await expect(reserve(0.01)).rejects.toThrow("₹50.00 of ₹50 is used");
     expect(file.writes).toBe(0);
   });
-  it("refuses when the total is missing or storage is down", async () => {
-    store(null);
-    await expect(reserve(0.01)).rejects.toThrow(BudgetError);
+  it("creates the total once, even when two servers start together", async () => {
+    const file = store(null);
+    await Promise.all([reserve(1), reserve(2)]);
+    expect(file.rupees).toBe(3);
+  });
+  it("refuses when storage is down", async () => {
+    store(0);
     vi.mocked(get).mockRejectedValue(new Error("down"));
     await expect(reserve(0.01)).rejects.toThrow(BudgetError);
   });

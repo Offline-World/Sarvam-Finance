@@ -4,7 +4,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 
-/** The one file every hosted server adds to. Create it with {"rupees":0} before the first deployment. */
+/** The one file every hosted server adds to. Deleting it starts the total again from zero. */
 const SHARED_FILE = "sarvam-spend.json";
 const TRIES = 6;
 
@@ -24,17 +24,18 @@ export async function addSpending(amount: number, limit = Infinity): Promise<{ t
   }
   for (let attempt = 1; attempt <= TRIES; attempt++) {
     const file = await get(SHARED_FILE, { access: "private", useCache: false });
-    if (file?.statusCode !== 200) throw new Error(`${SHARED_FILE} is missing from Blob storage`);
-    const result = add(readTotal(await new Response(file.stream).text()));
+    if (file && file.statusCode !== 200) throw new Error(`${SHARED_FILE} couldn't be read`);
+    const result = add(file ? readTotal(await new Response(file.stream).text()) : 0);
     if (!result.added) return result;
     try {
-      // Only succeeds if no other server has written since we read it.
+      // Only succeeds if no other server has written since we read it, or created it first.
       await put(SHARED_FILE, JSON.stringify({ rupees: result.total }), {
-        access: "private", allowOverwrite: true, contentType: "application/json", ifMatch: file.blob.etag,
+        access: "private", contentType: "application/json", ...(file && { allowOverwrite: true, ifMatch: file.blob.etag }),
       });
       return result;
     } catch (error) {
-      if (!(error instanceof BlobPreconditionFailedError)) throw error;
+      // A second server creating the file gets a different error, so that one is tried again too.
+      if (file && !(error instanceof BlobPreconditionFailedError)) throw error;
       await sleep(Math.random() * 100 * attempt);
     }
   }
