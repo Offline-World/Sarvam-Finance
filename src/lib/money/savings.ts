@@ -3,7 +3,7 @@ import { forecast, isSafe } from "./forecast";
 import { forecastSaving } from "./goals";
 import type { Cut, Entry, Flexibility, Habit, MoneyState, Payment } from "./types";
 
-const DAYS_PER_MONTH = 365 / 12;
+export const DAYS_PER_MONTH = 365 / 12;
 const HABIT_WINDOW_DAYS = 30;
 const MAX_CUTS = 3;
 

@@ -1,0 +1,196 @@
+/* The front page below the 3D year. The graph's colour rises behind the glass and fades again. */
+
+.home-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(56px, 7vw, 120px);
+  margin-inline: calc(-1 * var(--side));
+  padding: clamp(56px, 6vw, 110px) var(--side) clamp(56px, 7vw, 120px);
+  background: linear-gradient(var(--page), var(--horizon) 34%, var(--horizon) 68%, var(--page));
+}
+
+:root:not([data-theme="lime"]) .home-room {
+  --horizon: color-mix(in srgb, var(--accent) 22%, var(--page));
+}
+
+:is(.safe-demo, .language-demo) h2 {
+  font-size: clamp(32px, 3.6vw, 68px);
+  font-weight: 300;
+  line-height: 1.15;
+}
+
+html[lang="en"] :is(.safe-demo, .language-demo) h2 {
+  letter-spacing: -0.035em;
+}
+
+.safe-demo > .lead {
+  margin-top: 10px;
+}
+
+.safe-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 20px;
+}
+
+.safe-choices button,
+.language-demo li button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--ink);
+  font-size: 17px;
+}
+
+:is(.safe-choices, .language-demo li) button:hover {
+  border-color: var(--ink);
+}
+
+:is(.safe-choices, .language-demo li) [aria-pressed="true"] {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-button);
+  font-weight: 600;
+}
+
+.safe-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.safe-tiles h3 {
+  font-size: clamp(21px, 1.7vw, 30px);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.safe-tiles h3 + p {
+  max-width: 34em;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.safe-days {
+  display: grid;
+  gap: 20px clamp(28px, 4vw, 72px);
+  align-items: center;
+}
+
+.safe-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+/* A year of days, a week in each column. */
+.day-strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+  gap: clamp(1.5px, 0.22vw, 4px);
+}
+
+.day-strip i {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--good) 62%, var(--panel));
+  transition: background-color 240ms;
+}
+
+.day-strip [data-under] {
+  background: var(--unsafe-stack);
+}
+
+.safe-goals .goals {
+  margin-top: 14px;
+}
+
+.safe-balance .year {
+  margin-top: 14px;
+}
+
+.language-demo {
+  display: grid;
+  gap: 36px clamp(32px, 5vw, 96px);
+  align-items: center;
+}
+
+.language-demo h2 + p {
+  max-width: 34em;
+  margin-top: 10px;
+}
+
+.language-demo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.language-talk {
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  min-width: 0;
+  animation: language-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes language-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.language-asked {
+  justify-self: end;
+  max-width: 24em;
+  padding: 14px 20px;
+  border-radius: 22px 22px 5px;
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  font-size: clamp(18px, 1.4vw, 24px);
+}
+
+.language-answer {
+  display: flex;
+  gap: 14px;
+  font-size: clamp(27px, 2.7vw, 50px);
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+.language-answer .icon {
+  margin-top: 0.28em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-talk {
+    animation: none;
+  }
+
+  .day-strip i {
+    transition: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .safe-tiles {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .safe-days {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  }
+
+  .language-demo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

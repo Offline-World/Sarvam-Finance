@@ -4,8 +4,8 @@ import { decideTool, type ToolDecision } from "@/agent/decision";
 import { POST } from "@/app/api/agent/turn/route";
 import { sampleState, SAMPLE_TODAY } from "@/lib/money/sample";
 import { moneyState, spendingRoom } from "../app/plan";
-import { samplePayslip } from "../app/payslip";
-import { sampleApp, type AppState, type Turn } from "../app/store";
+import { samplePaper } from "../app/payslip";
+import { sampleApp, type AppState, type Paper, type Turn } from "../app/store";
 import { askServer, previousTurn, readEvents } from "./live";
 
 vi.mock("server-only", () => ({}));
@@ -15,10 +15,10 @@ const decide = (tool: string, args: object) =>
   vi.mocked(decideTool).mockResolvedValueOnce({ kind: "tool", tool, arguments: { ...args } } as ToolDecision);
 const ask = (text: string, app: AppState = sampleApp(), previous?: Turn) =>
   askServer({ turnId: "t1", text, app, state: moneyState(app), previous }, new AbortController().signal, () => {});
-const withPaper = (fields: Partial<typeof samplePayslip> = {}): AppState => ({
-  ...sampleApp(),
-  papers: [{ id: "p1", title: "Payslip", sample: true, status: "ready", checked: true, fields: { ...samplePayslip, ...fields } }],
+const paper = (id: string, fields: Paper["fields"] = {}, month = "2026-11"): Paper => ({
+  ...samplePaper(), id, title: `Payslip ${id}`, status: "ready", month, fields: { ...samplePaper().fields, ...fields },
 });
+const withPapers = (...papers: Paper[]): AppState => ({ ...sampleApp(), papers });
 
 // The browser's own request goes to the real route. Only the model's choice is made up.
 beforeEach(() => {
@@ -65,14 +65,24 @@ describe("asking the server", () => {
     decide("search_documents", { query: "How much TDS?", field: "tds" });
     expect((await ask("How much TDS?"))?.result).toEqual({ tool: "document", field: "tds" });
     decide("search_documents", { query: "How much TDS?", field: "tds" });
-    expect(await ask("How much TDS?", withPaper())).toMatchObject({
+    expect(await ask("How much TDS?", withPapers(paper("p1")))).toMatchObject({
       result: { tool: "document", field: "tds", paperId: "p1" }, reply: { text: expect.stringContaining("₹5,000") },
     });
   });
-  it("never answers with the sample's figure once the person has corrected it", async () => {
+  it("answers from the person's own confirmed numbers, for the month they ask about", async () => {
+    const app = withPapers(paper("nov", { hra: "12000" }), paper("oct", { hra: "11000" }, "2026-10"));
     decide("search_documents", { query: "What is my HRA?", field: "hra" });
-    const answer = await ask("What is my HRA?", withPaper({ hra: "12000" }));
-    expect(answer).toEqual({ result: { tool: "document", field: "hra", paperId: "p1" } });
+    expect(await ask("What is my HRA?", app)).toMatchObject({ result: { paperId: "nov" }, reply: { text: expect.stringContaining("₹12,000") } });
+    decide("search_documents", { query: "HRA in October", field: "hra" });
+    expect(await ask("HRA in October", app)).toMatchObject({ result: { paperId: "oct" }, reply: { text: expect.stringContaining("₹11,000") } });
+    decide("search_documents", { query: "HRA in December", field: "hra" });
+    expect((await ask("HRA in December", app))?.result).toEqual({ tool: "message" });
+  });
+  it("never answers from a payslip that is waiting to be checked, or that lacks the figure", async () => {
+    decide("search_documents", { query: "What is my HRA?", field: "hra" });
+    expect((await ask("What is my HRA?", withPapers({ ...paper("p1"), status: "needs_review" })))?.result).toEqual({ tool: "document", field: "hra" });
+    decide("search_documents", { query: "What is my HRA?", field: "hra" });
+    expect((await ask("What is my HRA?", withPapers(paper("p1", { hra: undefined }))))?.result).toEqual({ tool: "message" });
   });
   it("turns a lunch into a draft with one of our categories", async () => {
     decide("draft_expense", { amount: 180, category: "Lunch", date: SAMPLE_TODAY });

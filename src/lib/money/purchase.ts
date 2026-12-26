@@ -48,6 +48,12 @@ export interface PurchaseOption {
   goalDelays: { id: string; name: string; days: number | null }[];
 }
 
+/** Instalments that add up to less than the price can't be a real offer. */
+export function coversPrice(emi: NonNullable<PurchaseRequest["emi"]>, price: number): boolean {
+  // Each instalment may have been rounded down to a whole rupee.
+  return emi.payToday + emi.months * emi.perMonth >= price - emi.months;
+}
+
 /** Compare every way to buy it. Safe options first, best at the top. */
 export function comparePurchase(state: MoneyState, request: PurchaseRequest): PurchaseOption[] {
   const { price, cheaperPrice, emi } = request;

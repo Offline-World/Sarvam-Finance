@@ -15,6 +15,9 @@ const MONTHS: Record<Language, readonly string[]> = {
   or: ["ଜାନୁଆରୀ", "ଫେବୃଆରୀ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ", "ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେମ୍ବର", "ଅକ୍ଟୋବର", "ନଭେମ୍ବର", "ଡିସେମ୍ବର"],
 };
 
+/** 1 is January. */
+export const monthName = (month: number, language: Language) => MONTHS[language][month - 1];
+
 /** Indian grouping and 0-9 digits in every language. The built-in formats for some languages use neither. */
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 

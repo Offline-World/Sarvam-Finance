@@ -4,6 +4,7 @@ import { GET as getTools, POST as postTool } from "../app/api/agent/tools/route"
 import { POST as postTurn } from "../app/api/agent/turn/route";
 import { decideTool, DecisionError } from "./decision";
 import { BudgetError } from "./live";
+import { samplePayslips } from "./payslip";
 import { createSampleSnapshot } from "./sample";
 import { SAMPLE_TODAY } from "../lib/money/sample";
 import { readAnswer } from "../voice/answers";
@@ -27,7 +28,7 @@ function ask(text: string, language = "en", change: object = {}) {
     method: "POST",
     body: JSON.stringify({
       conversationId: "sample", turnId: "test-turn", language, input: { kind: "text", text },
-      state: createSampleSnapshot(), sample: true, samplePayslip: true, ...change,
+      state: createSampleSnapshot(), sample: true, payslips: samplePayslips(), ...change,
     }),
   }));
 }
@@ -89,7 +90,7 @@ describe("sample tool routes", () => {
     ["నా EPF ఎంత?", 1800],
   ])("returns the confirmed sample amount with its source for %s", async (query, amount) => {
     const reply = await direct("search_documents", { query });
-    expect(await reply.json()).toMatchObject({ status: "ok", facts: { amount, page: 1, title: "Sample Payslip - Nov 2026" } });
+    expect(await reply.json()).toMatchObject({ status: "ok", facts: { amount, month: "2026-11", title: "Sample Payslip - Nov 2026" } });
   });
 
   it("does not invent document matches, accept user IDs or assume pending review", async () => {

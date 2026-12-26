@@ -1,14 +1,19 @@
 import "server-only";
 import { z } from "zod";
-import { documentFacts, documentInput, searchSample } from "./payslip";
+import { documentFacts, documentInput, samplePayslips, searchPayslips } from "./payslip";
 import { planBreak } from "../lib/money/breaks";
-import { forecast, isSafe } from "../lib/money/forecast";
+import { addMonths } from "../lib/money/dates";
+import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from "../lib/money/explain";
+import { forecast, HORIZON_MONTHS, isSafe } from "../lib/money/forecast";
 import { forecastSaving } from "../lib/money/goals";
-import { comparePurchase } from "../lib/money/purchase";
+import { comparePurchase, coversPrice } from "../lib/money/purchase";
 import { cashFlowSafety, monthlyTakeHome } from "../lib/money/safety";
 import { monthlySurplus, savingIdeas } from "../lib/money/savings";
+import type { ConfirmedPayslip } from "../documents/payslip-figures";
 import type { MoneyState } from "../lib/money/types";
 
+/** Furthest ahead a balance can be worked out. */
+const MAX_MONTHS_AHEAD = 36;
 const date = z.iso.date();
 const id = z.string().min(1).max(100);
 const money = z.number();
@@ -48,7 +53,7 @@ function defineTool<I extends z.ZodType, F extends z.ZodType>(definition: {
   effect: "preview" | "draft" | "read";
   input: I;
   facts: F;
-  run: (state: MoneyState, input: z.output<I>) => Result<z.input<F>> | Promise<Result<z.input<F>>>;
+  run: (state: MoneyState, input: z.output<I>, payslips: ConfirmedPayslip[]) => Result<z.input<F>> | Promise<Result<z.input<F>>>;
 }) {
   const { input, facts, description, effect } = definition;
   return {
@@ -59,10 +64,10 @@ function defineTool<I extends z.ZodType, F extends z.ZodType>(definition: {
       const parsed = input.safeParse(args);
       return parsed.success ? undefined : issueText(parsed.error);
     },
-    async run(state: MoneyState, args: unknown): Promise<Result<z.output<F>>> {
+    async run(state: MoneyState, args: unknown, payslips: ConfirmedPayslip[]): Promise<Result<z.output<F>>> {
       const parsed = input.safeParse(args);
       if (!parsed.success) return needs(parsed.error.issues[0].path.join(".") || "arguments", issueText(parsed.error));
-      const result = await definition.run(state, parsed.data);
+      const result = await definition.run(state, parsed.data, payslips);
       return result.status === "ok" ? ok(facts.parse(result.facts)) : result;
     },
   };
@@ -88,9 +93,26 @@ const purchase = z.strictObject({
   maxTotalCost: amount.optional(),
 });
 
+const change = z.strictObject({
+  amounts: z.array(z.strictObject({ id, perMonth: money.nonnegative() })).max(20).optional()
+    .describe("New total per month for income, bills or daily spending already in the plan. 0 stops it."),
+  newBill: z.strictObject({ amount, dayOfMonth: z.number().int().min(1).max(31).optional() }).optional().describe("A monthly cost that isn't in the plan yet."),
+  oneOff: z.strictObject({ direction: z.enum(["in", "out"]), amount, date: date.optional() }).optional()
+    .describe("Money received or paid once, such as a bonus. Today if there is no date."),
+  moveToGoal: z.strictObject({ goalId: id, amount }).optional().describe('Money moved from the balance into a goal today. Use "reserve" for the emergency reserve.'),
+  monthlySaving: money.nonnegative().optional().describe("New total moved to savings each month."),
+  monthsWithoutIncome: z.number().int().min(1).max(HORIZON_MONTHS).optional().describe("Months from now with no income at all."),
+});
+
 const tools = {
   plan_break: defineTool({
-    description: "Preview funding an unplanned expense, such as a hospital bill or a broken phone. Use for payments today. Ask for the amount, date or expense type when unclear. This tool does not spend money.",
+    description: [
+      "Works out how to pay for something unplanned today, such as a hospital bill, a broken phone or an unexpected trip.",
+      "Returns how much can be covered, whether it comes from spare money, the emergency reserve or goals, any part that can't be covered, and the new goal dates.",
+      "Choose type emergency for health and family, urgent for something that must be fixed soon, and treat for something fun.",
+      "Examples: \"My father is in hospital, I need 20,000\", \"My bike broke down, 8,000 to repair\".",
+      "Not for something they are choosing to buy: use check_purchase.",
+    ].join(" "),
     effect: "preview",
     input: z.strictObject({ type: z.enum(["emergency", "urgent", "treat"]), amount, date }),
     facts: z.object({
@@ -130,7 +152,11 @@ const tools = {
     },
   }),
   get_cash_flow: defineTool({
-    description: "Show how much cash is safe to spend today and when the balance is projected to be tight. For monthly spending cuts use find_savings.",
+    description: [
+      "Returns how much is safe to spend today without going below the minimum balance, and the first and lowest dips in the next 12 months.",
+      "Examples: \"How much can I spend today?\", \"Will I be okay next month?\".",
+      "For why the balance changes, or the balance on a date, use explain_balance. For bills, income or totals use get_overview.",
+    ].join(" "),
     effect: "preview",
     input: emptyInput,
     facts: z.object({
@@ -149,7 +175,11 @@ const tools = {
     },
   }),
   get_goals: defineTool({
-    description: "Show progress, projected completion date, and shortfall for a named savings goal or all goals. Use the known goal ID if there is one clear match; ask if ambiguous.",
+    description: [
+      "Returns progress on the emergency reserve and on one goal or all goals: saved, target, the date it will be reached, the date it was wanted by, and how much would be missing then.",
+      "Examples: \"When will I have my laptop?\", \"Are my goals on track?\".",
+      "Pass goalId only for one goal. To see how to reach a goal sooner, also call find_savings, or test an idea with what_if.",
+    ].join(" "),
     effect: "preview",
     input: z.strictObject({ goalId: id.optional() }),
     facts: z.object({
@@ -178,7 +208,12 @@ const tools = {
     },
   }),
   find_savings: defineTool({
-    description: "Suggest spending cuts and show their monthly value and estimated effect on savings goals. Use when the user wants to save more each month.",
+    description: [
+      "Returns each bill or habit the person said they could cut, largest first, with the money saved per month and how many days sooner each goal would arrive if that money is saved.",
+      "Also returns what is left each month and how much of it isn't going to savings yet.",
+      "Examples: \"Where can I save?\", \"How can I reach my goal faster?\".",
+      "To combine several cuts, or to test an amount the person chose, use what_if.",
+    ].join(" "),
     effect: "preview",
     input: emptyInput,
     facts: z.object({
@@ -195,7 +230,13 @@ const tools = {
     },
   }),
   check_purchase: defineTool({
-    description: "Compare payment options for a planned purchase. Use for buying now, waiting, a cheaper option or EMI. For EMI ask for instalment count, amount per instalment and upfront amount. Use plan_break for an unexpected bill.",
+    description: [
+      "Compares every way to buy one planned thing: pay today, wait, EMI, a cheaper version, or paying with spending cuts.",
+      "Returns options with the best first. Each has whether it is safe, the total cost, the payment date, the lowest balance and how many days it delays each goal.",
+      "Only the price is needed, because paying today and waiting are always compared. Add emi only when the person mentions one. If they mention no upfront amount, payToday is 0.",
+      "Examples: \"Can I buy a 40,000 phone?\", \"60,000 laptop on a 12 month EMI of 5,500?\". To compare two things, call it once for each.",
+      "Not for an emergency or repair: use plan_break.",
+    ].join(" "),
     effect: "preview",
     input: purchase,
     facts: z.object({
@@ -214,7 +255,7 @@ const tools = {
       if (request.cheaperPrice !== undefined && request.cheaperPrice >= request.price) {
         return needs("cheaperPrice", "The cheaper price must be below the full price.");
       }
-      if (request.emi && request.emi.payToday + request.emi.months * request.emi.perMonth < request.price - 0.01) {
+      if (request.emi && !coversPrice(request.emi, request.price)) {
         return needs("emi", "The quoted payments add up to less than the price. Check the upfront payment, number of instalments, and amount per instalment.");
       }
       if (monthlyTakeHome(state) === 0) return needs("takeHome", "Add a monthly take-home amount to choose a safety window.");
@@ -228,7 +269,12 @@ const tools = {
     },
   }),
   draft_expense: defineTool({
-    description: "Prepare an expense entry when the user asks to log a payment they already made. Ask for amount, category and date when unclear. The result is a draft for review.",
+    description: [
+      "Prepares an entry for money the person has already spent, for them to check and confirm.",
+      "Examples: \"I spent 320 on dinner yesterday\", \"Paid 500 for petrol\".",
+      "Work out the date from words like yesterday, and use today if they don't say. Choose the category from what it was spent on, such as Groceries, Eating out, Transport or Shopping.",
+      "Not for something they are thinking of buying.",
+    ].join(" "),
     effect: "draft",
     input: draft,
     facts: draft,
@@ -238,14 +284,74 @@ const tools = {
     },
   }),
   search_documents: defineTool({
-    description: "Look up a figure on a confirmed payslip, including net salary, gross salary, EPF or TDS. Supply the original question, the requested field and any explicit pay month (YYYY-MM). For everyday spending use get_cash_flow.",
+    description: [
+      "Reads one figure from the payslips and tax returns the person has uploaded and confirmed, such as basic pay, HRA, EPF, TDS, net pay, taxable income or tax refund.",
+      "Pass their question as query, the figure as field and, for a payslip, the pay month as period (YYYY-MM) only if they named one.",
+      "Examples: \"How much TDS was cut?\", \"What is my basic pay?\", \"What refund am I getting?\".",
+      "For the salary amount or payday in their plan use get_overview. If the status is not_found, no confirmed paper has it, so suggest adding it in Papers.",
+    ].join(" "),
     effect: "read",
     input: documentInput,
     facts: documentFacts,
-    async run(_state, input) {
-      const facts = await searchSample(input);
-      if (!facts) return { status: "not_found", message: "No matching confirmed sample document was found." };
+    run(_state, input, payslips) {
+      const facts = searchPayslips(payslips, input);
+      if (!facts) return { status: "not_found", message: "No confirmed paper has that figure." };
       return ok(facts);
+    },
+  }),
+  get_overview: defineTool({
+    description: [
+      "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
+      "Examples: \"How much is my rent?\", \"When is my salary paid?\", \"Which bill is biggest?\", \"Give me a summary of my finances\", \"What should I fix first?\".",
+      "Start here for any question about what they earn, pay, spend or have left. For advice on what to fix, also call find_savings.",
+    ].join(" "),
+    effect: "read",
+    input: emptyInput,
+    facts: z.custom<ReturnType<typeof moneyOverview>>(),
+    run: (state) => ok(moneyOverview(state)),
+  }),
+  explain_balance: defineTool({
+    description: [
+      "Returns the balance on a future date and everything that moves it between today and then: income, each bill, daily spending and money moved to savings.",
+      "Give a date, or a month to explain its tightest day. With neither, it explains the tightest day of the next 12 months.",
+      "Examples: \"Why does my balance drop in January?\" (month), \"How much will I have on 15 March?\" (date), \"When will money be tightest?\" (neither).",
+    ].join(" "),
+    effect: "read",
+    input: z.strictObject({
+      date: date.optional().describe("One day, YYYY-MM-DD."),
+      month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe("A month, YYYY-MM, to explain its tightest day."),
+    }),
+    facts: z.custom<ReturnType<typeof explainBalance>>(),
+    run(state, { date, month }) {
+      const last = addMonths(state.today, MAX_MONTHS_AHEAD);
+      if ((date && (date <= state.today || date > last)) || (month && (month < state.today.slice(0, 7) || month >= last.slice(0, 7)))) {
+        return needs(date ? "date" : "month", `Use a time after today (${state.today}) and less than ${MAX_MONTHS_AHEAD} months ahead.`);
+      }
+      return ok(explainBalance(state, date ?? (month && tightestDayIn(state, month))));
+    },
+  }),
+  what_if: defineTool({
+    description: [
+      "Tests a change to the plan and returns the next 12 months before and after it: money left each month, the tightest day, the first day below the minimum, and new goal dates.",
+      "ifTheExtraMoneyIsAlsoSaved shows the goal dates when money freed by the change goes into savings.",
+      "Examples: rent goes up by 3,000 (amounts: rent with its new total, from get_overview), stop the gym (amounts: gym with 0), a 30,000 bonus put into a goal (oneOff in 30,000 and moveToGoal 30,000), three months without a salary (monthsWithoutIncome 3), save 5,000 more (monthlySaving with the new total).",
+      "Combine several changes in one call. To compare ideas, call it once for each.",
+    ].join(" "),
+    effect: "preview",
+    input: change,
+    facts: z.custom<ReturnType<typeof whatIf>>(),
+    run(state, { oneOff, newBill, ...rest }) {
+      const unknown = unknownIds(state, rest);
+      if (unknown.length) return needs("id", `These IDs aren't in the plan: ${unknown.join(", ")}. Use the IDs from the list you were given.`);
+      if (oneOff?.date && (oneOff.date < state.today || oneOff.date > addMonths(state.today, HORIZON_MONTHS))) {
+        return needs("oneOff.date", "Use a date from today to 12 months ahead.");
+      }
+      if (!oneOff && !newBill && Object.values(rest).every((value) => value === undefined)) return needs("arguments", "Give at least one change to test.");
+      return ok(whatIf(state, {
+        ...rest,
+        oneOff: oneOff && { ...oneOff, date: oneOff.date ?? state.today },
+        newBill: newBill && { ...newBill, dayOfMonth: newBill.dayOfMonth ?? 1 },
+      }));
     },
   }),
 };
@@ -266,7 +372,8 @@ export function validateToolArguments(name: string, args: unknown): string | und
   return isToolName(name) ? tools[name].validate(args) : "Choose an enabled tool.";
 }
 
-export async function runTool(state: MoneyState, name: string, args: unknown) {
+/** Payslips default to the made-up one, for the demo tool page. */
+export async function runTool(state: MoneyState, name: string, args: unknown, payslips = samplePayslips()) {
   if (!isToolName(name)) return { status: "unavailable", message: "This tool is unavailable in the demo." } as const;
-  return tools[name].run(state, args);
+  return tools[name].run(state, args, payslips);
 }

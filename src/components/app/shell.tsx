@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
-import GradualBlur from "../reactbits/GradualBlur";
+import { Horizon } from "./horizon";
 import { OwnNumbers } from "./own-numbers";
 import { hideToast, undo, update, useToast } from "./store";
 import { ThemePicker } from "./theme";
 import { Button, Icon, Select, type IconName } from "./ui";
+import { Brand } from "./brand";
 import { useApp } from "./use-app";
 
 const pages: (TextKey & IconName)[] = ["today", "ask", "savings", "papers", "plan"];
@@ -54,13 +55,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
+      {view && path !== "/today" && <Horizon view={view} />}
       <a className="skip" href="#content">
         {view?.t("skip") ?? "Skip to content"}
       </a>
       <header className="top">
-        <Link className="brand" href="/">
-          Sarvam Finance
-        </Link>
+        <Brand />
         <nav className="main-menu" aria-label={view?.t("menu") ?? "Menu"}>
           {pages.map((page, i) => (
             <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
@@ -75,7 +75,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="content">
-        {view ? children : <Loading />}
+        {!view && <Loading />}
+        {children}
         {path !== "/ask" && (
           <footer className="page-links">
             {numbers}
@@ -92,18 +93,6 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      {path !== "/ask" && (
-        <GradualBlur
-          target="page"
-          className="page-blur"
-          height="4.5rem"
-          strength={0.6}
-          layers={5}
-          curve="bezier"
-          zIndex={3}
-          autoHide
-        />
-      )}
       {editing && <OwnNumbers onClose={() => setEditing(false)} />}
       <Toasts />
     </div>

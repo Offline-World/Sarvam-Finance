@@ -1,6 +1,6 @@
 import type { ISODate } from "@/lib/money/dates";
 import { en, type TextKey } from "./en";
-import { formatDate as writtenDate, formatMoney as writtenMoney } from "./format";
+import { formatDate as writtenDate, formatMoney as writtenMoney, monthName } from "./format";
 import { hi } from "./hi";
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
 import { otherLanguages } from "./others";
@@ -55,7 +55,8 @@ export function formatDate(
     format = new Intl.DateTimeFormat(`${localeOf(language)}-u-nu-latn`, { ...options, timeZone: "UTC" });
     dateFormats.set(key, format);
   }
-  return format.format(new Date(`${date}T00:00:00Z`));
+  // Browsers without a language's month names write "M01", so those come from our own list.
+  return format.format(new Date(`${date}T00:00:00Z`)).replace(/\bM(\d\d)\b/, (_, month) => monthName(Number(month), language));
 }
 
 export { sampleQuestions } from "./questions";

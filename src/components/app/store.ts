@@ -3,6 +3,7 @@ import type { Language } from "@/i18n";
 import type { ISODate } from "@/lib/money/dates";
 import { SAMPLE_TODAY, sampleEntries, sampleState } from "@/lib/money/sample";
 import type { Cut, Entry, MoneyState } from "@/lib/money/types";
+import type { TaxFigure } from "@/documents/payslip-figures";
 import type { Reply, Understood } from "../ask/understand";
 
 /**
@@ -35,16 +36,26 @@ export interface Idea {
   perMonth: number;
 }
 
-export const paperFields = ["net", "paidOn", "gross", "basic", "hra", "deductions", "epf", "tax", "tds"] as const;
-export type PaperField = (typeof paperFields)[number];
+export const payslipFields = ["net", "paidOn", "gross", "basic", "hra", "deductions", "epf", "tax", "tds"] as const;
+export type PaperField = (typeof payslipFields)[number] | TaxFigure;
 
 export interface Paper {
   id: string;
   title: string;
   sample: boolean;
+  /** An income tax return. Anything else is a payslip. */
+  kind?: "tax";
   status: "needs_review" | "ready";
-  /** A paper typed in by hand has only some of these. */
+  /** Only what is on the paper. A confirmed payslip always has take-home pay and its date, and a tax return has taxable income. */
   fields: Partial<Record<PaperField, string>>;
+  /** The month it pays for: "2026-11". */
+  month?: string;
+  /** The financial year of a tax return: "2025-26". */
+  year?: string;
+  /** AI read these from the file. Otherwise the person typed them in. */
+  read?: boolean;
+  /** Numbers the AI was least sure of. */
+  unsure?: PaperField[];
   /** The hard-to-read field was compared with the paper. */
   checked: boolean;
 }
@@ -147,6 +158,16 @@ export function useToast(): Toast | null {
 
 export function getApp(): AppState {
   return current();
+}
+
+/** The latest day an expense can be logged for. The sample stays on its own day. */
+export function lastDay({ mode, core }: AppState): ISODate {
+  return mode === "own" ? todayInIndia() : core.today;
+}
+
+/** A balance someone typed in already includes everything they paid before that day. */
+export function changesBalance({ mode, core }: AppState, date: ISODate): boolean {
+  return mode === "sample" || date >= core.today;
 }
 
 /** Change what is remembered. With a message, it also offers Undo. */

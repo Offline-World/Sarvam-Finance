@@ -57,18 +57,7 @@ export function MoneyStory({ story, view: { t } }: { story: Story; view: Pick<Ap
       className="story"
       style={{ "--block": `${(100 * block) / (high - low)}cqw`, "--zero": `${place(0)}cqw` } as CSSProperties}
     >
-      <div className="row between">
-        <h3>{t("storyTitle")}</h3>
-        <Button
-          look="link"
-          onClick={() => {
-            setStep(0);
-            setPlaying(true);
-          }}
-        >
-          <Icon name="replay" /> {t("storyReplay")}
-        </Button>
-      </div>
+      <h3 className="visually-hidden">{t("storyTitle")}</h3>
       <div className="story-stage" aria-hidden="true">
         <p className="story-now" style={beside(now)}>
           {formatMoney(count)}
@@ -110,7 +99,18 @@ export function MoneyStory({ story, view: { t } }: { story: Story; view: Pick<Ap
           </li>
         ))}
       </ol>
-      <p className="muted small">{t("storyBlock", { a: formatMoney(block) })}</p>
+      <div className="row between">
+        <p className="muted small">{t("storyBlock", { a: formatMoney(block) })}</p>
+        <Button
+          look="link"
+          onClick={() => {
+            setStep(0);
+            setPlaying(true);
+          }}
+        >
+          <Icon name="replay" /> {t("storyReplay")}
+        </Button>
+      </div>
     </Section>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
 import { forecastSaving } from "@/lib/money/goals";
@@ -28,6 +29,8 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
     () => forecastSaving(state, { monthlySaving: Math.floor(state.monthlySaving + total) }),
     [state, total],
   );
+  // On its own page each part is a panel. Inside an answer, the chat window already is one.
+  const part = withIdeas ? "panel is-padded" : undefined;
   const choose = (id: string, on: boolean) =>
     setChosen((current) => {
       const next = new Set(current);
@@ -44,106 +47,120 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
   };
 
   return (
-    <div className="planner">
-      <div className="stack">
-        <section>
-          <h2 className="section-title">{t("recommended")}</h2>
-          {recommended.length === 0 && <p className="note">{t("noCutsHelp")}</p>}
-          <ul className="choices">
-            {recommended.map((cut) => {
-              const habit = state.habits.find((item) => item.id === cut.id);
-              const detail = habit
-                ? t("aDayDownTo", { a: formatMoney(habit.perDay), b: formatMoney(habit.minPerDay ?? 0) })
-                : t(cut.kind === "stop" ? "everyMonth" : "downToLowest");
-              return (
-                <Choice
-                  key={cut.id}
-                  title={t(cut.kind === "stop" ? "stopIt" : "spendLess", { x: cut.name.toLowerCase() })}
-                  detail={detail}
-                  amount={cut.savedPerMonth}
-                  aMonth={t("aMonth")}
-                  on={chosen.has(cut.id)}
-                  onChange={(on) => choose(cut.id, on)}
-                />
-              );
-            })}
-          </ul>
-        </section>
-
-        {ideas.length > 0 && (
-          <section>
-            <h2 className="section-title">{t("yourIdeas")}</h2>
+    <div className="planner-room">
+      <div className="planner">
+        <div className="stack">
+          {/* On a small screen the total is far below the switches, so it follows along here. */}
+          <p className="planner-total" aria-hidden="true">
+            <span>{t("extra")}</span>
+            <b>{formatMoney(total)}</b>
+          </p>
+          <section className={part}>
+            <h2 className="section-title">{t("recommended")}</h2>
+            {recommended.length === 0 && (
+              <p className="note">
+                {t(app.kept.length > 0 ? "noCutsHelp" : "noFlexHelp")}{" "}
+                {app.kept.length === 0 && <Link href="/plan">{t("plan")}</Link>}
+              </p>
+            )}
             <ul className="choices">
-              {ideas.map((idea) => {
-                const item = idea.item.name.toLowerCase();
-                const detail =
-                  idea.saves < 1
-                    ? t("alreadyCovered")
-                    : t(idea.saves < idea.asked - 0.5 ? "onlyLeft" : "comesFrom", { x: item });
+              {recommended.map((cut) => {
+                const habit = state.habits.find((item) => item.id === cut.id);
+                const detail = habit
+                  ? t("aDayDownTo", { a: formatMoney(habit.perDay), b: formatMoney(habit.minPerDay ?? 0) })
+                  : t(cut.kind === "stop" ? "everyMonth" : "downToLowest");
                 return (
                   <Choice
-                    key={idea.id}
-                    title={idea.name}
+                    key={cut.id}
+                    title={t(cut.kind === "stop" ? "stopIt" : "spendLess", { x: cut.name.toLowerCase() })}
                     detail={detail}
-                    amount={idea.saves}
+                    amount={cut.savedPerMonth}
                     aMonth={t("aMonth")}
-                    on={idea.on}
-                    onChange={(on) => choose(idea.id, on)}
-                    onRemove={{
-                      label: t("remove"),
-                      run: () =>
-                        update((draft) => {
-                          draft.ideas = draft.ideas.filter(({ id }) => id !== idea.id);
-                        }, t("ideaRemoved")),
-                    }}
+                    on={chosen.has(cut.id)}
+                    onChange={(on) => choose(cut.id, on)}
                   />
                 );
               })}
             </ul>
           </section>
-        )}
 
-        {withIdeas && <OwnIdea view={view} onAdd={(id) => choose(id, true)} />}
+          {ideas.length > 0 && (
+            <section className={part}>
+              <h2 className="section-title">{t("yourIdeas")}</h2>
+              <ul className="choices">
+                {ideas.map((idea) => {
+                  const item = idea.item.name.toLowerCase();
+                  const detail =
+                    idea.saves < 1
+                      ? t("alreadyCovered")
+                      : t(idea.saves < idea.asked - 0.5 ? "onlyLeft" : "comesFrom", { x: item });
+                  return (
+                    <Choice
+                      key={idea.id}
+                      title={idea.name}
+                      detail={detail}
+                      amount={idea.saves}
+                      aMonth={t("aMonth")}
+                      on={idea.on}
+                      onChange={(on) => choose(idea.id, on)}
+                      onRemove={{
+                        label: t("remove"),
+                        run: () =>
+                          update((draft) => {
+                            draft.ideas = draft.ideas.filter(({ id }) => id !== idea.id);
+                          }, t("ideaRemoved")),
+                      }}
+                    />
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
-        {app.kept.length > 0 && (
-          <section>
-            <h2 className="section-title">{t("inYourPlan")}</h2>
-            <ul className="lines">
-              {app.kept.map((cut) => (
-                <li key={cut.id}>
-                  <span>
-                    {cut.name}
-                    <small>{t(cut.kind === "idea" ? "yourIdea" : cut.kind === "stop" ? "stopped" : "reduced")}</small>
-                  </span>
-                  <b>{formatMoney(cut.savedPerMonth)}</b>
-                  <Button
-                    aria-label={`${t("takeOut")}: ${cut.name}`}
-                    onClick={() =>
-                      update((draft) => {
-                        draft.kept = draft.kept.filter(({ id }) => id !== cut.id);
-                      }, t("takenOut"))
-                    }
-                  >
-                    {t("takeOut")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+          {withIdeas && <OwnIdea view={view} onAdd={(id) => choose(id, true)} />}
+
+          {app.kept.length > 0 && (
+            <section className={part}>
+              <h2 className="section-title">{t("inYourPlan")}</h2>
+              <ul className="lines">
+                {app.kept.map((cut) => (
+                  <li key={cut.id}>
+                    <span>
+                      {cut.name}
+                      <small>{t(cut.kind === "idea" ? "yourIdea" : cut.kind === "stop" ? "stopped" : "reduced")}</small>
+                    </span>
+                    <b>{formatMoney(cut.savedPerMonth)}</b>
+                    <Button
+                      aria-label={`${t("takeOut")}: ${cut.name}`}
+                      onClick={() =>
+                        update((draft) => {
+                          draft.kept = draft.kept.filter(({ id }) => id !== cut.id);
+                        }, t("takenOut"))
+                      }
+                    >
+                      {t("takeOut")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <aside>
+          <h2>{t("extra")}</h2>
+          <p aria-live="polite">
+            <BigAmount amount={total} />
+          </p>
+          <h3>{t("goals")}</h3>
+          <GoalList view={view} state={state} saving={after} before={before} />
+          {recommended.length + ideas.length > 0 && (
+            <Button look="main" disabled={kept.length === 0} onClick={addToPlan}>
+              {t(kept.length > 0 ? "addToPlan" : "switchOne")}
+            </Button>
+          )}
+        </aside>
       </div>
-
-      <aside>
-        <h2>{t("extra")}</h2>
-        <p aria-live="polite">
-          <BigAmount amount={total} />
-        </p>
-        <h3>{t("goals")}</h3>
-        <GoalList view={view} state={state} saving={after} before={before} />
-        <Button look="main" disabled={kept.length === 0} onClick={addToPlan}>
-          {t(kept.length > 0 ? "addToPlan" : "switchOne")}
-        </Button>
-      </aside>
     </div>
   );
 }
@@ -223,7 +240,7 @@ function OwnIdea({ view: { state, t }, onAdd }: { view: AppView; onAdd: (id: str
   };
 
   return (
-    <Section className="own-idea">
+    <Section className="own-idea panel is-padded">
       <h2>{t("ideaTitle")}</h2>
       <p className="muted">{t("ideaHelp")}</p>
       <form

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Brand } from "@/components/app/brand";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "Terms", description: "What Sarvam Finance is, and what it isn’t." };
@@ -6,9 +7,10 @@ export const metadata: Metadata = { title: "Terms", description: "What Sarvam Fi
 export default function TermsPage() {
   return (
     <main className="article">
-      <Link className="brand" href="/">
-        Sarvam Finance
-      </Link>
+      <div className="row between">
+        <Brand />
+        <Link href="/today">Back to the app</Link>
+      </div>
       <h1>Terms</h1>
       <h2>What this is</h2>
       <p>

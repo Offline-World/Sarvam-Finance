@@ -21,11 +21,13 @@ export interface ForecastOptions {
   through?: ISODate;
   /** Skip this many monthly transfers to the reserve and goals. */
   pausedMonths?: number;
+  /** Leave out the first income of each kind this many times, such as between jobs. */
+  monthsWithoutIncome?: number;
 }
 
 /** Daily balances from today through the requested horizon and all supplied payments. */
 export function forecast(state: MoneyState, options: ForecastOptions = {}): Day[] {
-  const { payments = [], cuts = [], pausedMonths = 0, through } = options;
+  const { payments = [], cuts = [], pausedMonths = 0, monthsWithoutIncome = 0, through } = options;
   const early = payments.find((payment) => payment.date < state.today);
   if (early) throw new Error(`Payment on ${early.date} is before today (${state.today})`);
 
@@ -43,7 +45,8 @@ export function forecast(state: MoneyState, options: ForecastOptions = {}): Day[
     const amount = remaining(item.amount, item.minAmount, cutById.get(item.id));
     const until = item.endsOn && item.endsOn < end ? item.endsOn : end;
     const target = item.direction === "in" ? income : spending;
-    for (const date of monthlyDates(state.today, until, item.day)) target[daysBetween(state.today, date)] += amount;
+    const dates = monthlyDates(state.today, until, item.day);
+    for (const date of item.direction === "in" ? dates.slice(monthsWithoutIncome) : dates) target[daysBetween(state.today, date)] += amount;
   }
   const perDay = state.habits.reduce(
     (sum, habit) => sum + remaining(habit.perDay, habit.minPerDay, cutById.get(habit.id)), 0);

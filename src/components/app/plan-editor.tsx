@@ -3,13 +3,13 @@
 import { useState, type FormEvent } from "react";
 import type { TextKey } from "@/i18n";
 import { addMonths } from "@/lib/money/dates";
-import type { Flexibility, Goal, Recurring } from "@/lib/money/types";
-import { newId, todayInIndia, update, type AppState } from "./store";
+import type { Flexibility, Goal, Habit, Recurring } from "@/lib/money/types";
+import { lastDay, newId, update, type AppState } from "./store";
 import { Button, Dialog, Field, readNumber, Select } from "./ui";
 import type { AppView } from "./use-app";
 
 export type Editing =
-  { kind: "now" } | { kind: "reserve" } | { kind: "goal"; id?: string } | { kind: "bill"; id?: string };
+  { kind: "now" } | { kind: "reserve" } | { kind: "habit"; id: string } | { kind: "goal"; id?: string } | { kind: "bill"; id?: string };
 
 interface Props {
   view: AppView;
@@ -24,6 +24,7 @@ const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
 export function PlanEditor({ view, editing, onClose }: Props) {
   if (editing.kind === "now") return <NowEditor view={view} onClose={onClose} />;
   if (editing.kind === "reserve") return <ReserveEditor view={view} onClose={onClose} />;
+  if (editing.kind === "habit") return <HabitEditor view={view} onClose={onClose} id={editing.id} />;
   if (editing.kind === "goal") return <GoalEditor view={view} onClose={onClose} id={editing.id} />;
   return <BillEditor view={view} onClose={onClose} id={editing.id} />;
 }
@@ -102,9 +103,8 @@ function NowEditor({ view, onClose }: EditorProps) {
     if (!isDay(savingDay)) return { error: "errDay" };
     return {
       change: (draft) => {
-        // A person's new balance is true as of now, so their forecast starts from today. The sample keeps its date.
-        const today = balance === draft.core.balance || draft.mode === "sample" ? draft.core.today : todayInIndia();
-        Object.assign(draft.core, { balance, monthlySaving, savingDay, today });
+        // A balance someone saves is true as of now, so their forecast starts from today. The sample keeps its date.
+        Object.assign(draft.core, { balance, monthlySaving, savingDay, today: lastDay(draft) });
       },
     };
   };
@@ -141,6 +141,51 @@ function ReserveEditor({ view, onClose }: EditorProps) {
   );
 }
 
+/** Only for someone's own numbers. The sample's daily spending comes from its logged expenses. */
+function HabitEditor({ view, onClose, id }: EditorProps & { id: string }) {
+  const { t, app } = view;
+  const habit = app.core.habits.find((item) => item.id === id);
+  const [flexibility, setFlexibility] = useState<string>(habit?.flexibility ?? "fixed");
+  if (!habit) return null;
+  const read: Read = (form) => {
+    const [perDay, minPerDay] = ["perDay", "minPerDay"].map((name) => readNumber(form.get(name)));
+    if (!(perDay >= 0)) return { error: "errFillAll" };
+    if (flexibility === "reducible" && !(minPerDay >= 0 && minPerDay < perDay)) return { error: "errLowest" };
+    const next: Habit = {
+      id,
+      name: habit.name,
+      perDay,
+      flexibility: flexibility as Flexibility,
+      ...(flexibility === "reducible" && { minPerDay }),
+    };
+    return {
+      change: (draft) => {
+        draft.core.habits = draft.core.habits.map((item) => (item.id === id ? next : item));
+        // A cut was worked out from the old amount, so it no longer holds.
+        draft.kept = draft.kept.filter((cut) => cut.itemId !== id);
+      },
+    };
+  };
+  return (
+    <Editor view={view} title={habit.name} read={read} onClose={onClose}>
+      <Amount name="perDay" label={t("ownDaily")} value={habit.perDay} />
+      <div className="field">
+        <span>{t("couldCut")}</span>
+        <Select
+          ariaLabel={t("couldCut")}
+          value={flexibility}
+          onChange={setFlexibility}
+          options={[
+            { value: "fixed", label: t("cutNo") },
+            { value: "reducible", label: t("cutReduce") },
+          ]}
+        />
+      </div>
+      {flexibility === "reducible" && <Amount name="minPerDay" label={t("lowest")} value={habit.minPerDay} />}
+    </Editor>
+  );
+}
+
 function GoalEditor({ view, onClose, id }: EditorProps & { id?: string }) {
   const {
     t,
@@ -148,6 +193,7 @@ function GoalEditor({ view, onClose, id }: EditorProps & { id?: string }) {
     app: { core },
   } = view;
   const goal = core.goals.find((item) => item.id === id);
+  const earliest = lastDay(view.app);
   const read: Read = (form) => {
     const [target, saved, share] = ["target", "saved", "share"].map((name) => readNumber(form.get(name)));
     const next: Goal = {
@@ -159,6 +205,8 @@ function GoalEditor({ view, onClose, id }: EditorProps & { id?: string }) {
       wantedBy: String(form.get("wantedBy")),
     };
     if (!next.name || !next.wantedBy || !(target > 0 && saved >= 0 && share > 0)) return { error: "errGoal" };
+    // A date already passed can stay as it is, but a new one can't be in the past.
+    if (next.wantedBy !== goal?.wantedBy && next.wantedBy < earliest) return { error: "errGoalPast" };
     return {
       change: (draft) => {
         const at = draft.core.goals.findIndex((item) => item.id === id);
@@ -184,9 +232,13 @@ function GoalEditor({ view, onClose, id }: EditorProps & { id?: string }) {
       <Amount name="target" label={t("target")} value={goal?.target} />
       <Amount name="saved" label={t("savedSoFar")} value={goal?.saved ?? 0} />
       <Field label={t("wantedByLabel")}>
-        <input name="wantedBy" type="date" defaultValue={goal?.wantedBy ?? addMonths(state.today, 12)} />
+        <input name="wantedBy" type="date" min={earliest} defaultValue={goal?.wantedBy ?? addMonths(state.today, 12)} />
       </Field>
-      <Amount name="share" label={t("share")} value={goal?.share ?? 50} />
+      <label className="field">
+        <span>{t("share")}</span>
+        <input name="share" inputMode="numeric" defaultValue={goal?.share ?? 50} aria-describedby="share-help" />
+        <small id="share-help">{t("shareHelp")}</small>
+      </label>
     </Editor>
   );
 }

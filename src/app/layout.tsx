@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DEFAULT_THEME, themeScript } from "@/components/app/theme-names";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -6,11 +6,15 @@ import "./globals.css";
 const description = "See what a purchase or an emergency does to your savings and goals, before you pay.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://sarvam-finance.vercel.app"),
   title: { default: "Sarvam Finance: can I buy this?", template: "%s | Sarvam Finance" },
   description,
   openGraph: { title: "Can I buy this?", description, siteName: "Sarvam Finance", locale: "en_IN", type: "website" },
   twitter: { card: "summary_large_image" },
 };
+
+// The on-screen keyboard shrinks the page, so the question box stays above it.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

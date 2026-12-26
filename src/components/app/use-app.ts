@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { formatDate, translate, type Language, type TextKey, type Values } from "@/i18n";
-import { daysBetween, type ISODate } from "@/lib/money/dates";
+import type { ISODate } from "@/lib/money/dates";
 import type { MoneyState } from "@/lib/money/types";
 import { moneyState } from "./plan";
 import { useAppState, type AppState } from "./store";
@@ -14,7 +14,7 @@ export interface AppView {
   language: Language;
   t: (key: TextKey, values?: Values) => string;
   date: (date: ISODate | null, options?: Intl.DateTimeFormatOptions) => string;
-  /** "2 February", with the year only when it's far away. */
+  /** "2 February", with the year when it isn't this one. */
   longDate: (date: ISODate) => string;
 }
 
@@ -35,7 +35,7 @@ export function useApp(): AppView | null {
         formatDate(date, language, {
           day: "numeric",
           month: "long",
-          year: Math.abs(daysBetween(state.today, date)) < 330 ? undefined : "numeric",
+          year: date.slice(0, 4) === state.today.slice(0, 4) ? undefined : "numeric",
         }),
     };
   }, [app]);

@@ -6,6 +6,7 @@ import {
   parseMoney,
   parseMonthPeriod,
 } from "./normalize";
+import { TAX_FIGURES, yearNamed, type TaxFigure } from "./payslip-figures";
 import { maskLast4, redactPiiText } from "./redact";
 import {
   makeField,
@@ -182,6 +183,17 @@ export function mapPayslipExtract(payload: RawExtractPayload): PayslipExtraction
   }
 
   return out;
+}
+
+/** The year's totals from an income tax return. Figures that aren't printed stay out. */
+export function mapTaxReturnExtract(payload: RawExtractPayload): { year: string | null; figures: Partial<Record<TaxFigure, ExtractedField<number>>> } {
+  const r = payload.result ?? {};
+  const a = payload.annotations ?? {};
+  const fields = TAX_FIGURES.map((name) => [name, fieldFromMoney(r[name], a[name])] as const);
+  return {
+    year: typeof r.financialYear === "string" ? (yearNamed(r.financialYear) ?? null) : null,
+    figures: Object.fromEntries(fields.filter(([, field]) => field.value !== null)),
+  };
 }
 
 function normalizePaymentMode(raw: unknown): RentPaymentMode | null {

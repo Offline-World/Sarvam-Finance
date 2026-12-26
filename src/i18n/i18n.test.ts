@@ -1,8 +1,11 @@
 import { SarvamAI } from "sarvamai";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "./en";
 import { formatDate, formatMoney } from "./format";
+import { hi } from "./hi";
 import { fromSarvamCode, LANGUAGES, toSarvamCode } from "./languages";
 import { MESSAGES, type MessageKey } from "./messages";
+import { te } from "./te";
 import { translate } from "./translate";
 
 afterEach(() => vi.restoreAllMocks());
@@ -60,6 +63,12 @@ describe("screen text", () => {
         expect(text.trim(), key).not.toBe("");
         expect(slots(text), key).toEqual(slots(MESSAGES.en[key as MessageKey]));
       }
+    }
+  });
+  it("covers every screen in Hindi and Telugu", () => {
+    for (const texts of [hi, te]) {
+      expect(Object.keys(en).filter((key) => !(key in texts))).toEqual([]);
+      for (const [key, text] of Object.entries(texts)) expect(slots(text), key).toEqual(slots(en[key as keyof typeof en]));
     }
   });
   it("fills slots and refuses to show an empty one", () => {

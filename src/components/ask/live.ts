@@ -1,12 +1,13 @@
 import type { TurnEvent } from "@/agent/events";
-import type { ToolDecision } from "@/agent/decision";
+import type { Earlier } from "@/agent/graph";
 import { sampleCategories } from "@/lib/money/sample";
 import type { MoneyState } from "@/lib/money/types";
-import { agentKnowsPaper, confirmedPaper, paperField } from "../app/payslip";
+import { confirmedPaper, confirmedPayslips, paperField } from "../app/payslip";
 import type { AppState, Turn } from "../app/store";
 import { normalise, readExpense, type ExpenseDraft, type Failure, type Reply, type Understood } from "./understand";
 
 export const MAX_QUESTION = 1_500;
+const MAX_HISTORY = 4;
 
 export type Stage = Extract<TurnEvent, { type: "status" }>["stage"];
 type CardEvent = Extract<TurnEvent, { type: "card" | "confirm" }>;
@@ -18,14 +19,15 @@ interface Question {
   text: string;
   app: AppState;
   state: MoneyState;
-  previous?: Turn;
+  /** The questions before this one, oldest first. */
+  before: Turn[];
 }
 
 const failed = (code: Failure, canRetry: boolean): Answer => ({ result: { tool: "failed", code, canRetry } });
 
 /** Ask the server. Null means AI isn't available, so the caller can read the question another way. */
 export async function askServer(question: Question, signal: AbortSignal, onStage: (stage: Stage) => void): Promise<Answer | null> {
-  const { turnId, text, app, state, previous } = question;
+  const { turnId, text, app, state, before } = question;
   if (text.length > MAX_QUESTION) return failed("tooLong", false);
   const response = await fetch("/api/agent/turn", {
     method: "POST",
@@ -38,8 +40,8 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
       input: { kind: "text", text },
       state,
       sample: app.mode === "sample",
-      samplePayslip: agentKnowsPaper(app),
-      previous: previous && previousTurn(previous),
+      payslips: confirmedPayslips(app),
+      history: before.flatMap(earlierTurn).slice(-MAX_HISTORY),
     }),
   }).catch((error) => {
     if (signal.aborted) throw error;
@@ -59,8 +61,8 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
         answer = { result: { tool: "message" }, reply: { text: event.text, language: app.language, asks: true } };
       else if (event.type === "text") answer = textAnswer(event, card, question);
       else if (event.type === "error") {
-        if (event.code === "budget_reached") return null;
-        return failed(event.code === "model_unavailable" ? "model" : "general", event.canRetry);
+        // Reading the question by matching words beats an error when Sarvam is busy or the credit is used up.
+        return event.code === "calculation_failed" ? failed("general", event.canRetry) : null;
       } else if (event.type === "done") return answer ?? failed("general", true);
     }
   } catch (error) {
@@ -100,21 +102,14 @@ export async function* readEvents(body: ReadableStream<Uint8Array>, turnId: stri
 function textAnswer(event: Extract<TurnEvent, { type: "text" }>, card: CardEvent | undefined, { text, app }: Question): Answer {
   const { notFound, speech, language } = event;
   const reply: Reply = { text: event.text, language, speech };
-  if (card) return { result: toCard(card, text, app), reply };
-  if (notFound) {
-    const paper = confirmedPaper(app);
-    const field = paperField(notFound.field);
-    // The page explains what to do first when no paper is confirmed.
-    if (!paper) return { result: { tool: "document", field: field ?? "net" } };
-    // Only this browser has numbers the person typed in or corrected, and it doesn't know which month they are for.
-    if (field && paper.fields[field] && !notFound.month && !agentKnowsPaper(app))
-      return { result: { tool: "document", field, paperId: paper.id } };
-  }
+  if (card) return { result: toCard(card, text), reply };
+  // The page explains what to do first when no paper is confirmed.
+  if (notFound && !confirmedPaper(app)) return { result: { tool: "document", field: paperField(notFound.field) ?? "net" } };
   return { result: { tool: "message" }, reply };
 }
 
 /** The card for a tool the server ran. The server has already checked the inputs. */
-export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, question: string, app: AppState): Understood {
+export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, question: string): Understood {
   switch (tool) {
     case "get_cash_flow":
       return { tool: "forecast" };
@@ -133,10 +128,13 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       return { tool: "expense", draft: { amount: draft.amount, date: draft.date, category: categoryId(draft.category, question, referenceDate) } };
     }
     case "search_documents": {
-      const field = paperField((facts as { field?: string }).field);
+      const { field: figure, documentId } = facts as { field?: string; documentId?: string };
+      const field = paperField(figure);
       if (!field) throw new Error("The payslip answer has no known figure");
-      return { tool: "document", field, paperId: confirmedPaper(app)?.id };
+      return { tool: "document", field, paperId: documentId };
     }
+    default:
+      throw new Error(`The page has no card for ${tool}`);
   }
 }
 
@@ -148,28 +146,25 @@ function categoryId(category: string, question: string, today: string): string {
 }
 
 /** One earlier question, with the numbers now on its card, so "make it 52,000" works. */
-export function previousTurn({ question, result, reply, state }: Turn): { text: string; reply: ToolDecision } | undefined {
-  const decision = toDecision(result, reply, state);
-  return decision && { text: question.slice(0, MAX_QUESTION), reply: decision };
+export function earlierTurn({ question, result, reply, state }: Turn): Earlier[] {
+  const tool = toolShown(result, state);
+  return reply || tool ? [{ text: question.slice(0, MAX_QUESTION), reply: reply?.text, tool }] : [];
 }
 
-function toDecision(result: Understood, reply: Reply | undefined, state: MoneyState): ToolDecision | undefined {
-  const tool = (name: string, inputs: object): ToolDecision => ({ kind: "tool", tool: name, arguments: { ...inputs } });
+function toolShown(result: Understood, state: MoneyState): Earlier["tool"] {
   switch (result.tool) {
     case "forecast":
-      return tool("get_cash_flow", {});
+      return { name: "get_cash_flow", arguments: {} };
     case "savings":
-      return tool("find_savings", {});
+      return { name: "find_savings", arguments: {} };
     case "goals":
-      return tool("get_goals", { goalId: result.goalId });
+      return { name: "get_goals", arguments: { goalId: result.goalId } };
     case "purchase":
-      return tool("check_purchase", result.inputs);
+      return { name: "check_purchase", arguments: { ...result.inputs } };
     case "break":
-      return tool("plan_break", { type: result.inputs.type, amount: result.inputs.amount, date: state.today });
+      return { name: "plan_break", arguments: { type: result.inputs.type, amount: result.inputs.amount, date: state.today } };
     case "expense":
-      return result.draft.amount > 0 ? tool("draft_expense", result.draft) : undefined;
-    case "message":
-      return reply?.asks ? { kind: "clarify", message: reply.text.slice(0, 360) } : undefined;
+      return result.draft.amount > 0 ? { name: "draft_expense", arguments: { ...result.draft } } : undefined;
     default:
       return undefined;
   }

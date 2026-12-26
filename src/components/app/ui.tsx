@@ -61,6 +61,32 @@ export function Button({ look = "plain", className = "", type = "button", ...pro
   return <button type={type} className={`button button-${look} ${className}`} {...props} />;
 }
 
+/** Opens the device's file picker for a payslip. */
+export function FileButton({ look = "main", disabled, onFile, children }: {
+  look?: "main" | "plain";
+  disabled?: boolean;
+  onFile: (file: File) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className={`button button-${look} ${disabled ? "is-off" : ""}`}>
+      {children}
+      <input
+        type="file"
+        className="visually-hidden"
+        accept="application/pdf,image/png,image/jpeg"
+        disabled={disabled}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Choosing the same file again should work too.
+          event.target.value = "";
+          if (file) onFile(file);
+        }}
+      />
+    </label>
+  );
+}
+
 /** A very large, light amount. */
 export function BigAmount({ amount, className = "" }: { amount: number; className?: string }) {
   const [sign, digits] = formatMoney(amount).split("₹");
@@ -107,31 +133,41 @@ export function Switch(props: Pick<SquishSwitchProps, "checked" | "onChange" | "
   );
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="field">
       <span>{label}</span>
       {children}
+      {hint && <small className="field-hint">{hint}</small>}
     </label>
   );
 }
 
-/** "₹40,000", "40,000" and "40000" all mean the same. Empty or unreadable text gives NaN. */
+const UNITS: Record<string, number> = { k: 1_000, thousand: 1_000, lac: 1_00_000, lakh: 1_00_000, cr: 1_00_00_000, crore: 1_00_00_000 };
+
+/** "₹40,000", "40000" and "40k" all mean the same. Empty or unreadable text gives NaN. */
 export function readNumber(value: FormDataEntryValue | null): number {
-  const text = String(value ?? "").replace(/[₹,\s]/g, "");
+  const text = String(value ?? "").toLowerCase().replace(/[₹,\s]/g, "");
+  const short = /^(\d+(?:\.\d+)?)(k|thousand|lac|lakh|cr|crore)s?$/.exec(text);
+  if (short) return Math.round(Number(short[1]) * UNITS[short[2]]);
   return text === "" ? NaN : Number(text);
 }
 
-export function Dialog({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
+export function Dialog({ onClose, label, wide, children }: { onClose: () => void; label: string; wide?: boolean; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement as HTMLElement | null;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog
       ref={dialog}
+      className={wide ? "is-wide" : undefined}
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault();

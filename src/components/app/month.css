@@ -1,0 +1,287 @@
+/* One month on Today: the four totals, then the calendar. The graph's colour carries on behind them and fades out. */
+
+.month-room {
+  margin-inline: calc(-1 * var(--side));
+  padding: clamp(20px, 2vw, 32px) var(--side) 0;
+  background: linear-gradient(var(--horizon), var(--page) min(100%, 1100px));
+}
+
+:root:not([data-theme="lime"]) .month-room {
+  --horizon: color-mix(in srgb, var(--accent) 22%, var(--page));
+}
+
+.month-picker {
+  width: fit-content;
+}
+
+/* On the page itself, the month is just its name and an arrow. */
+body .month-picker .glide-select__trigger {
+  padding-left: 0;
+  background: none;
+  color: var(--focus);
+  --gs-font: clamp(20px, 1.6vw, 26px);
+  --gs-text: var(--focus);
+}
+
+/* Money colours, the same on the totals, the calendar and the day's list. */
+
+.money-chip {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink);
+}
+
+.money-chip[data-kind="in"] {
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+}
+
+.money-chip[data-kind="saved"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.month-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.total {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: clamp(14px, 1.4vw, 24px);
+}
+
+.total dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.25;
+}
+
+.total dd {
+  font-size: clamp(25px, 2.3vw, 42px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+/* What's left is the answer, so it's the solid one. */
+.total[data-kind="left"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.money-chip[data-kind="left"] {
+  background: color-mix(in srgb, var(--on-accent) 12%, transparent);
+  color: var(--on-accent);
+}
+
+.total[data-short] {
+  background: var(--panel);
+  color: var(--bad);
+}
+
+.total[data-short] .money-chip {
+  color: var(--bad);
+}
+
+@media (max-width: 480px) {
+  .total dt {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+/* Side by side, the four read as a sum. */
+@media (min-width: 900px) {
+  .month-totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .total + .total::before {
+    position: absolute;
+    top: 50%;
+    right: 100%;
+    width: 41px;
+    color: var(--ink);
+    font-size: 26px;
+    line-height: 1;
+    text-align: center;
+    content: "−" / "";
+    translate: 0 -50%;
+  }
+
+  .total[data-kind="left"]::before {
+    content: "=" / "";
+  }
+}
+
+.calendar-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px clamp(28px, 3vw, 64px);
+  padding-top: clamp(16px, 1.6vw, 28px);
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(3px, 0.5vw, 8px);
+}
+
+.weekdays {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.weekdays span {
+  padding-left: clamp(4px, 0.8vw, 12px);
+}
+
+.days {
+  grid-auto-rows: minmax(clamp(58px, 6vw, 96px), auto);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(4px, 0.7vw, 11px);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  border-radius: clamp(9px, 1vw, 14px);
+  color: var(--ink);
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.day[data-kind="out"] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.day[data-kind="in"] {
+  background: color-mix(in srgb, var(--good) 15%, transparent);
+  color: var(--good);
+}
+
+.day[data-kind="saved"] {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.day:hover {
+  border-color: var(--ink);
+}
+
+.day-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.day-number {
+  min-width: 1.6em;
+  margin-right: auto;
+  color: var(--ink);
+  font-size: clamp(15px, 1.2vw, 20px);
+  line-height: 1.6;
+}
+
+.day-amount {
+  font-size: clamp(13px, 1.05vw, 18px);
+  font-weight: 600;
+}
+
+.day[data-kind="spent"] .day-amount {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.day[aria-current] .day-number {
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--page);
+  text-align: center;
+}
+
+.day[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.day[aria-pressed="true"]:not([aria-current]) .day-number,
+.day[aria-pressed="true"] .day-amount {
+  color: var(--on-accent);
+}
+
+@media (max-width: 699px) {
+  .weekdays {
+    font-size: 13px;
+  }
+
+  .day .icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .day-top {
+    gap: 1px;
+  }
+
+  .day:not([aria-current]) .day-number {
+    min-width: 0;
+  }
+
+}
+
+/* One picture is all a narrow day has room for. */
+@media (max-width: 1199px) {
+  .day .icon ~ .icon {
+    display: none;
+  }
+}
+
+@media (max-width: 345px) {
+  .day .icon {
+    display: none;
+  }
+}
+
+.day-detail h2 {
+  margin-bottom: 10px;
+  font-size: clamp(22px, 1.7vw, 32px);
+  font-weight: 300;
+}
+
+.day-detail li {
+  padding: 8px 0;
+  border: 0;
+  font-size: 18px;
+}
+
+.day-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .calendar-day {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+}

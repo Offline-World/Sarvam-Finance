@@ -36,12 +36,14 @@ export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, 
     const past = date <= state.today;
     const items: CalendarItem[] = [];
 
-    for (const bill of (past ? app.core : state).recurring) {
+    // What happened before someone set up their numbers isn't known, so only what they logged is shown.
+    const unknown = app.mode === "own" && date < app.core.today;
+    for (const bill of unknown ? [] : (past ? app.core : state).recurring) {
       const due = dayInMonth(first, 0, bill.day) === date && (!bill.endsOn || date <= bill.endsOn);
       if (due) items.push({ name: bill.name, amount: bill.amount, kind: bill.direction, from: "bill" });
     }
 
-    const savedToday = dayInMonth(first, 0, app.core.savingDay) === date ? app.core.monthlySaving : 0;
+    const savedToday = !unknown && dayInMonth(first, 0, app.core.savingDay) === date ? app.core.monthlySaving : 0;
     const saved = past ? savedToday : (transfers.get(date) ?? 0);
     if (saved > 0) items.push({ name: names.saved, amount: saved, kind: "saved", from: "plan" });
 

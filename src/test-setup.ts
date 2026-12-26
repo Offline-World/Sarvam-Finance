@@ -8,6 +8,9 @@ const ledger = path.join(tmpdir(), `sarvam-test-spend-${process.pid}-${process.e
 process.env.SARVAM_LEDGER = ledger;
 delete process.env.VERCEL;
 
+// Tests run outside a request, so work left for after the answer is done straight away.
+vi.mock("next/server", async (load) => ({ ...(await load<typeof import("next/server")>()), after: (work: () => unknown) => void work() }));
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-26T06:00:00Z") });
 });

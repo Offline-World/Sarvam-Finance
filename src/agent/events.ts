@@ -21,8 +21,8 @@ export type TurnEvent =
       beta: boolean;
       /** Signed copy of the text. POST /api/agent/speak reads only these aloud. */
       speech?: string;
-      /** A payslip figure that wasn't found, and whether a certain month was asked for. */
-      notFound?: { field?: string; month: boolean };
+      /** A payslip figure that wasn't found. */
+      notFound?: { field?: string };
     }
   | { type: "clarify"; text: string }
   | { type: "error"; code: "model_unavailable" | "calculation_failed" | "budget_reached"; canRetry: boolean }

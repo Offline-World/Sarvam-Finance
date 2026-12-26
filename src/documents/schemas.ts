@@ -87,6 +87,35 @@ export const PAYSLIP_EXTRACT_SCHEMA: Record<string, unknown> = {
   },
 };
 
+const TAX_RETURN_PROPERTIES = {
+  documentKind: {
+    type: "string",
+    enum: ["payslip", "tax_return", "other"],
+    description: "payslip: one month's pay from an employer. tax_return: an Indian income tax return, ITR form or ITR-V acknowledgement.",
+  },
+  financialYear: {
+    type: "string",
+    description: "Tax return only. Financial year the income was earned in, like '2025-26'. NOT the assessment year.",
+  },
+  yearSalary: { type: "number", description: "Tax return only. Gross salary for the whole year in INR, before the standard deduction." },
+  otherIncome: { type: "number", description: "Tax return only. Income from other sources, such as interest, in INR." },
+  taxableIncome: { type: "number", description: "Tax return only. Total taxable income in INR, after deductions." },
+  taxTotal: { type: "number", description: "Tax return only. Total tax liability in INR, including cess." },
+  taxPaid: { type: "number", description: "Tax return only. Total tax already paid in INR: TDS, advance tax and self-assessment tax." },
+  refund: { type: "number", description: "Tax return only. Refund claimed or due in INR." },
+};
+
+/** One read covers both kinds of paper, because each page costs money. */
+export const PAPER_EXTRACT_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  properties: { ...(PAYSLIP_EXTRACT_SCHEMA.properties as object), ...TAX_RETURN_PROPERTIES },
+};
+
+export const PAPER_EXTRACT_INSTRUCTIONS =
+  "First decide the documentKind, then fill ONLY the fields for that kind and leave the rest out. " +
+  "On a tax return never fill the payslip fields. Copy printed amounts and never calculate one. " +
+  `For a payslip: ${PAYSLIP_EXTRACT_INSTRUCTIONS}`;
+
 export const RENT_RECEIPT_EXTRACT_SCHEMA: Record<string, unknown> = {
   type: "object",
   properties: {

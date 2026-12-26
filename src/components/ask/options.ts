@@ -28,15 +28,16 @@ export function purchaseCards(state: MoneyState, request: PurchaseRequest): Purc
   });
 }
 
-/** One scale for every option, so switching between them shows a real difference. */
+/** One scale for every option. It always includes zero and the minimum, so an unsafe plan looks unsafe. */
 export function sharedDomain(state: MoneyState, cards: PurchaseCard[]) {
   const lows = cards.flatMap((card) => monthlyLows(state, card.days).map((day) => day.low));
-  return { low: Math.min(0, ...lows), high: Math.max(...lows) };
+  return { low: Math.min(0, ...lows), high: Math.max(1, state.minimumBalance, ...lows) };
 }
 
 export function optionName(card: PurchaseCard, state: MoneyState, { t, date }: Pick<AppView, "t" | "date">): string {
   const first = card.payments[0].date;
-  const d = date(first, { day: "numeric", month: "short" });
+  const year = first.slice(0, 4) === state.today.slice(0, 4) ? undefined : "numeric";
+  const d = date(first, { day: "numeric", month: "short", year });
   if (card.kind === "cheaper") return first === state.today ? t("cheaperNow") : t("cheaperOn", { d });
   return t(card.kind, { d });
 }

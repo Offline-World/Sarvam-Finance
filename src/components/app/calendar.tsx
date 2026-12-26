@@ -1,8 +1,12 @@
 "use client";
 
-import { formatMoney, formatShort } from "@/i18n";
+import type { KeyboardEvent } from "react";
+import { formatMoney, formatShort, type TextKey } from "@/i18n";
 import { addDays, addMonths, type ISODate } from "@/lib/money/dates";
-import type { CalendarDay } from "./calendar-month";
+import { MoneyIcon, type MoneyKind } from "./brand";
+import type { CalendarDay, CalendarItem } from "./calendar-month";
+import { ItemIcon } from "./item-icon";
+import "./month.css";
 import { Button, Icon, Section, Select } from "./ui";
 import type { AppView } from "./use-app";
 
@@ -51,23 +55,27 @@ export function MonthPicker({ view: { t, date, state }, month, onMonth }: Picker
   );
 }
 
-/** What came in, went out and is left in the month. */
+/** The month as a sum: earnings, minus expenses, minus goals, equals what's left. */
 export function MonthTotals({ view: { t }, days }: Pick<MonthProps, "view" | "days">) {
-  const total = (kind: "in" | "out" | "saved") => Math.round(days.reduce((sum, day) => sum + day[kind], 0));
+  const total = (kind: CalendarItem["kind"]) => Math.round(days.reduce((sum, day) => sum + day[kind], 0));
   const [earned, spent, saved] = [total("in"), total("out"), total("saved")];
-  const left = earned - spent - saved;
-  const figures = [
-    ["earn", earned],
-    ["spend", spent],
-    ["toGoals", saved],
-    ["left", left],
-  ] as const;
+  const figures: [MoneyKind, TextKey, number][] = [
+    ["in", "earn", earned],
+    ["out", "spend", spent],
+    ["saved", "toGoals", saved],
+    ["left", "left", earned - spent - saved],
+  ];
   return (
-    <dl className="month-bar" aria-live="polite">
-      {figures.map(([name, amount]) => (
-        <div key={name}>
-          <dt>{t(name)}</dt>
-          <dd className={amount < 0 ? "short" : ""}>{formatMoney(amount)}</dd>
+    <dl className="month-totals" aria-live="polite">
+      {figures.map(([kind, name, amount]) => (
+        <div key={kind} className="panel total" data-kind={kind} data-short={amount < 0 || undefined}>
+          <dt>
+            <span className="money-chip" data-kind={kind}>
+              <MoneyIcon kind={kind} />
+            </span>
+            {t(name)}
+          </dt>
+          <dd>{formatMoney(amount)}</dd>
         </div>
       ))}
     </dl>
@@ -91,7 +99,7 @@ export function MonthDays({
           <span key={name}>{name}</span>
         ))}
       </div>
-      <div className="days" role="group" aria-label={t("calendar")}>
+      <div className="days" role="group" aria-label={t("calendar")} onKeyDown={moveByArrow}>
         {Array.from({ length: blanks }, (_, i) => (
           <i key={i} />
         ))}
@@ -99,7 +107,7 @@ export function MonthDays({
           <DayButton
             key={day.date}
             day={day}
-            today={day.date === state.today}
+            today={state.today}
             selected={day === selected}
             label={[
               date(day.date, { day: "numeric", month: "long" }),
@@ -109,7 +117,6 @@ export function MonthDays({
             ]
               .filter(Boolean)
               .join(", ")}
-            savedWord={t("savedWord")}
             onPick={() => onPick(day.date)}
           />
         ))}
@@ -118,39 +125,53 @@ export function MonthDays({
   );
 }
 
-function DayButton({
-  day,
-  today,
-  selected,
-  label,
-  savedWord,
-  onPick,
-}: {
+const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+
+/** Arrow keys walk the days, a week at a time up and down. */
+function moveByArrow(event: KeyboardEvent<HTMLElement>) {
+  if (!(event.key in steps)) return;
+  const days = [...event.currentTarget.querySelectorAll("button")];
+  const next = days[days.indexOf(event.target as HTMLButtonElement) + steps[event.key]];
+  event.preventDefault();
+  next?.focus();
+}
+
+interface DayProps {
   day: CalendarDay;
-  today: boolean;
+  today: ISODate;
   selected: boolean;
   label: string;
-  savedWord: string;
   onPick: () => void;
-}) {
-  const hasBill = day.items.some((item) => item.kind === "out" && (item.from === "bill" || item.from === "unplanned"));
+}
+
+/** Pay, bills and savings get a picture and an amount. Everyday spending shows only once it has happened. */
+function DayButton({ day, today, selected, label, onPick }: DayProps) {
+  const events = day.items.filter((item) => item.kind !== "out" || item.from === "bill" || item.from === "unplanned");
+  const main = events.find((item) => item.kind === "in") ?? events[0];
+  const kind = main?.kind ?? (day.date <= today && day.out > 0 ? "spent" : undefined);
+  const amount = {
+    in: `+${formatShort(day.in)}`,
+    out: `-${formatShort(day.out)}`,
+    saved: formatShort(day.saved),
+    spent: `-${formatShort(day.out)}`,
+  };
   return (
     <button
       type="button"
       className="day"
+      data-kind={kind}
       aria-pressed={selected}
-      aria-current={today ? "date" : undefined}
+      aria-current={day.date === today ? "date" : undefined}
       aria-label={label}
       onClick={onPick}
     >
-      <span className="day-number">{Number(day.date.slice(8))}</span>
-      {day.in > 0 ? (
-        <span className="earned">+{formatShort(day.in)}</span>
-      ) : hasBill ? (
-        <span>-{formatShort(day.out)}</span>
-      ) : day.saved > 0 ? (
-        <span>{savedWord}</span>
-      ) : null}
+      <span className="day-top">
+        <span className="day-number">{Number(day.date.slice(8))}</span>
+        {events.slice(0, 2).map((item, i) => (
+          <ItemIcon key={`${item.name}-${i}`} item={item} />
+        ))}
+      </span>
+      {kind && <span className="day-amount">{amount[kind]}</span>}
     </button>
   );
 }
@@ -162,7 +183,12 @@ export function DayDetail({ view: { t, date, state }, day }: { view: AppView; da
       <ul className="lines">
         {day.items.map((item, i) => (
           <li key={`${item.name}-${i}`}>
-            <span>{item.name}</span>
+            <span className="day-item">
+              <span className="money-chip" data-kind={item.kind}>
+                <ItemIcon item={item} size={20} />
+              </span>
+              {item.name}
+            </span>
             <b className={item.kind === "in" ? "earned" : ""}>
               {item.kind === "in" ? "+" : "-"}
               {formatMoney(item.amount)}
@@ -171,7 +197,7 @@ export function DayDetail({ view: { t, date, state }, day }: { view: AppView; da
         ))}
       </ul>
       {day.items.length === 0 && <p className="muted">{t("nothingThatDay")}</p>}
-      {day.date > state.today && <p className="muted">{t("calendarNote")}</p>}
+      {day.date > state.today && <p className="muted small">{t("calendarNote")}</p>}
     </Section>
   );
 }

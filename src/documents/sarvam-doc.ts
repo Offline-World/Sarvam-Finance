@@ -199,7 +199,8 @@ export async function extractDocumentWithSarvam(input: {
     `${DOC_AI_BASE}/job/extract`,
     {
       method: "POST",
-      headers: { "api-subscription-key": apiKey },
+      // If this is sent twice, Sarvam returns the first job instead of charging for another.
+      headers: { "api-subscription-key": apiKey, "Idempotency-Key": crypto.randomUUID() },
       body: form,
     },
     { timeoutMs: DOC_AI_TIMEOUT_MS, step: "doc_ai_extract_submit", signal: input.signal },

@@ -36,7 +36,7 @@ export function BalanceChart({ view: { t, date }, state, days, height = 260, dom
   const [picked, setPicked] = useState<{ months: Day[]; index: number } | null>(null);
   const index = picked?.months === months ? picked.index : lowest;
   const low = domain?.low ?? Math.min(0, ...data.map((point) => point.value));
-  const high = domain?.high ?? Math.max(state.minimumBalance, ...data.map((point) => point.value));
+  const high = domain?.high ?? Math.max(1, state.minimumBalance, ...data.map((point) => point.value));
   const minimumAt = (high - state.minimumBalance) / (high - low);
 
   return (
@@ -58,7 +58,8 @@ export function BalanceChart({ view: { t, date }, state, days, height = 260, dom
         showRange={false}
         fill
       />
-      <p className="year-minimum">{t("minimumShort", { a: formatMoney(state.minimumBalance) })}</p>
+      {/* A minimum near the bottom is named above its line, so it never lands on the month names. */}
+      <p className="year-minimum" data-above={(1 - minimumAt) * height < 30 || undefined}>{t("minimumShort", { a: formatMoney(state.minimumBalance) })}</p>
     </div>
   );
 }

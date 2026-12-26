@@ -24,11 +24,21 @@
   --focus: #0e1014;
   --good: #07603f;
   --bad: #9a1b14;
+  /* The 3D year on the front page: days below the minimum, and the floor they hang under. */
+  --unsafe-stack: #e23a2e;
+  --floor: #e4e0cf;
   /* Behind words that sit half on the graph and half on the page. */
   --label: transparent;
   --radius: 12px;
   /* The space at both sides of every page. The graphs ignore it and run edge to edge. */
   --side: clamp(18px, 4vw, 96px);
+}
+
+/* Panels: frosted glass over the page, with the person's own year of balances showing through. */
+:root {
+  --panel: var(--card);
+  --panel-line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --horizon: color-mix(in srgb, var(--accent) 40%, var(--page));
 }
 
 /* Dark themes: raised dark surfaces, and the accent for the graph, buttons and choices. */
@@ -87,6 +97,8 @@
   --focus: var(--ink);
   --good: #7fe0b5;
   --bad: #ff9d8f;
+  --unsafe-stack: #ff4b3a;
+  --floor: var(--soft);
   --label: var(--page);
 }
 
@@ -137,7 +149,14 @@
   --on-button: var(--on-accent);
   --good: #7fe0b5;
   --bad: #ffc27a;
+  --unsafe-stack: #ffc27a;
+  --floor: var(--line);
   --label: var(--page);
+}
+
+/* A panel is this theme's page, lifted a little, so its light surfaces still stand out on it. */
+:is([data-theme="coral"], [data-theme="cherry"]) {
+  --panel: color-mix(in srgb, var(--page) 90%, #fff);
 }
 
 /* Light surfaces on a dark page carry their own text colours. */
@@ -150,8 +169,6 @@
     .field > *:not(span),
     .idea-ask input,
     dialog,
-    .prompt-bar,
-    .mention-deck,
     .glide-select,
     .payslip > div
   ) {
@@ -167,8 +184,9 @@
 }
 
 @layer base {
+  /* Whatever has focus stays clear of the bar at the bottom of small screens. */
   html {
-    scroll-padding-top: 24px;
+    scroll-padding-block: 24px 84px;
   }
 
   body {
@@ -197,6 +215,7 @@
     font-weight: 300;
     line-height: 1.06;
     text-wrap: balance;
+    overflow-wrap: break-word;
   }
 
   h2 {
@@ -345,6 +364,52 @@
   gap: 10px;
 }
 
+/* Panels. What sits on one treats it as the page, and nothing inside runs past its edges. */
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--panel-line);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--panel) 56%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+  --page: var(--panel);
+  --side: 0px;
+}
+
+:root:not([data-theme="coral"], [data-theme="cherry"]) .panel {
+  --soft: color-mix(in srgb, var(--ink) 8%, var(--panel));
+}
+
+:root:not([data-theme="lime"]) .panel {
+  --label: var(--panel);
+}
+
+.panel.is-padded {
+  padding: clamp(18px, 2.6vw, 36px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .panel {
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.horizon {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 62vh;
+  fill: var(--horizon);
+  pointer-events: none;
+}
+
 /* Buttons, choices and small parts */
 
 .button {
@@ -388,6 +453,11 @@
 
 .button-main:hover:not(:disabled) {
   background: color-mix(in srgb, var(--button) 86%, var(--on-button));
+}
+
+.button:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .button-link {
@@ -458,6 +528,7 @@
 
 .lead {
   max-width: 34em;
+  white-space: pre-line;
   font-size: clamp(18px, 1.25vw, 23px);
   line-height: 1.45;
 }
@@ -503,11 +574,30 @@
   padding: 12px 0;
 }
 
+.goals li {
+  min-width: 0;
+}
+
 .goals p {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 16px;
+}
+
+/* A long name wraps instead of pushing its date off the page. */
+.goals p > *,
+.choice > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.goals small.late {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bad);
+  font-weight: 600;
 }
 
 .goals:not(.is-wide) li:first-child {
@@ -516,7 +606,7 @@
 
 .goals.is-wide {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 8px clamp(28px, 4vw, 80px);
 }
 
@@ -545,6 +635,11 @@
   align-items: end;
 }
 
+/* A note under one box must not push that box above its neighbours. */
+.fields:has(.field-hint) {
+  align-items: start;
+}
+
 .field > span:first-child {
   display: block;
   margin-bottom: 4px;
@@ -570,6 +665,101 @@ dialog {
   }
 }
 
+dialog.is-wide {
+  max-width: 920px;
+}
+
+/* A person's own numbers: groups of boxes, and a row for each bill and goal */
+
+.own-form {
+  gap: 32px;
+}
+
+.own-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.own-group legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.own-row {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1fr 1.3fr auto;
+  gap: 10px 14px;
+  align-items: end;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  cursor: pointer;
+}
+
+.tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+.own-form .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+
+/* The dialog's own padding is covered, so nothing shows through under the buttons. */
+.own-actions {
+  position: sticky;
+  bottom: -26px;
+  z-index: 2;
+  margin-block: -12px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.own-actions .error {
+  margin-bottom: 10px;
+}
+
+.restart {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .own-row {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .own-row > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .own-row > .button {
+    justify-self: end;
+  }
+}
+
+.field-hint {
+  margin-top: 4px;
+  color: var(--bad);
+  font-weight: 600;
+}
+
 dialog::backdrop {
   background: #0b0d12a6;
 }
@@ -582,17 +772,59 @@ dialog::backdrop {
 /* Frame: menu along the top on wide screens, bar at the bottom on the rest */
 
 .shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100svh;
+  isolation: isolate;
+}
+
+.shell > main {
+  flex: 1;
+  min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 9px;
   min-height: 44px;
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.015em;
   white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .brand {
+    gap: 7px;
+    font-size: clamp(16px, 5vw, 20px);
+  }
+
+  .top-tools {
+    gap: 2px;
+  }
+
+  body .top-tools .glide-select__trigger {
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 345px) {
+  :is(.top, .home-top) .mark {
+    display: none;
+  }
+}
+
+.mark {
+  flex: none;
+  stroke: var(--on-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark rect {
+  fill: var(--accent);
+  stroke: none;
 }
 
 .skip {
@@ -668,6 +900,10 @@ dialog::backdrop {
   padding: 20px var(--side) 48px;
 }
 
+.page > .muted.small + .overview {
+  margin-top: 16px;
+}
+
 .page-head {
   margin-bottom: clamp(24px, 3vw, 52px);
 }
@@ -712,10 +948,6 @@ dialog::backdrop {
   color: var(--ink);
   font-weight: 600;
   box-shadow: inset 0 3px var(--accent);
-}
-
-.page-blur {
-  display: none;
 }
 
 .toasts {
@@ -803,7 +1035,7 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 999px) {
+@media (min-width: 481px) and (max-width: 999px) {
   .top-tools {
     gap: 6px;
   }
@@ -834,10 +1066,6 @@ dialog::backdrop {
     padding-block: 28px 72px;
   }
 
-  .page-blur {
-    display: block;
-  }
-
   .toasts {
     bottom: 32px;
   }
@@ -861,6 +1089,10 @@ dialog::backdrop {
   background: var(--label);
   font-size: 15px;
   pointer-events: none;
+}
+
+.year-minimum[data-above] {
+  top: calc(52px + var(--minimum) * var(--plot) - 24px);
 }
 
 /* Today */
@@ -913,15 +1145,7 @@ dialog::backdrop {
 }
 
 .topics {
-  padding-top: clamp(28px, 3vw, 56px);
-}
-
-.topics-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 32px;
+  margin-top: 24px;
 }
 
 .tabs {
@@ -934,9 +1158,20 @@ dialog::backdrop {
   min-height: 56px;
   border-block: 4px solid transparent;
   color: var(--muted);
-  font-size: clamp(24px, 2.5vw, 48px);
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
   font-weight: 300;
   line-height: 1.35;
+}
+
+.tabs.is-small {
+  gap: 0 24px;
+}
+
+.tabs.is-small button {
+  min-height: 44px;
+  border-block-width: 3px;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .tabs button:hover {
@@ -946,52 +1181,6 @@ dialog::backdrop {
 .tabs [aria-pressed="true"] {
   border-bottom-color: var(--accent);
   color: var(--ink);
-}
-
-/* On the page itself, the month is just its name and an arrow. */
-body .month-picker .glide-select__trigger {
-  background: none;
-  color: var(--focus);
-  --gs-text: var(--focus);
-}
-
-.month-bar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 32px;
-  padding: clamp(20px, 2vw, 40px) 0 clamp(28px, 2.6vw, 52px);
-}
-
-.month-bar dt {
-  color: var(--muted);
-}
-
-.month-bar dd {
-  font-size: clamp(26px, 2vw, 40px);
-  font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-}
-
-.month-bar .short {
-  color: var(--bad);
-}
-
-.calendar-day {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 40px clamp(48px, 7vw, 180px);
-}
-
-.day-detail h2 {
-  margin-bottom: 10px;
-  font-size: clamp(24px, 1.9vw, 36px);
-  font-weight: 300;
-}
-
-.day-detail li {
-  border: 0;
-  font-size: 19px;
 }
 
 .goals-large {
@@ -1036,10 +1225,6 @@ body .month-picker .glide-select__trigger {
 }
 
 @media (min-width: 760px) {
-  .month-bar {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
   .spending li {
     grid-template-columns: minmax(150px, 14vw) minmax(0, 1fr) 110px;
   }
@@ -1055,135 +1240,18 @@ body .month-picker .glide-select__trigger {
   }
 }
 
-@media (min-width: 900px) {
-  .calendar-day {
-    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  }
-}
-
-.weekdays,
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.weekdays {
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 16px;
-  text-align: center;
-}
-
-.days {
-  grid-auto-rows: clamp(56px, 5vw, 92px);
-  gap: 2px;
-}
-
-.day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: clamp(14px, 1.1vw, 19px);
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.day:hover {
-  background: var(--hover);
-}
-
-.day-number {
-  min-width: 1.6em;
-  color: var(--ink);
-  font-size: clamp(17px, 1.5vw, 27px);
-  line-height: 1.5;
-}
-
-.day[aria-current] .day-number {
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--page);
-}
-
-.day .earned {
-  color: var(--good);
-  font-weight: 600;
-}
-
-.day[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.day[aria-pressed="true"]:not([aria-current]) span,
-.day[aria-pressed="true"] span:not(.day-number) {
-  color: var(--on-accent);
-}
-
-/* Ask */
-
-.conversation:not(.is-new) {
-  min-height: calc(100svh - 190px);
-}
-
-.conversation.is-new {
-  padding-block: clamp(28px, 7svh, 90px) 0;
-}
-
-.turn {
-  padding-bottom: 56px;
-  scroll-margin-top: 8px;
-}
-
-.question {
-  color: var(--muted);
-  font-size: 20px;
-}
-
-.answer {
-  margin-top: 18px;
-}
+/* Answers */
 
 .answer-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-}
-
-.answer-body > .year {
-  margin-block: -16px 8px;
-}
-
-.answer-head {
-  display: grid;
-  gap: 14px 64px;
-  align-items: end;
-}
-
-.answer-head .button {
-  margin-top: 10px;
-}
-
-@media (min-width: 1000px) {
-  .answer-head {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-}
-
-.halves {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
-  gap: 32px clamp(32px, 5vw, 110px);
+  gap: 24px;
 }
 
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 40px clamp(32px, 6vw, 140px);
+  gap: 16px;
   align-items: start;
 }
 
@@ -1195,6 +1263,13 @@ body .month-picker .glide-select__trigger {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 10px;
+}
+
+/* Four ways to pay sit two by two, never three and one. */
+@media (min-width: 640px) and (max-width: 1199px) {
+  .options:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .option {
@@ -1313,52 +1388,6 @@ body .month-picker .glide-select__trigger {
 
 [data-from="missing"] {
   background: repeating-linear-gradient(45deg, var(--bad) 0 4px, transparent 4px 8px);
-}
-
-.dock {
-  position: sticky;
-  bottom: 61px;
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px var(--side);
-  background: var(--page);
-}
-
-.dock-note {
-  grid-column: 1 / -1;
-}
-
-.dock-note:empty {
-  position: absolute;
-}
-
-.dock:not(.is-new) {
-  border-top: 1px solid var(--line);
-}
-
-.dock.is-new {
-  position: static;
-}
-
-@media (min-width: 900px) {
-  .dock {
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
-    align-items: end;
-    gap: 14px;
-    padding-block: 14px;
-  }
-
-  .dock.is-new {
-    align-items: start;
-  }
-}
-
-@media (min-width: 1000px) {
-  .dock {
-    bottom: 0;
-  }
 }
 
 /* Why, step by step: the account as blocks of money */
@@ -1508,21 +1537,52 @@ body .month-picker .glide-select__trigger {
   color: var(--muted);
 }
 
+/* The five moments stay in one row on a laptop. */
+@media (min-width: 900px) {
+  .story-scenes {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+}
+
 /* Savings */
+
+.planner-room {
+  container-type: inline-size;
+}
 
 .planner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 40px clamp(32px, 5vw, 110px);
+  gap: 16px;
+  align-items: start;
 }
 
 .planner > .stack {
-  gap: 48px;
+  gap: 16px;
+}
+
+.planner-total {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.planner-total b {
+  font-size: 22px;
+  white-space: nowrap;
 }
 
 .planner aside {
-  margin-inline: calc(-1 * var(--side));
-  padding: 36px var(--side);
+  padding: clamp(20px, 2.6vw, 36px);
+  border-radius: 24px;
   background: linear-gradient(var(--accent), var(--accent-soft));
   color: var(--on-accent);
   --ink: var(--on-accent);
@@ -1533,9 +1593,14 @@ body .month-picker .glide-select__trigger {
   --focus: var(--on-accent);
 }
 
+/* The dark themes' warning colour can't be read on the accent, so the icon and the words carry it here. */
+.planner aside .goals small.late {
+  color: var(--on-accent);
+}
+
 .planner aside .big-amount {
-  margin-bottom: 28px;
-  font-size: clamp(76px, 7vw, 150px);
+  margin-bottom: 24px;
+  font-size: clamp(3.5rem, 15cqi, 6rem);
 }
 
 .planner aside .button {
@@ -1549,15 +1614,21 @@ body .month-picker .glide-select__trigger {
   color: var(--ink);
 }
 
-@media (min-width: 1000px) {
-  .planner {
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 36%);
+@container (min-width: 760px) {
+  .planner-total {
+    display: none;
   }
 
+  .planner {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
+    gap: 24px;
+  }
+
+  /* What the switches add up to stays beside them. */
   .planner aside {
-    margin-left: 0;
-    padding: 44px var(--side) 44px clamp(28px, 3vw, 64px);
-    border-radius: 28px 0 0 28px;
+    position: sticky;
+    top: 24px;
+    container-type: inline-size;
   }
 }
 
@@ -1573,6 +1644,13 @@ body .month-picker .glide-select__trigger {
 .choice > span:nth-child(2) {
   flex: 1;
   min-width: 0;
+}
+
+/* Taller to tap than it looks. */
+.choice .squish-switch::before {
+  position: absolute;
+  inset: -8px -4px;
+  content: "";
 }
 
 .choice b {
@@ -1621,9 +1699,22 @@ body .month-picker .glide-select__trigger {
   margin-bottom: 12px;
 }
 
+/* Above the boxes on a phone, beside them where there's room. */
+.paper-original > summary {
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  .columns > .paper-original {
+    position: sticky;
+    top: 24px;
+    order: 1;
+  }
+}
+
 .payslip {
   color: var(--on-accent);
-  padding: clamp(18px, 3vw, 48px);
+  padding: clamp(16px, 2.4vw, 32px);
   border-radius: 24px;
   background: linear-gradient(var(--accent), var(--accent-soft));
 }
@@ -1648,6 +1739,30 @@ body .month-picker .glide-select__trigger {
   filter: blur(1.2px);
 }
 
+.paper-status:empty {
+  display: none;
+}
+
+.long-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.paper-file :is(iframe, img) {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.paper-file iframe {
+  height: min(78svh, 760px);
+}
+
+.paper-file figcaption {
+  margin-top: 10px;
+}
+
 .payslip figcaption {
   margin-top: 14px;
 }
@@ -1661,8 +1776,13 @@ body .month-picker .glide-select__trigger {
 .minimum {
   display: grid;
   justify-items: center;
-  gap: 24px clamp(32px, 5vw, 110px);
-  padding-bottom: 48px;
+  gap: 24px clamp(32px, 4vw, 80px);
+}
+
+.plan-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
 .dial-result {
@@ -1688,9 +1808,7 @@ body .month-picker .glide-select__trigger {
 .plan-part {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px clamp(32px, 5vw, 110px);
-  padding: 32px 0;
-  border-top: 1px solid var(--line);
+  gap: 12px clamp(32px, 4vw, 80px);
 }
 
 .plan-part > :first-child {
@@ -1701,7 +1819,7 @@ body .month-picker .glide-select__trigger {
 }
 
 .plan-part h2 {
-  font-size: clamp(26px, 2.1vw, 38px);
+  font-size: clamp(1.5rem, 1.3rem + 0.7vw, 2rem);
   font-weight: 300;
 }
 
@@ -1712,7 +1830,7 @@ body .month-picker .glide-select__trigger {
   }
 
   .plan-part {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
 
   .plan-part > :first-child {
@@ -1725,8 +1843,8 @@ body .month-picker .glide-select__trigger {
 @media (min-width: 1300px) {
   .plan {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: clamp(32px, 4vw, 90px);
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 64px);
   }
 
   .plan > nav {
@@ -1743,135 +1861,211 @@ body .month-picker .glide-select__trigger {
   padding-inline: var(--side);
 }
 
-.hero {
-  padding-block: clamp(24px, 4vw, 72px) 0;
+/* The year in 3D runs edge to edge behind the words, and sits below them on a phone. */
+.year-hero {
+  position: relative;
+  margin-inline: calc(-1 * var(--side));
+  padding: clamp(20px, 3vw, 48px) var(--side) 24px;
+  overflow: hidden;
 }
 
-.hero-lead {
+.year-hero > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out, ease-out);
+}
+
+.year-hero[data-drawn] > canvas {
+  opacity: 1;
+}
+
+.year-marks {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.year-hero[data-drawn] .year-marks {
+  opacity: 1;
+}
+
+.year-marks > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+.year-marks span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.year-marks b {
+  margin: -36px 0 0 -65px;
+  width: 130px;
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 16px;
+  text-align: center;
+}
+
+.year-words {
+  position: relative;
   display: grid;
-  gap: 24px 64px;
-  align-items: end;
+  gap: 20px;
+  justify-items: start;
+  pointer-events: none;
 }
 
-html[lang="en"] .hero h1 {
-  font-size: clamp(68px, 10.4vw, 240px);
-  letter-spacing: -0.06em;
+.year-words > :is(.row, .year-slider) {
+  pointer-events: auto;
+}
+
+html[lang="en"] .year-words h1 {
+  font-size: clamp(3.5rem, 1.6rem + 6.4vw, 8.5rem);
+  letter-spacing: -0.04em;
   line-height: 0.95;
 }
 
-html:not([lang="en"]) .hero h1 {
-  font-size: clamp(48px, 7vw, 150px);
+html:not([lang="en"]) .year-words h1 {
+  font-size: clamp(2.5rem, 1.4rem + 3.8vw, 5.5rem);
   line-height: 1.25;
 }
 
-.hero-lead p {
-  max-width: 28em;
-  margin-bottom: 22px;
-  font-size: clamp(20px, 1.5vw, 27px);
-  line-height: 1.4;
+.year-words .lead {
+  max-width: 30em;
 }
 
-.example {
+.year-answer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  margin-top: clamp(40px, 5vw, 96px);
-}
-
-.example-answer {
-  display: grid;
-  gap: 8px 64px;
+  gap: 6px;
+  max-width: 27em;
   font-size: 19px;
 }
 
-.example-answer > :first-child,
-.example > .small {
-  color: var(--muted);
+/* Room for the longer answer, so nothing below moves when the day changes. */
+.year-answer > p:last-child {
+  min-height: 3lh;
 }
 
-.example .year {
-  margin-top: -10px;
+.year-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.year-title.is-safe svg {
+  color: var(--good);
+}
+
+.year-title.is-unsafe svg {
+  color: var(--bad);
+}
+
+.year-slider {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 400px);
+  font-weight: 600;
+}
+
+.year-slider input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--ink);
+  cursor: grab;
+}
+
+.year-words > .small {
+  max-width: 34em;
 }
 
 @media (min-width: 900px) {
-  .hero-lead,
-  .example-answer {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    align-items: end;
+  .year-hero {
+    min-height: min(1000px, calc(100svh - 70px));
   }
 
-  .example-answer > :first-child {
-    grid-column: 1 / -1;
+  .year-hero > canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  .year-marks {
+    inset: 0;
+  }
+
+  .year-words {
+    max-width: min(52vw, 860px);
+  }
+
+  .year-words > :not(h1) {
+    max-width: min(37vw, 30em);
   }
 }
 
-.how,
-.home-languages {
-  padding-block: clamp(56px, 7vw, 130px) 0;
+@media (min-width: 1200px) {
+  .year-answer > p:last-child {
+    min-height: 2lh;
+  }
 }
 
-:is(.how, .home-languages) h2 {
-  font-size: clamp(32px, 3.6vw, 68px);
-  font-weight: 300;
-  line-height: 1.15;
-}
+/* The question and its answer, then the year itself, then what to do next. */
+@media (max-width: 899px) {
+  .year-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    justify-items: start;
+  }
 
-html[lang="en"] :is(.how, .home-languages) h2 {
-  letter-spacing: -0.035em;
-}
+  .year-words {
+    display: contents;
+  }
 
-.how dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 28px clamp(32px, 5vw, 110px);
-  margin-top: 32px;
-}
+  .year-words > h1 {
+    grid-row: 1;
+  }
 
-.how dt {
-  font-size: 21px;
-  font-weight: 600;
-}
+  .year-answer {
+    grid-row: 2;
+  }
 
-.how dd {
-  max-width: 32em;
-  margin-top: 6px;
-  color: var(--muted);
-}
+  .year-words > .lead {
+    order: 1;
+  }
 
-.home-languages {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
-  gap: 28px 64px;
-  align-items: start;
-  padding-bottom: clamp(56px, 7vw, 130px);
-}
+  .year-words > .small {
+    order: 2;
+  }
 
-.home-languages p {
-  max-width: 32em;
-  margin-top: 12px;
-}
+  .year-hero > canvas,
+  .year-marks {
+    grid-row: 3;
+    height: min(84vw, 560px);
+  }
 
-.home-languages ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 4px;
-}
+  .year-hero > canvas {
+    width: calc(100% + 2 * var(--side));
+    margin-inline: calc(-1 * var(--side));
+  }
 
-.home-languages button {
-  width: 100%;
-  min-height: 60px;
-  border-radius: var(--radius);
-  font-size: 22px;
-}
+  .year-marks {
+    inset: 0 calc(-1 * var(--side));
+  }
 
-.home-languages button:hover {
-  background: var(--soft);
-}
+  .year-marks span {
+    font-size: 12px;
+  }
 
-.home-languages [aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
+  .year-marks span:not(:nth-of-type(3n + 1)) {
+    visibility: hidden;
+  }
 }
 
 .home-foot {
@@ -1986,7 +2180,7 @@ body .activity-ribbon__stamp {
 }
 
 /* On the page itself, a dropdown is just its words and an arrow. */
-body :is(.top-tools, .month-bar) .glide-select__trigger {
+body .top-tools .glide-select__trigger {
   background: none;
   color: var(--focus);
   --gs-text: var(--focus);
@@ -2005,6 +2199,25 @@ body .context-meter {
 body .context-meter__panel {
   padding: 0;
   box-shadow: none;
+}
+
+/* Closed, the meter is as wide as its words. Hindi and Telugu need more than the fixed English width. */
+body .context-meter__panel:has(> [aria-expanded="false"]) {
+  width: max-content !important;
+}
+
+body .context-meter__toggle[aria-expanded="false"] .context-meter__detail,
+body .context-meter__toggle[aria-expanded="true"] .context-meter__compact {
+  display: none;
+}
+
+body .context-meter__compact,
+body .context-meter__detail {
+  position: static;
+}
+
+body :is(.context-meter__name, .context-meter__sub, .context-meter__item) {
+  white-space: normal;
 }
 
 body .context-meter__toggle {
@@ -2026,10 +2239,6 @@ body .context-meter__remaining {
 
 /* On narrow cards the names wrap and the small bars go, since the ring already shows the shares. */
 @container (max-width: 330px) {
-  body :is(.context-meter__name, .context-meter__sub, .context-meter__item) {
-    white-space: normal;
-  }
-
   body .context-meter__bar {
     display: none;
   }
@@ -2059,65 +2268,6 @@ body .line-sidebar__label::after {
 
 body .line-sidebar__label[aria-current] {
   font-weight: 600;
-}
-
-body .prompt-bar {
-  max-width: 100%;
-}
-
-body .prompt-bar__field,
-body .mention-deck__field {
-  box-shadow: 0 0 0 1px var(--edge);
-}
-
-body :is(.prompt-bar__field, .mention-deck__field):focus-within {
-  box-shadow: 0 0 0 3px var(--focus);
-}
-
-body .prompt-bar__input {
-  font-size: 18px;
-}
-
-body .prompt-bar__input::placeholder,
-body .mention-deck__input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
-body .prompt-bar__send {
-  background: var(--ink);
-  color: var(--card);
-}
-
-body :is(.prompt-bar__tool, .prompt-bar__send) {
-  width: 44px;
-  height: 44px;
-}
-
-body .prompt-bar__row,
-body .mention-deck__option {
-  min-height: 44px;
-  font-size: 16px;
-}
-
-body :is(.prompt-bar__row-desc, .mention-deck__type) {
-  opacity: 1;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-body .mention-deck {
-  font-size: 16px;
-}
-
-body .mention-deck__name,
-body .mention-deck__input {
-  font-size: 16px;
-}
-
-body .mention-deck__toggle {
-  width: 44px;
-  height: 44px;
 }
 
 body .glide-select {
@@ -2180,4 +2330,9 @@ body .comet-dial__ring:focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* A heading that takes focus so a screen reader starts there. It cannot be pressed, so it needs no ring. */
+h1[tabindex="-1"]:focus {
+  outline: none;
 }

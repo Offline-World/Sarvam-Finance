@@ -26,7 +26,8 @@ type Topic = (typeof topics)[number];
 
 export function TodayPage() {
   const view = useApp();
-  return view && <Today view={view} />;
+  // A new starting day also starts the calendar again.
+  return view && <Today key={view.state.today} view={view} />;
 }
 
 function Today({ view }: { view: AppView }) {
@@ -54,14 +55,18 @@ function Today({ view }: { view: AppView }) {
         <p className="muted small">
           {t("sampleAsOf", { d: date(state.today, { day: "numeric", month: "long", year: "numeric" }) })}
         </p>
-      ) : state.today !== todayInIndia() && (
-        <p className="note">
-          {t("oldBalance", { d: date(state.today) })} <Link href="/plan">{t("openPlan")}</Link>
-        </p>
+      ) : (
+        state.today !== todayInIndia() && (
+          <p className="note">
+            {t("oldBalance", { d: date(state.today) })} <Link href="/plan">{t("openPlan")}</Link>
+          </p>
+        )
       )}
       <Overview view={view} days={days} />
-      <div className="topics">
-        <div className="topics-top">
+      <div className="month-room">
+        <MonthPicker view={view} month={month} onMonth={setMonth} />
+        <MonthTotals view={view} days={calendar} />
+        <div className="topics panel is-padded">
           <div className="tabs" role="group" aria-label={t("today")}>
             {topics.map((name) => (
               <button key={name} type="button" aria-pressed={name === topic} onClick={() => setTopic(name)}>
@@ -69,22 +74,20 @@ function Today({ view }: { view: AppView }) {
               </button>
             ))}
           </div>
-          {topic !== "goalsTitle" && <MonthPicker view={view} month={month} onMonth={setMonth} />}
+          {topic === "calendar" && (
+            <div className="calendar-day">
+              <MonthDays {...shared} selected={selected} onPick={setPicked} />
+              <DayDetail view={view} day={selected} />
+            </div>
+          )}
+          {topic === "goalsTitle" && (
+            <Section className="goals-large">
+              <h2>{t("goals")}</h2>
+              <GoalList view={view} state={state} saving={saving} wide />
+            </Section>
+          )}
+          {topic === "spending" && <MonthSpending {...shared} />}
         </div>
-        {topic !== "goalsTitle" && <MonthTotals view={view} days={calendar} />}
-        {topic === "calendar" && (
-          <div className="calendar-day">
-            <MonthDays {...shared} selected={selected} onPick={setPicked} />
-            <DayDetail view={view} day={selected} />
-          </div>
-        )}
-        {topic === "goalsTitle" && (
-          <Section className="goals-large">
-            <h2>{t("goals")}</h2>
-            <GoalList view={view} state={state} saving={saving} wide />
-          </Section>
-        )}
-        {topic === "spending" && <MonthSpending {...shared} />}
       </div>
     </div>
   );
@@ -100,6 +103,7 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
   const peak = Math.max(...lows.map((day) => day.low));
   const tucked = lows.slice(0, TUCK_MONTHS).every((day) => day.low < peak * TUCK_BELOW);
   const minimum = formatMoney(state.minimumBalance);
+  const [height] = useState(() => (matchMedia("(max-width: 699px)").matches ? 200 : 330));
 
   return (
     <div className={`overview ${tucked ? "is-tucked" : ""}`}>
@@ -131,28 +135,34 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
         )}
       </div>
       <div className="overview-meter">
-        <ContextMeter
-          title={t("spokenFor")}
-          limit={room.balance}
-          defaultOpen={false}
-          width={340}
-          radius={14}
-          segments={48}
-          color="var(--ink)"
-          surfaceColor="var(--page)"
-          formatAmount={formatMoney}
-          words={{ used: t("used"), of: t("outOf"), available: t("free"), over: t("shortBy") }}
-          items={[
-            {
-              label: t("neededUntil", { d: date(room.neededUntil, { day: "numeric", month: "short" }) }),
-              tokens: room.needed,
-              color: "var(--ink)",
-            },
-            { label: t("minShort"), tokens: room.minimum, color: "var(--accent)" },
-          ]}
-        />
+        {room.needed + room.minimum > room.balance ? (
+          <p className="note">
+            {t("meterShort", { a: formatMoney(room.needed + room.minimum), b: formatMoney(room.balance) })}
+          </p>
+        ) : (
+          <ContextMeter
+            title={t("spokenFor")}
+            limit={room.balance}
+            defaultOpen={false}
+            width={340}
+            radius={14}
+            segments={48}
+            color="var(--ink)"
+            surfaceColor="var(--page)"
+            formatAmount={formatMoney}
+            words={{ used: t("used"), of: t("outOf"), available: t("free"), over: t("shortBy") }}
+            items={[
+              {
+                label: t("neededUntil", { d: date(room.neededUntil, { day: "numeric", month: "short" }) }),
+                tokens: room.needed,
+                color: "var(--ink)",
+              },
+              { label: t("minShort"), tokens: room.minimum, color: "var(--accent)" },
+            ]}
+          />
+        )}
       </div>
-      <BalanceChart view={view} state={state} days={days} height={330} />
+      <BalanceChart view={view} state={state} days={days} height={height} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessageKey } from "@/i18n/messages";
 import { newId, getApp, update, type Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
-import type { Mention } from "../reactbits/MentionDeck";
+import type { Mention } from "./mentions";
 import { askServer, type Stage } from "./live";
 import { understand, type Understood } from "./understand";
 
@@ -20,11 +20,9 @@ export function useAsk({ state }: AppView, items: Mention[]) {
     const app = getApp();
     const at = app.turns.findIndex((turn) => turn.id === id);
     const before = app.turns.slice(0, at);
-    const about = items.filter((item) => mentions.includes(item.id) && !question.includes(item.name));
-    const text = about.length > 0 ? `${question}\n(About: ${about.map((item) => item.name).join(", ")})` : question;
     setWorking({ id, stage: "understanding" });
     try {
-      const answered = await askServer({ turnId: id, text, app, state, previous: before.at(-1) }, work.signal, (stage) =>
+      const answered = await askServer({ turnId: id, text: question, app, state, before }, work.signal, (stage) =>
         setWorking({ id, stage }),
       );
       if (work.signal.aborted) return;

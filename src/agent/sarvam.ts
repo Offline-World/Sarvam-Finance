@@ -13,7 +13,11 @@ interface CallContext {
   step: string;
   promptVersion: string;
   signal?: AbortSignal;
+  /** How long the model may take. Updating the spending total first doesn't count towards it. */
+  timeoutMs?: number;
   retry?: boolean;
+  /** Where the money comes from. The shared total, unless the turn has already set some aside. */
+  reserve?: typeof reserve;
 }
 
 function sarvamClient() {
@@ -36,8 +40,9 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
     const log = { turnId, step, promptVersion, model: request.model, attempt };
     try {
       abortSignal.throwIfAborted();
-      const settle = await reserve(mostTokenCost(request.model, request.messages, request.max_tokens));
-      const response = await client.chat.completionsV2({ ...request, stream: false }, { abortSignal });
+      const settle = await (context.reserve ?? reserve)(mostTokenCost(request.model, [request.messages, request.tools], request.max_tokens));
+      const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) =>
+        client.chat.completionsV2({ ...request, stream: false }, { abortSignal }));
       const usage = response?.usage;
       if (usage) await settle(tokenCost(request.model, usage.prompt_tokens, usage.completion_tokens));
       const choice = response?.choices?.[0];
@@ -87,12 +92,12 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
   const start = performance.now();
   try {
     abortSignal.throwIfAborted();
-    const settle = await reserve(mostTokenCost("sarvam-prism", [text, criteria], 0));
-    const response = await client.decisions.create({
+    const settle = await (context.reserve ?? reserve)(mostTokenCost("sarvam-prism", [text, criteria], 0));
+    const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) => client.decisions.create({
       model: "sarvam-prism",
       state: text,
       questions: { route: { type: "choice", criteria } },
-    }, { abortSignal });
+    }, { abortSignal }));
     if (response.usage) await settle(tokenCost("sarvam-prism", response.usage.input_tokens, 0));
     console.info("Sarvam decision", {
       ...log,
@@ -112,6 +117,17 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
       status: error instanceof SarvamAIError ? error.statusCode : undefined,
       errorType: error instanceof Error ? error.name : "unknown",
     });
+    throw error;
+  }
+}
+
+async function withinTime<T>(signal: AbortSignal, timeoutMs: number | undefined, run: (signal: AbortSignal) => Promise<T>) {
+  const limited = timeoutMs === undefined ? signal : AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+  try {
+    return await run(limited);
+  } catch (error) {
+    // Report running out of time as that, not as the client's own abort error.
+    limited.throwIfAborted();
     throw error;
   }
 }

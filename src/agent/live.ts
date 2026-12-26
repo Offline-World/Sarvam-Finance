@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { todayFrom } from "../lib/money/dates";
 import { addSpending } from "./spending";
 
@@ -19,6 +20,8 @@ const TOKEN_PRICES = {
 /** Sarvam calls the token prices introductory and hasn't published the next ones. */
 const PRICES_KNOWN_THROUGH = "2026-12-31";
 const SPEECH_TO_TEXT_PER_MINUTE = 0.49;
+/** Document AI, Extract in basic mode. Read from docs.sarvam.ai on 26 December 2026. */
+const READING_PER_PAGE = 1;
 const TEXT_TO_SPEECH_PER_1000 = { "bulbul:v4-flash": 2, "bulbul:v3": 3 };
 
 /** The next request could pass the limit, or its cost can't be known. */
@@ -48,6 +51,35 @@ export function speakingCost(model: string, characters: number): number {
   const price = TEXT_TO_SPEECH_PER_1000[model as keyof typeof TEXT_TO_SPEECH_PER_1000];
   if (!price) throw new BudgetError(`No price is recorded for ${model}`);
   return (characters / 1_000) * price * GST;
+}
+
+export function readingCost(pages: number): number {
+  return pages * READING_PER_PAGE * GST;
+}
+
+export interface Purse {
+  reserve: typeof reserve;
+  /** Give back what wasn't used, once the answer has been sent. */
+  close: () => void;
+}
+
+/**
+ * Set aside enough for a whole question in one go, because each update of the shared total takes about a second.
+ * Calls then take from it, and one that could cost more than is left is refused.
+ */
+export async function openPurse(most: number): Promise<Purse> {
+  const settle = await reserve(most);
+  let spent = 0;
+  return {
+    async reserve(amount) {
+      if (spent + amount > most) throw new BudgetError(`This question already used ₹${spent.toFixed(2)} of its ₹${most}`);
+      spent += amount;
+      return async (actual) => {
+        spent += actual - amount;
+      };
+    },
+    close: () => after(() => settle(spent)),
+  };
 }
 
 /**

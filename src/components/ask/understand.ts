@@ -1,7 +1,10 @@
 import type { Language } from "@/i18n";
+import { parseMonthPeriod } from "@/documents/normalize";
+import { figureAsked, monthNamed, ON_A_RETURN, TAX_TAKEN, yearNamed } from "@/documents/payslip-figures";
 import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
-import type { PurchaseRequest } from "@/lib/money/purchase";
+import { coversPrice, type PurchaseRequest } from "@/lib/money/purchase";
+import { paperField } from "../app/payslip";
 import type { PaperField, Turn } from "../app/store";
 
 /**
@@ -16,7 +19,7 @@ export type Understood =
   | { tool: "savings" | "forecast" | "unknown" }
   | { tool: "goals"; goalId?: string }
   | { tool: "bill"; itemId: string }
-  | { tool: "document"; field: PaperField; paperId?: string }
+  | { tool: "document"; field: PaperField; paperId?: string; month?: string; year?: string }
   | { tool: "expense"; draft: ExpenseDraft }
   | { tool: "clarify"; about: Clarify; choices: number[] }
   /** Only words, in the turn's reply. */
@@ -79,7 +82,7 @@ export function normalise(text: string): string {
 
 const words = {
   emi: /\bemi\b|instal|ईएमआई|ఈఎంఐ/,
-  paper: /basic pay|basic salary|rent allowance|\bhra\b|payslip|take.?home|मूल वेतन|बेसिक|బేసిక్|పే ?స్లిప్/,
+  paper: /basic pay|basic salary|rent allowance|\bhra\b|\btds\b|\be?pf\b|provident|professional tax|(gross|net) (pay|salary)|deductions|pay ?slip|take.?home|टीडीएस|पीएफ|टी डी एस|ग्रॉस|पे ?स्लिप|టిడిఎస్|టీడీఎస్|పీఎఫ్|గ్రాస్|मूल वेतन|बेसिक|బేసిక్|పే ?స్లిప్/,
   emergency: /hospital|emergency|accident|surgery|medical|अस्पताल|इमरजेंसी|ఆసుపత్రి|అత్యవసర/,
   urgent: /repair|urgent|broke|broken|fees?\b|fix my|must pay/,
   treat: /\btrip\b|holiday|vacation|party|treat|concert/,
@@ -87,7 +90,7 @@ const words = {
   buy: /\bbuy\b|afford|purchase|get a |खरीद|खरेदी|కొన|కొను|வாங்க|ಖರೀದಿ|വാങ്ങ|কিন|ખરીદ|ਖਰੀਦ|କିଣ/,
   save: /\bsave\b|saving|cut back|cut down|give up|spend less|reduce|बचत|पैसे बचा|పొదుపు|తగ్గించ/,
   goal: /goal|when (will|can) i|reserve|लक्ष्य|లక్ష్య/,
-  future: /next month|okay|ok\b|run out|balance|enough|how much can i|free to spend|spare|ठीक|ఇబ్బంది|వచ్చే నెల|अगले महीने/,
+  future: /next month|okay|ok\b|run out|balance|enough|how much can i|free to spend|spare|can i spend|खर्च कर सक|ఖర్చు చేయొచ్చు|ఖర్చు చేయగల|ఖర్చు పెట్టొచ్చు|ठीक|ఇబ్బంది|వచ్చే నెల|अगले महीने/,
 };
 
 /** "spent 320 on dinner yesterday" into a category and a date. */
@@ -151,9 +154,9 @@ export function understand(question: string, { today, turns, mentioned }: Contex
   )
     return answerClarify(previous.about, amount);
 
-  if (words.paper.test(text) || mentioned.some((item) => item.type === "paper")) {
-    const field = /allowance|hra/.test(text) ? "hra" : /take.?home/.test(text) ? "net" : "basic";
-    return { tool: "document", field };
+  if (words.paper.test(text) || TAX_TAKEN.test(text) || ON_A_RETURN.test(text) || mentioned.some((item) => item.type === "paper")) {
+    const month = parseMonthPeriod(question)?.start.slice(0, 7) ?? monthNamed(question);
+    return { tool: "document", field: paperField(figureAsked(question)) ?? "net", month, year: yearNamed(question) };
   }
 
   const type = (["emergency", "urgent", "treat"] as const).find((kind) => words[kind].test(text));
@@ -173,7 +176,9 @@ export function understand(question: string, { today, turns, mentioned }: Contex
   const asksEmi = words.emi.test(text);
   if (amount && (words.buy.test(text) || (asksEmi && last?.tool !== "purchase"))) {
     const cheaperPrice = cheaper && cheaper < amount ? cheaper : undefined;
-    return { tool: "purchase", inputs: { price: amount, emi, cheaperPrice }, wantsEmi: asksEmi && !emi };
+    // Instalments that don't add up to the price were misread or mistyped, so the person is asked for them.
+    const real = emi && coversPrice(emi, amount) ? emi : undefined;
+    return { tool: "purchase", inputs: { price: amount, emi: real, cheaperPrice }, wantsEmi: asksEmi && !real };
   }
 
   const bill = mentioned.find((item) => item.type === "bill");
@@ -182,6 +187,7 @@ export function understand(question: string, { today, turns, mentioned }: Contex
 
   if (words.buy.test(text) && !amount)
     return { tool: "clarify", about: { missing: "price" }, choices: [10_000, 40_000, 1_00_000] };
+  if (words.goal.test(text) && /when|कब|ఎప్పుడు/.test(text) && !amount) return { tool: "goals" };
   if (words.save.test(text)) return { tool: "savings" };
   if (words.goal.test(text) && !amount) return { tool: "goals" };
   if (words.future.test(text)) return { tool: "forecast" };
@@ -190,14 +196,16 @@ export function understand(question: string, { today, turns, mentioned }: Contex
   if (last?.tool === "purchase" && (amount || emi || cheaper)) {
     const price = amount || last.inputs.price;
     const lower = cheaper || last.inputs.cheaperPrice;
+    const nextEmi = emi ?? (amount ? undefined : last.inputs.emi);
+    const real = nextEmi && coversPrice(nextEmi, price) ? nextEmi : undefined;
     return {
       tool: "purchase",
       inputs: {
         price,
-        emi: emi ?? (amount ? undefined : last.inputs.emi),
+        emi: real,
         cheaperPrice: lower && lower < price ? lower : undefined,
       },
-      wantsEmi: false,
+      wantsEmi: nextEmi !== undefined && !real,
     };
   }
   if (last?.tool === "break" && amount) return { tool: "break", inputs: { ...last.inputs, amount } };

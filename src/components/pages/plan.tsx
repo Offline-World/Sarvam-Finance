@@ -9,8 +9,8 @@ import { monthlySurplus } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import { firstUnsafeDay } from "../app/plan";
 import { PlanEditor, type Editing } from "../app/plan-editor";
-import { newId, update } from "../app/store";
-import { Button, Safety } from "../app/ui";
+import { changesBalance, newId, update } from "../app/store";
+import { Button, Field, readNumber, Safety } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import CometDial from "../reactbits/CometDial";
 import LineSidebar from "../reactbits/LineSidebar";
@@ -74,7 +74,7 @@ function Plan({ view }: { view: AppView }) {
         fontSize={1.1}
         proximityRadius={70}
       />
-      <div>
+      <div className="plan-parts">
         <MinimumDial key={core.minimumBalance} view={view} />
         <Part id="now" title={t("moneyNow")} action={edit({ kind: "now" }, t("moneyNow"))}>
           <ul className="lines">
@@ -166,8 +166,14 @@ function Plan({ view }: { view: AppView }) {
           <ul className="lines">
             {state.habits.map((habit) => (
               <li key={habit.id}>
-                <span>{habit.name}</span>
+                <span>
+                  {habit.name}
+                  {habit.flexibility === "reducible" && (
+                    <small>{t("couldDrop", { a: t("aDay", { a: formatMoney(habit.minPerDay ?? 0) }) })}</small>
+                  )}
+                </span>
                 <b>{t("aDay", { a: formatMoney(habit.perDay) })}</b>
+                {app.mode === "own" && edit({ kind: "habit", id: habit.id }, habit.name)}
               </li>
             ))}
           </ul>
@@ -187,7 +193,7 @@ function Plan({ view }: { view: AppView }) {
                     onClick={() =>
                       update((draft) => {
                         draft.entries = draft.entries.filter(({ id }) => id !== entry.id);
-                        draft.core.balance += entry.amount;
+                        if (changesBalance(draft, entry.date)) draft.core.balance += entry.amount;
                       }, t("entryDeleted"))
                     }
                   >
@@ -207,7 +213,7 @@ function Plan({ view }: { view: AppView }) {
 /** One part of the plan: what it is and its button on the left, its rows on the right. */
 function Part({ id, title, action, children }: { id: string; title: string; action: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="plan-part">
+    <section id={id} className="plan-part panel is-padded">
       <div>
         <h2>{title}</h2>
         {action}
@@ -244,9 +250,14 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
   const [minimum, setMinimum] = useState(saved);
   const trial = useMemo(() => ({ ...state, minimumBalance: minimum }), [state, minimum]);
   const safe = useMemo(() => !firstUnsafeDay(trial, forecast(trial)), [trial]);
+  // Anything that isn't an amount is put back. The dial shows the most it can, and the box shows the rest.
+  const typed = (text: string) => {
+    const amount = readNumber(text);
+    if (amount >= 0) setMinimum(Math.round(amount));
+  };
   const max = Math.ceil(Math.max(20_000, saved * 1.5) / DIAL_ROUND) * DIAL_ROUND;
   return (
-    <section id="minimum" className="minimum">
+    <section id="minimum" className="minimum panel is-padded">
       <CometDial
         value={minimum}
         min={0}
@@ -281,24 +292,34 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
             </dd>
           </div>
         </dl>
-        <div className="row">
-          <Button
-            look="main"
-            disabled={minimum === saved}
-            onClick={() =>
-              update((draft) => {
-                draft.core.minimumBalance = minimum;
-              }, t("saved"))
-            }
-          >
-            {t(minimum === saved ? "turnDial" : "keepMinimum", { a: formatMoney(minimum) })}
-          </Button>
-          {minimum !== saved && (
+        <Field label={t("minShort")}>
+          <input
+            inputMode="numeric"
+            key={minimum}
+            defaultValue={minimum.toLocaleString("en-IN")}
+            onBlur={(event) => typed(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") typed(event.currentTarget.value);
+            }}
+          />
+        </Field>
+        {minimum !== saved && (
+          <div className="row">
+            <Button
+              look="main"
+              onClick={() =>
+                update((draft) => {
+                  draft.core.minimumBalance = minimum;
+                }, t("saved"))
+              }
+            >
+              {t("keepMinimum", { a: formatMoney(minimum) })}
+            </Button>
             <Button look="link" onClick={() => setMinimum(saved)}>
               {t("cancel")}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );

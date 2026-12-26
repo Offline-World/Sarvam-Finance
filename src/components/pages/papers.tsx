@@ -1,208 +1,165 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { formatMoney, type TextKey } from "@/i18n";
-import { SAMPLE_TITLE } from "@/documents/fake";
-import { ownFields, paperNames, samplePayslip } from "../app/payslip";
-import { newId, paperFields, update, type Paper } from "../app/store";
-import { Button, Field, Icon, readNumber } from "../app/ui";
-import { useApp, type AppView } from "../app/use-app";
+import { useEffect, useRef, useState } from "react";
+import type { TextKey } from "@/i18n";
+import { ownPaper, readPayslipFile, samplePaper } from "../app/payslip";
+import { PaperReview, SamplePayslip, type OwnFile } from "../app/paper-review";
+import { update, type Paper } from "../app/store";
+import { Button, FileButton } from "../app/ui";
+import { useApp } from "../app/use-app";
+
+type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
+
+const troubles: Record<Trouble, TextKey> = {
+  unsupported_type: "readWrongType",
+  too_large: "readTooLarge",
+  password_protected: "readLocked",
+  too_many_pages: "readTooMany",
+  unreadable: "readFailed",
+  not_payslip: "readNotPayslip",
+  failed: "readFailed",
+  unavailable: "readOff",
+  offline: "failOffline",
+};
 
 export function PapersPage() {
   const view = useApp();
   const [openId, setOpenId] = useState<string | null>(null);
+  /** The paper just looked at, so closing it returns to its button. */
+  const [seenId, setSeenId] = useState<string | null>(null);
+  const [reading, setReading] = useState<File | null>(null);
+  const [trouble, setTrouble] = useState<{ file: File; why: Trouble } | null>(null);
+  const work = useRef<AbortController | null>(null);
+  const files = useFiles();
   if (!view) return null;
   const { app, t } = view;
   const open = app.papers.find((paper) => paper.id === openId);
-  if (open) return <PaperReview key={open.id} view={view} paper={open} onClose={() => setOpenId(null)} />;
+  if (open)
+    return (
+      <PaperReview
+        key={open.id}
+        view={view}
+        paper={open}
+        file={files.of(open.id)}
+        onFile={(file) => files.keep(open.id, file)}
+        onClose={() => {
+          setSeenId(open.id);
+          setOpenId(null);
+        }}
+      />
+    );
 
-  const add = (title: string, sample: boolean) => {
-    const id = newId();
+  const add = (paper: Paper, file?: File) => {
+    if (file) files.keep(paper.id, file);
     update((draft) => {
-      draft.papers.unshift({
-        id,
-        title,
-        sample,
-        status: "needs_review",
-        fields: sample ? samplePayslip : {},
-        checked: false,
-      });
+      draft.papers.unshift(paper);
     });
-    setOpenId(id);
+    setTrouble(null);
+    setOpenId(paper.id);
   };
+  const read = async (file: File) => {
+    const current = (work.current = new AbortController());
+    setTrouble(null);
+    setReading(file);
+    try {
+      const result = await readPayslipFile(file, current.signal);
+      if (current.signal.aborted) return;
+      if (typeof result === "string") setTrouble({ file, why: result });
+      else add(ownPaper(file.name, result), file);
+    } catch (error) {
+      // Stopped by the person. Nothing was added.
+      if (!current.signal.aborted) throw error;
+    } finally {
+      setReading(null);
+    }
+  };
+
   return (
     <div className="page stack">
       <div className="page-head">
         <h1>{t("papers")}</h1>
         <p className="lead">{t("papersHelp")}</p>
       </div>
-      <div className="row">
-        <Button look="main" onClick={() => add(SAMPLE_TITLE, true)}>
-          {t("addSample")}
-        </Button>
-        <label className="button button-plain">
-          {t("ownFile")}
-          <input
-            type="file"
-            className="visually-hidden"
-            accept=".pdf,image/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) add(file.name, false);
-            }}
-          />
-        </label>
-      </div>
-      {app.papers.length === 0 ? (
-        <div className="columns">
-          <p className="note">{t("noPapers")}</p>
-          <Payslip view={view} />
-        </div>
-      ) : (
-        <ul className="lines">
-          {app.papers.map((paper) => (
-            <li key={paper.id}>
-              <span>
-                <b>{paper.title}</b>
-                <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
-              </span>
-              <Button look={paper.status === "ready" ? "plain" : "main"} onClick={() => setOpenId(paper.id)}>
-                {t(paper.status === "ready" ? "open" : "checkIt")}
+      <div className="columns">
+        <section className="panel is-padded stack tight">
+          <div className="row">
+            <FileButton disabled={reading !== null} onFile={(file) => void read(file)}>
+              {t("ownFile")}
+            </FileButton>
+            {app.mode === "sample" && (
+              <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
+                {t("addSample")}
               </Button>
-              <Button
-                aria-label={`${t("delete")}: ${paper.title}`}
-                onClick={() =>
-                  update((draft) => {
-                    draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
-                  }, t("paperDeleted"))
-                }
-              >
-                {t("delete")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function PaperReview({ view, paper, onClose }: { view: AppView; paper: Paper; onClose: () => void }) {
-  const { t, state } = view;
-  const [error, setError] = useState<TextKey | null>(null);
-  const [checked, setChecked] = useState(paper.checked || !paper.sample);
-  const ready = paper.status === "ready";
-  const salary = state.recurring.find((item) => item.direction === "in");
-  const net = Number(paper.fields.net);
-  const shown = paper.sample ? paperFields : ownFields;
-
-  const confirm = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!checked) return setError("checkHraFirst");
-    const form = new FormData(event.currentTarget);
-    const fields = Object.fromEntries(
-      shown.map((name) => {
-        const value = String(form.get(name));
-        return [name, name === "paidOn" ? value : String(readNumber(value))];
-      }),
-    ) as Paper["fields"];
-    if (!fields.paidOn || !shown.every((name) => name === "paidOn" || Number(fields[name]) >= 0))
-      return setError("errFillAll");
-    update((draft) => {
-      Object.assign(
-        draft.papers.find(({ id }) => id === paper.id)!,
-        { fields, checked: true, status: "ready" },
-      );
-    });
-  };
-
-  return (
-    <div className="page">
-      <Button look="link" className="back" onClick={onClose}>
-        <Icon name="previous" /> {t("allPapers")}
-      </Button>
-      <div className="columns two">
-        <div className="stack">
-          <div>
-            <h1>{t(ready ? "youConfirmed" : paper.sample ? "isThisRight" : "typeItIn")}</h1>
-            <p className="lead">{t(ready ? "youConfirmedWhy" : paper.sample ? "isThisRightWhy" : "typeItInWhy")}</p>
+            )}
           </div>
-          <form onSubmit={confirm} className="stack" noValidate>
-            {shown.map((name) => (
-              <Field key={name} label={t(paperNames[name])}>
-                <input
-                  name={name}
-                  readOnly={ready}
-                  type={name === "paidOn" ? "date" : "text"}
-                  inputMode={name === "paidOn" ? undefined : "numeric"}
-                  defaultValue={
-                    name === "paidOn" || !paper.fields[name]
-                      ? paper.fields[name]
-                      : Number(paper.fields[name]).toLocaleString("en-IN")
-                  }
-                />
-              </Field>
-            ))}
-            {!ready && !checked && (
+          <p className="muted small">{t("fileNote")}</p>
+          <div role="status" className="paper-status">
+            {reading && (
               <div className="note row between">
-                <span>{t("hraHard")}</span>
-                <Button
-                  onClick={() => {
-                    setChecked(true);
-                    setError(null);
-                  }}
-                >
-                  {t("itMatches")}
+                <span>{t("readingFile", { t: reading.name })}</span>
+                <Button onClick={() => work.current?.abort()}>{t("cancel")}</Button>
+              </div>
+            )}
+            {trouble && (
+              <div className="note row between">
+                <span>
+                  <b>{t(troubles[trouble.why])}</b> {t("readInstead")}
+                </span>
+                <Button look="main" onClick={() => add(ownPaper(trouble.file.name), trouble.file)}>
+                  {t("typeItIn")}
                 </Button>
               </div>
             )}
-            <p className="error" role="alert">
-              {error && t(error)}
-            </p>
-            {!ready && (
-              <div>
-                <Button look="main" type="submit">
-                  {t("confirmAll")}
-                </Button>
-              </div>
-            )}
-            {ready && salary && net > 0 && net !== salary.amount && (
-              <div>
-                <Button
-                  onClick={() =>
-                    update((draft) => {
-                      draft.core.recurring.find((item) => item.id === salary.id)!.amount = net;
-                    }, t("salaryUpdated"))
-                  }
-                >
-                  {t("updateSalary", { a: formatMoney(net) })}
-                </Button>
-              </div>
-            )}
-          </form>
-        </div>
-        {paper.sample && <Payslip view={view} />}
+          </div>
+          {app.papers.length === 0 ? (
+            <p>{t("noPapers")}</p>
+          ) : (
+            <ul className="lines">
+              {app.papers.map((paper) => (
+                <li key={paper.id}>
+                  <span className="long-name">
+                    <b>{paper.title}</b>
+                    <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
+                  </span>
+                  <Button
+                    look={paper.status === "ready" ? "plain" : "main"}
+                    autoFocus={paper.id === seenId}
+                    onClick={() => setOpenId(paper.id)}
+                  >
+                    {t(paper.status === "ready" ? "open" : "checkIt")}
+                  </Button>
+                  <Button
+                    aria-label={`${t("delete")}: ${paper.title}`}
+                    onClick={() =>
+                      update((draft) => {
+                        draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
+                      }, t("paperDeleted"))
+                    }
+                  >
+                    {t("delete")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {app.papers.length === 0 && app.mode === "sample" && <SamplePayslip view={view} />}
       </div>
     </div>
   );
 }
 
-function Payslip({ view: { t, date } }: { view: AppView }) {
-  return (
-    <figure className="payslip">
-      <div>
-        <p className="row between">
-          <b>{t("payslip")}</b>
-          <span>{t("samplePage")}</span>
-        </p>
-        {paperFields.map((name) => (
-          <p key={name} className="payslip-line" data-hard={name === "hra" || undefined}>
-            <span>{t(paperNames[name])}</span>
-            <b>{name === "paidOn" ? date(samplePayslip.paidOn) : formatMoney(Number(samplePayslip[name]))}</b>
-          </p>
-        ))}
-      </div>
-      <figcaption>{t("payslipNote")}</figcaption>
-    </figure>
-  );
+/** The files chosen on this visit, so a person can compare each one with what was read. They are never stored. */
+function useFiles() {
+  const [files, setFiles] = useState<Record<string, OwnFile>>({});
+  const urls = useRef<string[]>([]);
+  useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), []);
+  return {
+    of: (id: string): OwnFile | undefined => files[id],
+    keep(id: string, file: File) {
+      const url = URL.createObjectURL(file);
+      urls.current.push(url);
+      setFiles((all) => ({ ...all, [id]: { url, name: file.name, isPdf: file.type === "application/pdf" } }));
+    },
+  };
 }
