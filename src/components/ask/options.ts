@@ -59,8 +59,9 @@ export function optionDetail(card: PurchaseCard, price: number, { t }: Pick<AppV
 
 export function optionReason(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
   if (!card.safe)
-    return t("why_no", {
+    return t(card.kind === "onDate" ? "why_noOn" : "why_no", {
       p: formatMoney(card.payments[0].amount),
+      o: longDate(card.payments[0].date),
       l: formatMoney(card.lowest.amount),
       d: longDate(card.lowest.date),
     });

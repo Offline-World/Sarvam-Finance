@@ -155,8 +155,9 @@ export function understand(question: string, { today, turns, mentioned }: Contex
     return answerClarify(previous.about, amount);
 
   if (words.paper.test(text) || TAX_TAKEN.test(text) || ON_A_RETURN.test(text) || mentioned.some((item) => item.type === "paper")) {
+    const paperId = mentioned.find((item) => item.type === "paper")?.id;
     const month = parseMonthPeriod(question)?.start.slice(0, 7) ?? monthNamed(question);
-    return { tool: "document", field: paperField(figureAsked(question)) ?? "net", month, year: yearNamed(question) };
+    return { tool: "document", field: paperField(figureAsked(question)) ?? "net", paperId, month, year: yearNamed(question) };
   }
 
   const type = (["emergency", "urgent", "treat"] as const).find((kind) => words[kind].test(text));

@@ -19,13 +19,15 @@ export default function PrivacyPage() {
       </p>
       <h2>When you ask a question</h2>
       <p>
-        Your question and the numbers in your plan go to our server, which works out the answer and doesn’t save them.
-        The payslip and tax return numbers you confirmed go with it, so it can answer from them.
+        Your question, the last few questions and answers in the chat, and the numbers in your plan go to our server, which
+        works out the answer and doesn’t save them. The payslip and tax return numbers you confirmed go with it, so it can
+        answer from them. The only answers we save are for the suggested questions about the sample data, for up to a day.
       </p>
       <p>
-        To understand the question, our server sends Sarvam AI your question, your previous question and what was
-        understood from it, the names of your goals and of anything you attach, and the date. Your balance, salary and bills aren’t sent to Sarvam
-        unless you type them in the question, and neither are your payslip and tax return numbers.
+        To write the answer, our server sends Sarvam AI your question, those earlier questions and answers, the names of
+        your income, bills, spending and goals, and the date. It also sends the numbers needed for that question. These can
+        include your balance, salary, bills, spending, savings and goals, and a payslip or tax return number you ask about.
+        Your other payslip and tax return numbers aren’t sent.
       </p>
       <h2>Speaking and listening</h2>
       <p>

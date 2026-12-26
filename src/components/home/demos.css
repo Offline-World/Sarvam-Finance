@@ -1,4 +1,58 @@
-/* The front page below the 3D year. The graph's colour rises behind the glass and fades again. */
+/*
+ * The front page. 60% page, 30% graph colour, and 10% accent, kept for the logo, the phone and the chosen language.
+ * Five text sizes, and a sixth only for the names of months on the graphs.
+ */
+
+.home {
+  --graph: var(--accent);
+  --on-graph: var(--on-accent);
+  --phone: var(--ink);
+  --on-phone: var(--page);
+  --t-head: clamp(2rem, 1.4rem + 1.6vw, 3.125rem);
+  --t-title: 1.75rem;
+  --t-lead: 1.3125rem;
+  --t-body: 1rem;
+  --t-label: 0.875rem;
+  font-size: var(--t-body);
+}
+
+[data-theme="lime"] .home {
+  --page: #f5f6ef;
+  --ink: #10160e;
+  --muted: #50584b;
+  --card: #fdfdf9;
+  --panel: var(--card);
+  --soft: #e7eadd;
+  --line: #d5dac9;
+  --edge: #76806e;
+  --floor: #d5dcc6;
+  --button: var(--ink);
+  --on-button: var(--page);
+  --focus: var(--ink);
+  --graph: #37915f;
+  --on-graph: var(--ink);
+  --phone: var(--accent);
+  --on-phone: var(--on-accent);
+  min-height: 100svh;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.home :is(small, .small, .field, .safe-choices button, .language-demo li button) {
+  font-size: var(--t-body);
+}
+
+.home :is(.lead, .brand) {
+  font-size: var(--t-lead);
+}
+
+body .home .glide-select__trigger {
+  font-size: var(--t-body);
+}
+
+body .home :is(.activity-ribbon__chart, .year-minimum) {
+  font-size: var(--t-label);
+}
 
 .home-room {
   display: grid;
@@ -14,13 +68,17 @@
 }
 
 :is(.safe-demo, .language-demo) h2 {
-  font-size: clamp(32px, 3.6vw, 68px);
-  font-weight: 300;
+  font-size: var(--t-head);
+  font-weight: 600;
   line-height: 1.15;
 }
 
+html[lang="en"] .home :is(h2, h3, .year-title, .language-answer) {
+  font-stretch: 125%;
+}
+
 html[lang="en"] :is(.safe-demo, .language-demo) h2 {
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 
 .safe-demo > .lead {
@@ -42,7 +100,6 @@ html[lang="en"] :is(.safe-demo, .language-demo) h2 {
   border-radius: 24px;
   background: color-mix(in srgb, var(--panel) 70%, transparent);
   color: var(--ink);
-  font-size: 17px;
 }
 
 :is(.safe-choices, .language-demo li) button:hover {
@@ -63,8 +120,8 @@ html[lang="en"] :is(.safe-demo, .language-demo) h2 {
 }
 
 .safe-tiles h3 {
-  font-size: clamp(21px, 1.7vw, 30px);
-  font-weight: 400;
+  font-size: var(--t-title);
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -104,12 +161,22 @@ html[lang="en"] :is(.safe-demo, .language-demo) h2 {
   transition: background-color 240ms;
 }
 
+[data-theme="lime"] .day-strip i:not([data-under]) {
+  background: color-mix(in srgb, var(--graph) 34%, var(--panel));
+}
+
 .day-strip [data-under] {
   background: var(--unsafe-stack);
 }
 
 .safe-goals .goals {
   margin-top: 14px;
+}
+
+.safe-balance {
+  --accent: var(--graph);
+  --accent-soft: var(--graph);
+  --on-accent: var(--on-graph);
 }
 
 .safe-balance .year {
@@ -120,6 +187,19 @@ html[lang="en"] :is(.safe-demo, .language-demo) h2 {
   display: grid;
   gap: 36px clamp(32px, 5vw, 96px);
   align-items: center;
+}
+
+[data-theme="lime"] .language-demo {
+  --panel: #1c4a34;
+  --ink: #f5f6ef;
+  --muted: #b3c4b7;
+  --edge: #b3c4b7;
+  --button: var(--accent);
+  --on-button: var(--on-accent);
+  --focus: var(--ink);
+  border-color: transparent;
+  background: var(--panel);
+  color: var(--ink);
 }
 
 .language-demo h2 + p {
@@ -155,14 +235,14 @@ html[lang="en"] :is(.safe-demo, .language-demo) h2 {
   padding: 14px 20px;
   border-radius: 22px 22px 5px;
   background: color-mix(in srgb, var(--ink) 11%, transparent);
-  font-size: clamp(18px, 1.4vw, 24px);
+  font-size: var(--t-lead);
 }
 
 .language-answer {
   display: flex;
   gap: 14px;
-  font-size: clamp(27px, 2.7vw, 50px);
-  font-weight: 300;
+  font-size: var(--t-title);
+  font-weight: 600;
   line-height: 1.3;
 }
 

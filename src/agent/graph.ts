@@ -2,7 +2,7 @@ import "server-only";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { SarvamAIError, type SarvamAI } from "sarvamai";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
-import type { Language } from "../i18n/languages";
+import { LANGUAGE_NAMES, type Language } from "../i18n/languages";
 import type { MoneyState } from "../lib/money/types";
 import { BudgetError, openPurse, type Purse } from "./live";
 import { unsupportedNumbers } from "./numbers";
@@ -12,12 +12,14 @@ import { isToolName, runTool, toolCatalog, type ToolName } from "./tools";
 
 const PRIMARY = "deepseekv4.1-flash-1214";
 const BACKUP = "sarvam-105b";
-/** Model calls in one turn. The last one must answer with what it has. */
+/** Answered model calls in one turn. The last one must answer with what it has. A call that made the turn switch model isn't counted, and that happens once at most. */
 const MAX_STEPS = 5;
 const MAX_CORRECTIONS = 1;
 const MAX_TOOL_CALLS = 6;
 const TURN_TIMEOUT_MS = 30_000;
 const CALL_TIMEOUT_MS = 10_000;
+/** The backup model needs 5 to 7 seconds, so a shorter wait for the main one is quicker and better. */
+const MAX_WAIT_MS = 4_000;
 const PRISM_TIMEOUT_MS = 1_500;
 /** The most one question may cost, in rupees. Usually it is under ₹0.20. */
 const TURN_BUDGET = 2;
@@ -88,6 +90,8 @@ const tools: SarvamAI.ChatCompletionTool[] = [
   askUser,
 ];
 
+const LAST_CALL: Message = { role: "user", content: "[Automatic note, not from the person] No more tools can be called. Answer my question now from the results above, and say plainly if something couldn't be worked out. Don't mention this note." };
+
 function contextOf({ context }: Runtime) {
   if (!context) throw new Error("The graph was started without a turn");
   return context;
@@ -95,15 +99,19 @@ function contextOf({ context }: Runtime) {
 
 async function think({ messages, model, steps }: State, runtime: Runtime): Promise<Update> {
   const { turn, purse, signal } = contextOf(runtime);
+  if (steps >= MAX_STEPS) throw new SarvamInvalidResponseError("The model kept calling tools instead of answering.");
   const backup = model === BACKUP;
+  const last = steps === MAX_STEPS - 1;
   try {
     const response = await completeWithSarvam({
-      model, messages, tools,
-      tool_choice: steps >= MAX_STEPS - 1 ? "none" : "auto",
+      model, tools,
+      messages: last ? [...messages, LAST_CALL] : messages,
+      tool_choice: last ? "none" : "auto",
       reasoning_effort: backup ? "low" : "none",
-      max_tokens: backup ? 2_000 : 900,
+      // The backup thinks before it writes, and that counts here too.
+      max_tokens: backup ? 3_500 : 900,
       temperature: 0,
-    }, { turnId: turn.turnId, step: `think-${steps + 1}`, promptVersion: PROMPT_VERSION, signal, timeoutMs: CALL_TIMEOUT_MS, retry: false, reserve: purse.reserve });
+    }, { turnId: turn.turnId, step: `think-${steps + 1}`, promptVersion: PROMPT_VERSION, signal, timeoutMs: CALL_TIMEOUT_MS, maxWaitMs: MAX_WAIT_MS, reserve: purse.reserve });
     const { message, finish_reason } = response.choices[0];
     if (finish_reason === "length" || !(message.tool_calls?.length || message.content?.trim())) {
       throw new SarvamInvalidResponseError(`The reply was empty or cut off (${finish_reason})`);
@@ -113,24 +121,26 @@ async function think({ messages, model, steps }: State, runtime: Runtime): Promi
     signal.throwIfAborted();
     // Sarvam counts each model's requests separately, so the other one may still answer.
     if (backup || !canSwitch(error)) throw error;
-    return { steps: steps + 1, reply: undefined };
+    return { reply: undefined };
   }
 }
 
 /** Prism is quick at sorting, so it gives the backup model a head start on which tools fit. */
 async function switchModel(_: State, runtime: Runtime): Promise<Update> {
   const { turn, purse, signal } = contextOf(runtime);
+  const language = `Write the whole answer in ${LANGUAGE_NAMES[turn.language]}, without words from another language except names and common terms like EMI.`;
   const criteria = Object.fromEntries(tools.map(({ function: { name, description = "" } }) => [name, description.split(". ")[0]]));
   try {
     const scores = await rankWithPrism(turn.text, criteria, {
       turnId: turn.turnId, step: "rank-tools", promptVersion: PROMPT_VERSION, signal, timeoutMs: PRISM_TIMEOUT_MS, reserve: purse.reserve,
     });
     const best = Object.keys(criteria).filter((name) => scores[name] > 0.1).sort((a, b) => scores[b] - scores[a]).slice(0, 3);
-    return { model: BACKUP, messages: best.length ? [{ role: "system", content: `Tools that probably fit this question: ${best.join(", ")}. Check them against the full list.` }] : [] };
+    const hint = best.length ? `Tools that probably fit this question: ${best.join(", ")}. Check them against the full list. ` : "";
+    return { model: BACKUP, messages: [{ role: "system", content: hint + language }] };
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof BudgetError) throw error;
-    return { model: BACKUP };
+    return { model: BACKUP, messages: [{ role: "system", content: language }] };
   }
 }
 
@@ -156,6 +166,7 @@ async function act({ reply, runs }: State, runtime: Runtime): Promise<Update> {
       const run = { tool: name, inputs, result: await runTool(turn.state, name, inputs, turn.payslips) };
       done.push(run);
       result = run.result;
+      if (run.result.status !== "ok") console.warn("A tool couldn't answer", { turnId: turn.turnId, tool: name, inputs: Object.keys(inputs), message: run.result.message });
     }
     results.push({ role: "tool", tool_call_id: id, content: JSON.stringify(result) });
   }
@@ -167,6 +178,8 @@ function check({ reply, runs, corrections, steps }: State, runtime: Runtime): Up
   const { turn } = contextOf(runtime);
   const text = tidy(reply?.content ?? "");
   const madeUp = unsupportedNumbers(text, [turn.text, turn.history, turn.state.today, runs]);
+  // Some replies ask for a detail in words instead of calling ask_user.
+  if (runs.length === 0 && /^[^.!?।]+\?$/u.test(text)) return { outcome: { kind: "ask", question: text } };
   if (madeUp.length === 0 && /\p{L}/u.test(text)) return { outcome: { kind: "answer", text, runs } };
   console.warn("The answer had numbers from nowhere", { turnId: turn.turnId, numbers: madeUp, corrections });
   if (corrections >= MAX_CORRECTIONS || steps >= MAX_STEPS) return { outcome: { kind: "unchecked", runs } };
@@ -196,15 +209,17 @@ export async function runAgent(turn: Turn): Promise<Outcome> {
   const timeout = AbortSignal.timeout(TURN_TIMEOUT_MS);
   const signal = turn.signal ? AbortSignal.any([turn.signal, timeout]) : timeout;
   let purse: Purse | undefined;
+  const startedAt = performance.now();
   try {
     signal.throwIfAborted();
     purse = await openPurse(TURN_BUDGET);
-    const { outcome } = await graph.invoke(
+    const { outcome, runs, steps, model, corrections } = await graph.invoke(
       { model: PRIMARY, steps: 0, corrections: 0, messages: [{ role: "system", content: systemPrompt(turn.state, turn.language) }, ...turn.history.flatMap(earlier), { role: "user", content: turn.text }] },
       // Every path through the graph is already bounded by MAX_STEPS. This stops a mistake in the edges.
       { context: { turn, purse, signal }, signal, recursionLimit: MAX_STEPS * 3 + 2 },
     );
     if (!outcome) throw new Error("The graph ended without an answer");
+    console.info("Agent turn", { turnId: turn.turnId, kind: outcome.kind, tools: runs.map(({ tool }) => tool), steps, corrections, model, durationMs: Math.round(performance.now() - startedAt) });
     return outcome;
   } catch (error) {
     const cancelled = turn.signal?.aborted === true;

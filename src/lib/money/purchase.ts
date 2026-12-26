@@ -16,6 +16,8 @@ export interface PurchaseRequest {
   allowPause?: boolean;
   allowCuts?: boolean;
   maxTotalCost?: number;
+  /** A day the person picked themselves, compared with the days found for them. */
+  payOn?: ISODate;
 }
 
 /**
@@ -25,8 +27,9 @@ export interface PurchaseRequest {
  * emi      the quoted instalments
  * cheaper  the lower-priced choice, today if safe, otherwise by saving up
  * withCuts pay today and cut up to 3 flexible expenses
+ * onDate   pay on the day the person picked, pausing goal savings if needed
  */
-export type OptionKind = "payNow" | "wait" | "saveUp" | "emi" | "cheaper" | "withCuts";
+export type OptionKind = "payNow" | "wait" | "saveUp" | "emi" | "cheaper" | "withCuts" | "onDate";
 
 export interface PurchaseOption {
   kind: OptionKind;
@@ -81,6 +84,12 @@ export function comparePurchase(state: MoneyState, request: PurchaseRequest): Pu
 
   const saved = saveUp(context, "saveUp", price);
   if (saved && saved.payments[0].date > state.today && saved.payments[0].date !== waitDate) options.push(saved);
+
+  const { payOn } = request;
+  // When another option already pays in full that day, it is the answer for that day too.
+  if (payOn && payOn > state.today && !options.some(({ payments }) => payments[0].date === payOn)) {
+    options.push(withPause(context, "onDate", [{ date: payOn, amount: price }]));
+  }
 
   if (emi) {
     const instalments = Array.from({ length: emi.months }, (_, i) => ({

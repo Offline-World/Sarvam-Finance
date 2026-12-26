@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { daysBetween } from "@/lib/money/dates";
+import { addDays, daysBetween } from "@/lib/money/dates";
 import { comparePurchase } from "@/lib/money/purchase";
 import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
 import { bestDay, YEAR_DAYS, yearAfter } from "./year";
@@ -26,4 +26,12 @@ it("ends on the same day the full answer recommends, with nothing paused", () =>
   expect(date).toBe("2027-10-02");
   expect(date).toBe(recommended.payments[0].date);
   expect(yearAfter(state, 40_000, daysBetween(state.today, date))).toMatchObject({ daysUnder: 0, paused: 0 });
+});
+
+/** Around every day the answer changes, and the last day of the slider. */
+it.each([1, 37, 38, 126, 279, 280, YEAR_DAYS - 1])("agrees with Ask when day %i is picked", (index) => {
+  const payOn = addDays(state.today, index);
+  const option = comparePurchase(state, { price: 40_000, payOn, allowCuts: false }).find(({ payments }) => payments[0].date === payOn)!;
+  const year = yearAfter(state, 40_000, index);
+  expect({ safe: option.safe, paused: option.pausedMonths }).toEqual({ safe: year.daysUnder === 0, paused: year.paused });
 });

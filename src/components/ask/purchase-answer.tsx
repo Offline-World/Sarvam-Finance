@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
 import { forecastSaving } from "@/lib/money/goals";
-import { coversPrice, type PurchaseRequest } from "@/lib/money/purchase";
+import { coversPrice, type OptionKind, type PurchaseRequest } from "@/lib/money/purchase";
 import { BalanceChart } from "../app/balance-chart";
 import { GoalList } from "../app/goal-list";
 import { Button, Field, readNumber, Safety } from "../app/ui";
@@ -11,6 +11,8 @@ import { optionDetail, optionName, optionReason, purchaseCards, purchaseVerdict,
 import { cardTitle, Verdict } from "./replies";
 import { purchaseStory } from "./story";
 
+const paidInFull: OptionKind[] = ["wait", "saveUp", "onDate"];
+
 export function PurchaseAnswer({ turn, result, view }: AnswerProps<"purchase">) {
   const { t } = view;
   const { state } = turn;
@@ -18,13 +20,15 @@ export function PurchaseAnswer({ turn, result, view }: AnswerProps<"purchase">) 
   const cards = useMemo(() => purchaseCards(state, inputs), [state, inputs]);
   const domain = useMemo(() => sharedDomain(state, cards), [state, cards]);
   const before = useMemo(() => forecastSaving(state), [state]);
-  const chosen = cards.find((card) => card.kind === turn.pick) ?? cards[0];
+  // A day picked on the front page opens on that day, whichever option pays then.
+  const theirs = cards.find((card) => paidInFull.includes(card.kind) && card.payments[0].date === inputs.payOn);
+  const chosen = cards.find((card) => card.kind === turn.pick) ?? theirs ?? cards[0];
   // The server's sentence was written for the recommended way, so it goes when another is picked.
   const other = chosen !== cards[0];
   const [title, why] = other ? [cardTitle(chosen, view), optionReason(chosen, view)] : purchaseVerdict(state, cards, view);
   return (
     <div className="answer-body">
-      <Verdict view={view} title={title} turn={other ? undefined : turn} keepWhy>
+      <Verdict view={view} title={title} turn={other ? undefined : turn}>
         {why}
       </Verdict>
       {turn.readBy === "ai" && <p className="muted">{t("readAs", { a: formatMoney(inputs.price) })}</p>}

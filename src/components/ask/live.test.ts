@@ -1,20 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { decideTool, type ToolDecision } from "@/agent/decision";
+import { modelCalls, modelSays } from "@/agent/fake-model";
+import { completeWithSarvam, rankWithPrism, SarvamInvalidResponseError } from "@/agent/sarvam";
 import { POST } from "@/app/api/agent/turn/route";
 import { sampleState, SAMPLE_TODAY } from "@/lib/money/sample";
 import { moneyState, spendingRoom } from "../app/plan";
 import { samplePaper } from "../app/payslip";
 import { sampleApp, type AppState, type Paper, type Turn } from "../app/store";
-import { askServer, previousTurn, readEvents } from "./live";
+import { askServer, earlierTurn, readEvents } from "./live";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/agent/decision", async (load) => ({ ...(await load<typeof import("@/agent/decision")>()), decideTool: vi.fn() }));
+vi.mock("@/agent/sarvam", async (load) => ({ ...(await load<typeof import("@/agent/sarvam")>()), completeWithSarvam: vi.fn(), rankWithPrism: vi.fn() }));
 
-const decide = (tool: string, args: object) =>
-  vi.mocked(decideTool).mockResolvedValueOnce({ kind: "tool", tool, arguments: { ...args } } as ToolDecision);
-const ask = (text: string, app: AppState = sampleApp(), previous?: Turn) =>
-  askServer({ turnId: "t1", text, app, state: moneyState(app), previous }, new AbortController().signal, () => {});
+/** The model uses one tool, then answers. */
+const decide = (tool: string, args: object, answer = "Here is what I found.") => {
+  modelCalls([tool, args]);
+  modelSays(answer);
+};
+const ask = (text: string, app: AppState = sampleApp(), before: Turn[] = [], mentions: string[] = []) =>
+  askServer({ turnId: "t1", text, app, state: moneyState(app), mentions, before }, new AbortController().signal, () => {});
 const paper = (id: string, fields: Paper["fields"] = {}, month = "2026-11"): Paper => ({
   ...samplePaper(), id, title: `Payslip ${id}`, status: "ready", month, fields: { ...samplePaper().fields, ...fields },
 });
@@ -30,7 +34,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  vi.mocked(decideTool).mockReset();
+  vi.mocked(completeWithSarvam).mockReset();
 });
 
 describe("asking the server", () => {
@@ -39,7 +43,7 @@ describe("asking the server", () => {
     app.core.balance += 7_000;
     const { free } = spendingRoom(moneyState(app));
     expect(free).not.toBe(spendingRoom(sampleState(SAMPLE_TODAY)).free);
-    decide("get_cash_flow", {});
+    decide("get_cash_flow", {}, `You can spend ₹${free.toLocaleString("en-IN")} today.`);
     const answer = await ask("How much can I spend?", app);
     expect(answer).toMatchObject({ result: { tool: "forecast" }, reply: { speech: expect.any(String) } });
     expect(answer?.reply?.text).toContain(`₹${free.toLocaleString("en-IN")}`);
@@ -54,26 +58,25 @@ describe("asking the server", () => {
   it("sends the last question with the numbers now on its card", async () => {
     decide("check_purchase", { price: 52_000 });
     const before = { id: "t0", question: "Phone for 60,000?", mentions: [], state: moneyState(sampleApp()), result: { tool: "purchase", inputs: { price: 58_000 }, wantsEmi: false } } satisfies Turn;
-    await ask("What if it's 52,000?", sampleApp(), before);
-    expect(vi.mocked(decideTool).mock.calls[0][0].previous).toEqual({
-      text: "Phone for 60,000?",
-      reply: { kind: "tool", tool: "check_purchase", arguments: { price: 58_000 } },
-    });
-    expect(previousTurn({ ...before, result: { tool: "failed", code: "offline", canRetry: true } })).toBeUndefined();
+    await ask("What if it's 52,000?", sampleApp(), [before]);
+    const [, asked, answered] = vi.mocked(completeWithSarvam).mock.calls[0][0].messages;
+    expect(asked).toEqual({ role: "user", content: "Phone for 60,000?" });
+    expect(answered.content).toContain('check_purchase with {"price":58000}');
+    expect(earlierTurn({ ...before, result: { tool: "failed", code: "offline", canRetry: true } })).toEqual([]);
   });
   it("answers from the sample payslip only after it is confirmed", async () => {
     decide("search_documents", { query: "How much TDS?", field: "tds" });
     expect((await ask("How much TDS?"))?.result).toEqual({ tool: "document", field: "tds" });
-    decide("search_documents", { query: "How much TDS?", field: "tds" });
+    decide("search_documents", { query: "How much TDS?", field: "tds" }, "₹5,000 of TDS was cut.");
     expect(await ask("How much TDS?", withPapers(paper("p1")))).toMatchObject({
       result: { tool: "document", field: "tds", paperId: "p1" }, reply: { text: expect.stringContaining("₹5,000") },
     });
   });
   it("answers from the person's own confirmed numbers, for the month they ask about", async () => {
     const app = withPapers(paper("nov", { hra: "12000" }), paper("oct", { hra: "11000" }, "2026-10"));
-    decide("search_documents", { query: "What is my HRA?", field: "hra" });
+    decide("search_documents", { query: "What is my HRA?", field: "hra" }, "Your HRA is ₹12,000.");
     expect(await ask("What is my HRA?", app)).toMatchObject({ result: { paperId: "nov" }, reply: { text: expect.stringContaining("₹12,000") } });
-    decide("search_documents", { query: "HRA in October", field: "hra" });
+    decide("search_documents", { query: "HRA in October", field: "hra" }, "It was ₹11,000 in October.");
     expect(await ask("HRA in October", app)).toMatchObject({ result: { paperId: "oct" }, reply: { text: expect.stringContaining("₹11,000") } });
     decide("search_documents", { query: "HRA in December", field: "hra" });
     expect((await ask("HRA in December", app))?.result).toEqual({ tool: "message" });
@@ -89,13 +92,20 @@ describe("asking the server", () => {
     expect((await ask("I spent 180 on lunch"))?.result).toEqual({ tool: "expense", draft: { amount: 180, category: "eating-out", date: SAMPLE_TODAY } });
   });
   it("shows a question back to the person", async () => {
-    vi.mocked(decideTool).mockResolvedValueOnce({ kind: "clarify", message: "What does it cost?" });
+    modelCalls(["ask_user", { question: "What does it cost?" }]);
     expect(await ask("Can I buy a phone?")).toMatchObject({ result: { tool: "message" }, reply: { text: "What does it cost?", asks: true } });
   });
   it("says AI is unavailable when it is switched off, without calling the model", async () => {
     vi.stubEnv("SARVAM_DEMO_LIVE", "");
     expect(await ask("How much can I spend?")).toBeNull();
-    expect(decideTool).not.toHaveBeenCalled();
+    expect(completeWithSarvam).not.toHaveBeenCalled();
+  });
+  it("lets the page read the question itself when both models are busy", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(completeWithSarvam).mockRejectedValue(new SarvamInvalidResponseError("busy"));
+    vi.mocked(rankWithPrism).mockRejectedValue(new Error("busy"));
+    expect(await ask("How much can I spend?")).toBeNull();
+    expect(completeWithSarvam).toHaveBeenCalledTimes(2);
   });
   it("offers to try again when the connection drops or closes early", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));

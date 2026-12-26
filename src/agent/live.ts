@@ -64,7 +64,7 @@ export interface Purse {
 }
 
 /**
- * Set aside enough for a whole question in one go, because each update of the shared total takes about a second.
+ * Set aside enough for a whole question in one go, so a question updates the shared total twice, not on every call.
  * Calls then take from it, and one that could cost more than is left is refused.
  */
 export async function openPurse(most: number): Promise<Purse> {

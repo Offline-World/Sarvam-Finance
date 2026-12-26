@@ -21,6 +21,11 @@ const MOST_LINES = 5;
 /** The unsent question. It outlives the page, so going to Papers and back doesn't lose it. */
 const unsent = { text: "" };
 
+/** Point the next question at something before the page opens. Anything already typed stays. */
+export function mentionNext({ name }: Mention) {
+  if (!unsent.text.includes(`@${name}`)) unsent.text = `${unsent.text.trimEnd()} @${name} `.trimStart();
+}
+
 interface Props {
   view: AppView;
   /** Goals, bills and papers a question can name with "@". */

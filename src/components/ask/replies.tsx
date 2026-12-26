@@ -14,6 +14,7 @@ import type { Failure } from "./understand";
 /** The headline for one way to pay. */
 export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
   if (card.kind === "payNow") return t(card.safe ? "yesToday" : "notToday");
+  if (card.kind === "onDate" && !card.safe) return t("notOn", { d: longDate(card.payments[0].date) });
   // Another way may still be safe, so this only speaks for the one chosen.
   if (!card.safe) return `${t("falls")}.`;
   if (card.kind === "cheaper") return t("cheaper");
@@ -25,17 +26,15 @@ export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t"
 interface VerdictProps {
   view: AppView;
   title: string;
-  /** With the turn, the server's sentence is shown and can be read aloud. */
+  /** With the turn, the server's answer is shown in place of the reason, and can be read aloud. */
   turn?: Turn;
-  /** Keep the reason beside the server's sentence, where the sentence doesn't cover it. */
-  keepWhy?: boolean;
   children?: string;
 }
 
 /** The decision first, then why. */
-export function Verdict({ view, title, turn, keepWhy, children }: VerdictProps) {
+export function Verdict({ view, title, turn, children }: VerdictProps) {
   const reply = turn?.reply;
-  const why = reply && !keepWhy ? undefined : children;
+  const why = reply ? undefined : children;
   return (
     <div>
       <h2 className="verdict">{title}</h2>
@@ -107,15 +106,16 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   );
 }
 
-/** A question back to the person, or something the app can't work out. */
-export function MessageAnswer({ turn, view: { t } }: { turn: Turn; view: AppView }) {
+/** An answer in words alone, or a question back to the person. */
+export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
   if (!turn.reply) return null;
   return (
     <div className="stack">
       <p className="lead" lang={turn.reply.language}>
         {turn.reply.text}
       </p>
-      {turn.reply.asks && <p className="muted">{t("orType")}</p>}
+      {turn.reply.speech && <Listen key={turn.reply.speech} view={view} turn={turn} text={turn.reply.text} />}
+      {turn.reply.asks && <p className="muted">{view.t("orType")}</p>}
     </div>
   );
 }

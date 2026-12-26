@@ -45,6 +45,7 @@ it("works with every tool, with no database and none of the sample's numbers", a
   const inputs: Record<string, object> = {
     plan_break: { type: "emergency", amount: 20_000, date: state.today }, get_cash_flow: {}, get_goals: {}, find_savings: {},
     check_purchase: { price: 30_000 }, draft_expense: { amount: 200, date: state.today, category: "Lunch" },
+    get_overview: {}, explain_balance: { month: "2027-02" }, what_if: { oneOff: { direction: "in", amount: 5_000 } },
   };
   for (const { name } of toolCatalog.filter((tool) => tool.name !== "search_documents"))
     expect(await runTool(state, name, inputs[name]), name).toMatchObject({ status: "ok" });

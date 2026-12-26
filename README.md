@@ -4,6 +4,10 @@ Sarvam Finance helps salaried people in India work out how much they can spend t
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
+Start with the homepage’s ₹40,000 phone example. Change the purchase date, see how the balance changes, then open Ask for a comparison of paying today, waiting, and paying in instalments.
+
+The [architecture guide](ARCHITECTURE.md) follows a question through every layer and explains the ten tools, model fallback, data flow, and deployment limits.
+
 ## Run locally
 
 Install Node.js 24, then run these commands from the repository root.
@@ -15,16 +19,16 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). Start with the sample plan. Today, Savings, Plan, Papers, and supported typed questions in Ask are available without an API key.
 
-### Enable live Ask and voice
+### Enable live AI features
 
 For a local, single-server demo, set these variables in `.env.local` and restart Next.js.
 
 | Variable | Value |
 | --- | --- |
 | `SARVAM_API_KEY` | Your Sarvam API key. Keep it server-side. |
-| `SARVAM_DEMO_LIVE` | Set to `1` to enable paid calls. |
+| `SARVAM_DEMO_LIVE` | Set to `1` to enable live Ask, dictation, read-aloud, and document extraction. |
 
-The app stops making paid calls once it has spent ₹50, including GST. Ask then matches words, and voice is unavailable. Local spending is kept in `.data/sarvam-spend.json`. On Vercel, all servers share one total in a private Blob store, `sarvam-spend.json`. Raise `LIMIT` in `src/agent/live.ts` to switch AI back on. Live AI also stops after December 31, 2026, until the 2027 prices are added there.
+The app reserves spend before calling Sarvam. The project limit is ₹50 including GST. Local spending is recorded in `.data/sarvam-spend.json`. On Vercel, connect shared Redis using `KV_REST_API_URL` and `KV_REST_API_TOKEN` and seed the `sarvam-spend` key with the spend already incurred for the demo. Paid calls stop if the hosted total is missing, unavailable, or would exceed the limit. The price table in `src/agent/live.ts` also expires after December 31, 2026.
 
 ## Try the demo
 
@@ -44,13 +48,14 @@ You can also use **Plan** to change the balance, recurring bills, and goals, or 
 | **Sarvam 105B and Prism** | On eligible failures, Prism ranks candidate tools and Sarvam 105B makes a fallback decision. The same validation applies. |
 | **Saaras v4** | Transcribes recorded questions so the user can review them before sending. |
 | **Bulbul** | Reads the displayed answer aloud on request. |
+| **Document AI** | Extracts figures from payslips and supported income-tax returns for the user to check. |
 
-The TypeScript money engine calculates cash flow, goal dates, savings, purchases, and emergency payments. The model chooses what to calculate. Confirmed payslip fields supply document amounts, and localized templates turn tool results into answers. Expense drafts require confirmation before any entry is added.
+LangGraph lets the model look up information, run validated tools, and compare scenarios in one turn. The TypeScript money engine calculates balances, goal dates, and the impact of each choice. The server checks the numbers in the resulting reply against its sources and uses a fixed answer where possible if the check fails. Expense drafts require confirmation before an entry is added.
 
 ## Demo scope
 
-- The app ships with a synthetic plan and payslip. Plans and chat history are saved in this browser. Live Ask sends the current plan to the app server for calculation. Sarvam receives question text and limited context for tool selection.
-- Papers supports reviewing the sample or entering your own fields manually. Choosing a file keeps its name locally. Automated extraction and account-backed storage are future work.
+- The app ships with a synthetic plan and payslip. Plans and chat history are saved in the browser. For live Ask, the app server receives the current plan and confirmed document fields. The model receives question text, limited conversation context, a plan index, and the tool facts it requests.
+- Papers supports Document AI extraction from PDF, JPEG, or PNG files up to three pages and 4 MB, plus manual entry. The app keeps confirmed figures in the browser. Raw files are sent for extraction and the app does not persist them. Account-backed storage and cross-device sync are future work.
 - Forecasts use the bills and spending entered in the plan. They are estimates for comparing decisions. The forecast approach builds on [buy-wait](https://github.com/bolishettyrahul/buy-wait).
 
 ## Checks

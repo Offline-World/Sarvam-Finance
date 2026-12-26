@@ -15,7 +15,8 @@ interface CallContext {
   signal?: AbortSignal;
   /** How long the model may take. Updating the spending total first doesn't count towards it. */
   timeoutMs?: number;
-  retry?: boolean;
+  /** The longest wait before the one retry, when Sarvam is busy. */
+  maxWaitMs?: number;
   /** Where the money comes from. The shared total, unless the turn has already set some aside. */
   reserve?: typeof reserve;
 }
@@ -38,9 +39,10 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
   const send = async (attempt: number) => {
     const attemptStartedAt = performance.now();
     const log = { turnId, step, promptVersion, model: request.model, attempt };
+    let settle: Settle | undefined;
     try {
       abortSignal.throwIfAborted();
-      const settle = await (context.reserve ?? reserve)(mostTokenCost(request.model, [request.messages, request.tools], request.max_tokens));
+      settle = await (context.reserve ?? reserve)(mostTokenCost(request.model, [request.messages, request.tools], request.max_tokens));
       const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) =>
         client.chat.completionsV2({ ...request, stream: false }, { abortSignal }));
       const usage = response?.usage;
@@ -59,9 +61,11 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
       });
       return response;
     } catch (error) {
+      if (wasRefused(error)) await settle?.(0);
       console.warn("Sarvam chat completion failed", {
         ...log,
         status: error instanceof SarvamAIError ? error.statusCode : undefined,
+        retryAfter: error instanceof SarvamAIError ? error.rawResponse?.headers.get("Retry-After") : undefined,
         errorType: error instanceof Error ? error.name : "unknown",
         durationMs: Math.round(performance.now() - attemptStartedAt),
       });
@@ -72,13 +76,13 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
   try {
     return await send(1);
   } catch (error) {
-    if (context.retry === false || !(error instanceof SarvamAIError)
+    if (!(error instanceof SarvamAIError)
       || !RETRYABLE_STATUS.has(error.statusCode ?? 0) || abortSignal.aborted) {
       throw error;
     }
 
     const wait = retryDelay(error.rawResponse?.headers.get("Retry-After"));
-    if (performance.now() - startedAt + wait >= TIMEOUT_MS) throw error;
+    if (wait > (context.maxWaitMs ?? TIMEOUT_MS) || performance.now() - startedAt + wait >= TIMEOUT_MS) throw error;
     await sleep(wait, undefined, { signal: abortSignal });
     return send(2);
   }
@@ -90,9 +94,10 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
   const abortSignal = context.signal ? AbortSignal.any([context.signal, timeout]) : timeout;
   const log = { turnId: context.turnId, step: context.step, model: "sarvam-prism" };
   const start = performance.now();
+  let settle: Settle | undefined;
   try {
     abortSignal.throwIfAborted();
-    const settle = await (context.reserve ?? reserve)(mostTokenCost("sarvam-prism", [text, criteria], 0));
+    settle = await (context.reserve ?? reserve)(mostTokenCost("sarvam-prism", [text, criteria], 0));
     const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) => client.decisions.create({
       model: "sarvam-prism",
       state: text,
@@ -111,6 +116,7 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
     }
     return answer.probabilities;
   } catch (error) {
+    if (wasRefused(error)) await settle?.(0);
     console.warn("Sarvam decision failed", {
       ...log,
       durationMs: Math.round(performance.now() - start),
@@ -119,6 +125,13 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
     });
     throw error;
   }
+}
+
+type Settle = Awaited<ReturnType<typeof reserve>>;
+
+/** Sarvam turned the request away before doing any work, so it cost nothing. After a timeout or a server error, that isn't certain. */
+function wasRefused(error: unknown): boolean {
+  return error instanceof SarvamAIError && error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500;
 }
 
 async function withinTime<T>(signal: AbortSignal, timeoutMs: number | undefined, run: (signal: AbortSignal) => Promise<T>) {
