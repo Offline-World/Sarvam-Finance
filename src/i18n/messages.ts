@@ -41,6 +41,7 @@ const en = {
   "error.dataUnavailable": "Your data can't be loaded right now.",
   "error.tooManyRequests": "Too many requests. Please try again in a little while.",
   "error.notHeard": "We couldn't hear that. Please try again or type your question.",
+  "error.audioTooLong": "That recording is too long. Please keep it under 30 seconds.",
   "error.microphoneBlocked": "Please allow the microphone, or type your question.",
 
   "answer.spareToday": "You can safely spend {amount} today.",
@@ -91,6 +92,7 @@ const hi: Messages = {
   "error.dataUnavailable": "आपकी जानकारी अभी लोड नहीं हो पा रही है।",
   "error.tooManyRequests": "बहुत ज़्यादा सवाल आ गए हैं। कृपया थोड़ी देर बाद कोशिश करें।",
   "error.notHeard": "आपकी आवाज़ सुनाई नहीं दी। फिर से बोलें या सवाल लिखें।",
+  "error.audioTooLong": "रिकॉर्डिंग बहुत लंबी है। कृपया 30 सेकंड से कम में बोलें।",
   "error.microphoneBlocked": "कृपया माइक की अनुमति दें, या अपना सवाल लिखें।",
 
   "answer.spareToday": "आप आज {amount} तक आराम से खर्च कर सकते हैं।",
@@ -138,6 +140,7 @@ const te: Messages = {
   "error.dataUnavailable": "మీ వివరాలు ఇప్పుడు లోడ్ కావడం లేదు.",
   "error.tooManyRequests": "చాలా ఎక్కువ ప్రశ్నలు వచ్చాయి. దయచేసి కాసేపటి తర్వాత ప్రయత్నించండి.",
   "error.notHeard": "మీ మాట వినిపించలేదు. మళ్లీ చెప్పండి లేదా మీ ప్రశ్నను టైప్ చేయండి.",
+  "error.audioTooLong": "రికార్డింగ్ చాలా పొడవుగా ఉంది. దయచేసి 30 సెకన్లలోపు చెప్పండి.",
   "error.microphoneBlocked": "దయచేసి మైక్‌కు అనుమతి ఇవ్వండి, లేదా మీ ప్రశ్నను టైప్ చేయండి.",
 
   "answer.spareToday": "మీరు ఈరోజు {amount} వరకు నిశ్చింతగా ఖర్చు చేయవచ్చు.",
