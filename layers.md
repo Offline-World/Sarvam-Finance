@@ -10,10 +10,10 @@ For all four of us. There are five layers, so one person takes two or the team s
 
 | Layer | Job | Folders only this layer edits | Owner |
 |---|---|---|---|
-| **Agent** | Understands the question, runs the right calculation, words the answer | `src/agent/`, `src/app/api/agent/`, `src/lib/money/` | You (agent) |
+| **Agent** | Understands the question, runs the right calculation, words the answer | `src/agent/`, `src/app/api/agent/` except `listen/` and `speak/`, `src/lib/money/` | You (agent) |
 | **Backend** | Sign-in, stored data, uploaded files, usage limits | `src/server/`, `src/app/api/` except `agent/`, `supabase/` | _name_ |
-| **Frontend** | Screens, answer cards, microphone, audio playback | `src/app/` except `api/`, `src/components/` | _name_ |
-| **Languages** | Screen text in 11 languages, number and date formats, prepared answer sentences | `src/i18n/` | _name_ |
+| **Frontend** | Screens, answer cards, placing the microphone and speaker buttons | `src/app/` except `api/`, `src/components/` | _name_ |
+| **Languages and voice** | Screen text in 11 languages, number and date formats, prepared answer sentences, speech to text, text to speech, recording and playing audio | `src/i18n/`, `src/voice/`, `src/app/api/agent/listen/`, `src/app/api/agent/speak/` | _name_ |
 | **Documents** | Reading PDFs, picking out fields for the user to confirm, searching documents | `src/documents/` | _name_ |
 | **Shared** | The types in this file | `src/contracts/` | Everyone, by the change rule below |
 
@@ -74,7 +74,7 @@ The reply is a stream of events, so numbers appear before the wording is ready:
 | `error` | `{ code, canRetry }` | Shows the translated message for that code |
 | `done` | Finished | Unlocks the input box |
 
-Speech uses two routes, both owned by the agent layer:
+Speech uses two routes, both owned by the languages and voice layer. It also supplies the recording and playback code in `src/voice/`, which the frontend connects to its buttons:
 
 | Route | In | Out |
 |---|---|---|
@@ -91,7 +91,7 @@ saveTurn(userId, turn: Turn): Promise<void>;              // the same turnId twi
 checkUsage(userId, cost: "text" | "voice" | "document"): Promise<{ allowed: boolean; retryAfterSeconds?: number }>;
 ```
 
-### 3. Agent and Frontend → Languages
+### 3. Agent and Frontend → Languages and voice
 
 ```ts
 formatMoney(amount: number, language: Language): string;
@@ -149,8 +149,8 @@ All of us share **one** Sarvam account. These are the pay-as-you-go limits, so c
 |---|---|---|
 | Sarvam 105B | 60 | Agent |
 | Prism, embeddings | 120. The docs don't say whether the two share it | Agent, documents |
-| Speech to text, text to speech, Dictate | 150 | Agent |
-| Text translation | 60 | Languages |
+| Speech to text, text to speech, Dictate | 150 | Languages and voice |
+| Text translation | 60 | Languages and voice |
 | Document reading (Parse) / field extraction (Extract) | 200 / 30 jobs | Documents |
 
 - Load tests and bulk translation don't run while someone is recording a demo.
@@ -162,10 +162,10 @@ All of us share **one** Sarvam account. These are the pay-as-you-go limits, so c
 | Failure | What the user still gets | Who handles it |
 |---|---|---|
 | Language model is down | The card with correct numbers and a prepared sentence | Agent |
-| Speech is down | Typing | Frontend |
+| Speech is down | Typing | Languages and voice reports the error, frontend shows the text box |
 | Database is down | "Your data can't be loaded right now", never sample data shown as theirs | Backend |
 | Document can't be read | The reason, plus manual entry | Documents |
-| Translation missing | English | Languages |
+| Translation missing | English | Languages and voice |
 
 ## Working without collisions
 
@@ -177,11 +177,11 @@ All of us share **one** Sarvam account. These are the pay-as-you-go limits, so c
 
 ## Getting to the live link
 
-| By end of | Everyone can see | Agent | Backend | Frontend | Languages | Documents |
+| By end of | Everyone can see | Agent | Backend | Frontend | Languages and voice | Documents |
 |---|---|---|---|---|---|---|
 | **Dec 26** | A public link where one typed English question gives a real card | One question working end to end | Vercel and Supabase projects, sign-in, `loadMoneyState` | Ask panel reads the event stream | Formats for English, Hindi, Telugu | One PDF read |
-| **Dec 27** | All tools, three languages, voice in | All tools, memory, listening | Turns, documents table, usage limits | All cards, confirm, microphone | 11 languages drafted | Document search |
-| **Dec 28** | Everything connected; **new features stop at 6 PM** | Speaking, failure handling, test scores | Security check, real accounts tested | Phone layout, loading and error states | Hindi and Telugu checked by a person | Fixes only |
+| **Dec 27** | All tools, three languages, voice in | All tools, memory | Turns, documents table, usage limits | All cards, confirm, microphone button | Listening, 11 languages drafted | Document search |
+| **Dec 28** | Everything connected; **new features stop at 6 PM** | Failure handling, test scores | Security check, real accounts tested | Phone layout, loading and error states, speaker button | Speaking, Hindi and Telugu checked by a person | Fixes only |
 | **Dec 29** | Final link, video, README, **submitted by 9 PM** | Fixes only | Fixes only | Fixes only | Fixes only | Fixes only |
 
 **Live link checks, repeated after every merge to `main`:**
