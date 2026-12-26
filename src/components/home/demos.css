@@ -1,0 +1,276 @@
+/*
+ * The front page. 60% page, 30% graph colour, and 10% accent, kept for the logo, the phone and the chosen language.
+ * Five text sizes, and a sixth only for the names of months on the graphs.
+ */
+
+.home {
+  --graph: var(--accent);
+  --on-graph: var(--on-accent);
+  --phone: var(--ink);
+  --on-phone: var(--page);
+  --t-head: clamp(2rem, 1.4rem + 1.6vw, 3.125rem);
+  --t-title: 1.75rem;
+  --t-lead: 1.3125rem;
+  --t-body: 1rem;
+  --t-label: 0.875rem;
+  font-size: var(--t-body);
+}
+
+[data-theme="lime"] .home {
+  --page: #f5f6ef;
+  --ink: #10160e;
+  --muted: #50584b;
+  --card: #fdfdf9;
+  --panel: var(--card);
+  --soft: #e7eadd;
+  --line: #d5dac9;
+  --edge: #76806e;
+  --floor: #d5dcc6;
+  --button: var(--ink);
+  --on-button: var(--page);
+  --focus: var(--ink);
+  --graph: #37915f;
+  --on-graph: var(--ink);
+  --phone: var(--accent);
+  --on-phone: var(--on-accent);
+  min-height: 100svh;
+  background: var(--page);
+  color: var(--ink);
+}
+
+.home :is(small, .small, .field, .safe-choices button, .language-demo li button) {
+  font-size: var(--t-body);
+}
+
+.home :is(.lead, .brand) {
+  font-size: var(--t-lead);
+}
+
+body .home .glide-select__trigger {
+  font-size: var(--t-body);
+}
+
+body .home :is(.activity-ribbon__chart, .year-minimum) {
+  font-size: var(--t-label);
+}
+
+.home-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(56px, 7vw, 120px);
+  margin-inline: calc(-1 * var(--side));
+  padding: clamp(56px, 6vw, 110px) var(--side) clamp(56px, 7vw, 120px);
+  background: linear-gradient(var(--page), var(--horizon) 34%, var(--horizon) 68%, var(--page));
+}
+
+:root:not([data-theme="lime"]) .home-room {
+  --horizon: color-mix(in srgb, var(--accent) 22%, var(--page));
+}
+
+:is(.safe-demo, .language-demo) h2 {
+  font-size: var(--t-head);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+html[lang="en"] .home :is(h2, h3, .year-title, .language-answer) {
+  font-stretch: 125%;
+}
+
+html[lang="en"] :is(.safe-demo, .language-demo) h2 {
+  letter-spacing: -0.02em;
+}
+
+.safe-demo > .lead {
+  margin-top: 10px;
+}
+
+.safe-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 20px;
+}
+
+.safe-choices button,
+.language-demo li button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--ink);
+}
+
+:is(.safe-choices, .language-demo li) button:hover {
+  border-color: var(--ink);
+}
+
+:is(.safe-choices, .language-demo li) [aria-pressed="true"] {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-button);
+  font-weight: 600;
+}
+
+.safe-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.safe-tiles h3 {
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.safe-tiles h3 + p {
+  max-width: 34em;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.safe-days {
+  display: grid;
+  gap: 20px clamp(28px, 4vw, 72px);
+  align-items: center;
+}
+
+.safe-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+/* A year of days, a week in each column. */
+.day-strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto);
+  gap: clamp(1.5px, 0.22vw, 4px);
+}
+
+.day-strip i {
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--good) 62%, var(--panel));
+  transition: background-color 240ms;
+}
+
+[data-theme="lime"] .day-strip i:not([data-under]) {
+  background: color-mix(in srgb, var(--graph) 34%, var(--panel));
+}
+
+.day-strip [data-under] {
+  background: var(--unsafe-stack);
+}
+
+.safe-goals .goals {
+  margin-top: 14px;
+}
+
+.safe-balance {
+  --accent: var(--graph);
+  --accent-soft: var(--graph);
+  --on-accent: var(--on-graph);
+}
+
+.safe-balance .year {
+  margin-top: 14px;
+}
+
+.language-demo {
+  display: grid;
+  gap: 36px clamp(32px, 5vw, 96px);
+  align-items: center;
+}
+
+[data-theme="lime"] .language-demo {
+  --panel: #1c4a34;
+  --ink: #f5f6ef;
+  --muted: #b3c4b7;
+  --edge: #b3c4b7;
+  --button: var(--accent);
+  --on-button: var(--on-accent);
+  --focus: var(--ink);
+  border-color: transparent;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.language-demo h2 + p {
+  max-width: 34em;
+  margin-top: 10px;
+}
+
+.language-demo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.language-talk {
+  display: grid;
+  align-content: center;
+  gap: 22px;
+  min-width: 0;
+  animation: language-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes language-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.language-asked {
+  justify-self: end;
+  max-width: 24em;
+  padding: 14px 20px;
+  border-radius: 22px 22px 5px;
+  background: color-mix(in srgb, var(--ink) 11%, transparent);
+  font-size: var(--t-lead);
+}
+
+.language-answer {
+  display: flex;
+  gap: 14px;
+  font-size: var(--t-title);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.language-answer .icon {
+  margin-top: 0.28em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .language-talk {
+    animation: none;
+  }
+
+  .day-strip i {
+    transition: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .safe-tiles {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+
+  .safe-days {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  }
+
+  .language-demo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

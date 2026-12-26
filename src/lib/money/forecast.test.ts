@@ -22,8 +22,11 @@ describe("dates", () => {
     expect(dayInMonth("2028-01-15", 1, 30)).toBe("2028-02-29");
     expect(addMonths("2026-12-31", 2)).toBe("2027-02-28");
   });
-  it("uses the user's own calendar day just after midnight", () => {
-    expect(todayFrom(new Date(2026, 11, 25, 0, 30))).toBe("2026-12-25");
+  it.each([
+    ["2026-12-25T18:29:00Z", "2026-12-25"],
+    ["2026-12-25T18:31:00Z", "2026-12-26"],
+  ])("uses India's calendar date for %s", (instant, expected) => {
+    expect(todayFrom(new Date(instant))).toBe(expected);
   });
   it("rejects dates that don't exist", () => {
     expect(() => addMonths("2027-02-30", 1)).toThrow("No such calendar date");
@@ -47,9 +50,11 @@ describe("forecast", () => {
     expect(spareMoney(state)).toBe(0);
     expect(lowestPoint(forecast(state)).date > "2027-08-01").toBe(true);
   });
-  it("keeps checking past 12 months when payments run longer", () => {
-    const days = forecast(person(), { payments: [{ date: "2028-06-10", amount: 9_00_000 }] });
-    expect(days.at(-1)!.date > "2028-06-10").toBe(true);
+  it("keeps checking through the exact requested end when payments run longer", () => {
+    const days = forecast(person(), {
+      payments: [{ date: "2028-06-10", amount: 9_00_000 }], through: "2028-09-08",
+    });
+    expect(days.at(-1)!.date).toBe("2028-09-08");
     expect(lowestPoint(days).date).toBe("2028-06-10");
   });
   it("stops a loan after its last EMI", () => {
@@ -90,5 +95,10 @@ describe("saving", () => {
   });
   it("says so when a goal is never reached", () => {
     expect(forecastSaving({ ...saver, monthlySaving: 0 }).goals[0].reachedOn).toBeNull();
+  });
+  it("does not allocate savings to a goal with zero share", () => {
+    const forecast = forecastSaving({ ...saver, goals: [{ ...goals[0], share: 0 }, goals[1]] });
+    expect(forecast.goals[0]).toMatchObject({ reachedOn: null, shortBy: 6_000 });
+    expect(forecast.goals[1].reachedOn).not.toBeNull();
   });
 });

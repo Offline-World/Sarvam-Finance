@@ -1,29 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { DEFAULT_THEME, themeScript } from "@/components/app/theme-names";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description = "See what a purchase or an emergency does to your savings and goals, before you pay.";
 
 export const metadata: Metadata = {
-  title: "Sarvam Finance",
-  description: "See where your money can be saved, and what each decision does to your goals.",
+  metadataBase: new URL("https://sarvam-finance.vercel.app"),
+  title: { default: "Sarvam Finance: can I buy this?", template: "%s | Sarvam Finance" },
+  description,
+  openGraph: { title: "Can I buy this?", description, siteName: "Sarvam Finance", locale: "en_IN", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
+
+// The on-screen keyboard shrinks the page, so the question box stays above it.
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    // The script below may change the theme before React starts, so the two can differ here.
+    <html lang="en" data-theme={DEFAULT_THEME} className={fontVariables} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {children}
+      </body>
     </html>
   );
 }

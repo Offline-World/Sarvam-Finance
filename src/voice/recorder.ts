@@ -1,0 +1,69 @@
+import type { Language } from "../i18n/languages";
+import { MAX_RECORDING_MS, VoiceError, type ListenResult } from "./shared";
+import { isSilent } from "./silence";
+
+export interface Recording {
+  /** The audio once recording stops, or null if it was cancelled. */
+  done: Promise<Blob | null>;
+  stop(): void;
+  cancel(): void;
+}
+
+/** Ask for the microphone and start recording. Stops by itself just before Sarvam's 30-second limit. */
+export async function startRecording(): Promise<Recording> {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined")
+    throw new VoiceError("microphoneBlocked", false);
+  const stream = await navigator.mediaDevices
+    .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+    .catch((cause) => { throw new VoiceError("microphoneBlocked", true, { cause }); });
+
+  const release = () => stream.getTracks().forEach((track) => track.stop());
+  try {
+    // Chrome, Edge, Firefox and Android record WebM. Older iPhones only record MP4.
+    const mimeType = ["audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const chunks: Blob[] = [];
+    let cancelled = false;
+    const stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
+    const timer = setTimeout(stop, MAX_RECORDING_MS);
+
+    const done = new Promise<Blob | null>((resolve) => {
+      recorder.ondataavailable = (event) => chunks.push(event.data);
+      recorder.onstop = () => {
+        clearTimeout(timer);
+        release();
+        resolve(cancelled ? null : new Blob(chunks, { type: recorder.mimeType }));
+      };
+    });
+    recorder.start();
+    return { done, stop, cancel: () => { cancelled = true; stop(); } };
+  } catch (cause) {
+    release();
+    throw new VoiceError("general", true, { cause });
+  }
+}
+
+/** Send a recording to be written down. Show the text to the user before asking the agent. */
+export async function recordingToText(audio: Blob, language: Language, signal?: AbortSignal): Promise<ListenResult> {
+  if (await soundsSilent(audio)) throw new VoiceError("notHeard", true);
+  const body = new FormData();
+  body.set("audio", audio, "recording");
+  body.set("language", language);
+  const response = await fetch("/api/agent/listen", { method: "POST", body, signal }).catch((cause) => {
+    if (signal?.aborted) throw cause;
+    throw new VoiceError("offline", true, { cause });
+  });
+  const reply = await response.json().catch(() => null);
+  if (!response.ok || !reply) throw new VoiceError(reply?.code ?? "general", reply?.canRetry ?? true);
+  return reply;
+}
+
+async function soundsSilent(audio: Blob): Promise<boolean> {
+  if (audio.size === 0) return true;
+  try {
+    const decoded = await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(await audio.arrayBuffer());
+    return isSilent(decoded.getChannelData(0), decoded.sampleRate);
+  } catch {
+    return false; // Some browsers can't decode their own recordings. Let Sarvam try.
+  }
+}

@@ -1,0 +1,43 @@
+import "server-only";
+import { isDeepStrictEqual } from "node:util";
+import { sampleQuestions } from "../i18n/questions";
+import { sampleState } from "../lib/money/sample";
+import type { Outcome, Turn } from "./graph";
+import { PROMPT_VERSION } from "./prompt";
+import { redis } from "./redis";
+
+const KEEP_SECONDS = 24 * 60 * 60;
+const suggested = new Set(Object.values(sampleQuestions).flat());
+
+/**
+ * Where the answer to this question is kept, if it may be.
+ * Only our own suggested questions about the unchanged sample plan, so nothing a person typed or entered is ever stored.
+ */
+function placeFor({ text, language, state, payslips, history }: Turn): string | undefined {
+  if (!process.env.VERCEL || !suggested.has(text) || history.length || payslips.length) return undefined;
+  if (!isDeepStrictEqual(state, sampleState(state.today))) return undefined;
+  // A new deployment may answer differently, so it starts again.
+  return ["answer", PROMPT_VERSION, process.env.VERCEL_DEPLOYMENT_ID, language, state.today, text].join(":");
+}
+
+/** Many people press the same suggestions. The first one pays for the answer and the rest get it at once. */
+export async function answerOnce(turn: Turn, answer: (turn: Turn) => Promise<Outcome>): Promise<Outcome> {
+  const place = placeFor(turn);
+  if (!place) return answer(turn);
+  try {
+    const saved = await redis("GET", place);
+    if (typeof saved === "string") {
+      console.info("Saved answer used", { turnId: turn.turnId });
+      return JSON.parse(saved) as Outcome;
+    }
+  } catch (error) {
+    console.warn("Saved answers can't be read, so the model answers", { turnId: turn.turnId, error });
+  }
+  const outcome = await answer(turn);
+  if (outcome.kind === "answer") {
+    await redis("SET", place, JSON.stringify(outcome), "EX", KEEP_SECONDS).catch((error) => {
+      console.warn("An answer couldn't be saved", { turnId: turn.turnId, error });
+    });
+  }
+  return outcome;
+}

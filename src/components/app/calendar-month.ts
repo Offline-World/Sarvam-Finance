@@ -1,0 +1,71 @@
+import { addDays, addMonths, dayInMonth, daysBetween, type ISODate } from "@/lib/money/dates";
+import { forecastSaving } from "@/lib/money/goals";
+import type { MoneyState } from "@/lib/money/types";
+import type { AppState } from "./store";
+
+export interface CalendarItem {
+  name: string;
+  amount: number;
+  kind: "in" | "out" | "saved";
+  from: "bill" | "logged" | "usual" | "unplanned" | "plan";
+}
+
+export interface CalendarDay {
+  date: ISODate;
+  items: CalendarItem[];
+  in: number;
+  out: number;
+  saved: number;
+}
+
+interface Names {
+  category: (id: string) => string;
+  unplanned: string;
+  saved: string;
+}
+
+/**
+ * Every rupee in and out for one month, starting on its first day.
+ * Up to today it shows logged spending and bills. After today it uses the same rules as the forecast.
+ */
+export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, names: Names): CalendarDay[] {
+  const transfers = new Map(forecastSaving(state).transfers.map(({ date, amount }) => [date, amount]));
+
+  return Array.from({ length: daysBetween(first, addMonths(first, 1)) }, (_, i) => {
+    const date = addDays(first, i);
+    const past = date <= state.today;
+    const items: CalendarItem[] = [];
+
+    // What happened before someone set up their numbers isn't known, so only what they logged is shown.
+    const unknown = app.mode === "own" && date < app.core.today;
+    for (const bill of unknown ? [] : (past ? app.core : state).recurring) {
+      const due = dayInMonth(first, 0, bill.day) === date && (!bill.endsOn || date <= bill.endsOn);
+      if (due) items.push({ name: bill.name, amount: bill.amount, kind: bill.direction, from: "bill" });
+    }
+
+    const savedToday = !unknown && dayInMonth(first, 0, app.core.savingDay) === date ? app.core.monthlySaving : 0;
+    const saved = past ? savedToday : (transfers.get(date) ?? 0);
+    if (saved > 0) items.push({ name: names.saved, amount: saved, kind: "saved", from: "plan" });
+
+    if (past) {
+      for (const entry of app.entries)
+        if (entry.date === date)
+          items.push({
+            name: names.category(entry.category),
+            amount: entry.amount,
+            kind: entry.direction,
+            from: "logged",
+          });
+      for (const payment of app.paid)
+        if (payment.date === date)
+          items.push({ name: names.unplanned, amount: payment.amount, kind: "out", from: "unplanned" });
+    } else {
+      for (const habit of state.habits)
+        if (habit.perDay > 0) items.push({ name: habit.name, amount: habit.perDay, kind: "out", from: "usual" });
+    }
+
+    const sum = (kind: CalendarItem["kind"]) =>
+      items.filter((item) => item.kind === kind).reduce((total, item) => total + item.amount, 0);
+    return { date, items, in: sum("in"), out: sum("out"), saved: sum("saved") };
+  });
+}

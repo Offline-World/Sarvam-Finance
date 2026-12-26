@@ -1,12 +1,17 @@
 /**
  * Calendar dates as "YYYY-MM-DD" text.
  *
- * All arithmetic runs in UTC so no time zone can move an entry to another day.
- * The only place local time matters is `todayFrom`, which reads the user's clock.
+ * Calendar arithmetic runs in UTC. `todayFrom` gets India's calendar date from an instant.
  */
 export type ISODate = string;
 
 const DAY_MS = 86_400_000;
+const indiaDate = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
 function toUtc(date: ISODate): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -33,7 +38,13 @@ function fromUtc(ms: number): ISODate {
 }
 
 export function todayFrom(now: Date): ISODate {
-  return fromUtc(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const { year, month, day } = Object.fromEntries(
+    indiaDate.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  if (year === undefined || month === undefined || day === undefined) {
+    throw new Error("Could not determine the calendar date in Asia/Kolkata");
+  }
+  return `${year.padStart(4, "0")}-${month}-${day}`;
 }
 
 export function addDays(date: ISODate, days: number): ISODate {
