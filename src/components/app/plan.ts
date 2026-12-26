@@ -1,0 +1,135 @@
+import { forecast, lowestPoint, spareMoney, type Day } from "@/lib/money/forecast";
+import { addMonths } from "@/lib/money/dates";
+import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
+import { sampleCategories } from "@/lib/money/sample";
+import type { Cut, MoneyState } from "@/lib/money/types";
+import type { AppState, KeptCut } from "./store";
+
+const DAYS_PER_MONTH = 365 / 12;
+const TOLERANCE = 0.01;
+
+/** The stored numbers plus everything the person has logged and added to their plan. */
+export function moneyState(app: AppState): MoneyState {
+  const state = structuredClone(app.core);
+  if (app.mode === "sample") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
+  for (const cut of app.kept) applyCut(state, cut);
+  state.recurring = state.recurring.filter((item) => item.amount >= 1);
+  const extra = app.kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0);
+  state.monthlySaving = Math.floor(app.core.monthlySaving + extra);
+  return state;
+}
+
+function applyCut(state: MoneyState, cut: KeptCut) {
+  const bill = state.recurring.find((item) => item.id === cut.itemId);
+  const habit = state.habits.find((item) => item.id === cut.itemId);
+  if (cut.kind === "stop") {
+    state.recurring = state.recurring.filter((item) => item !== bill);
+  } else if (cut.kind === "reduce") {
+    if (bill?.minAmount !== undefined) Object.assign(bill, { amount: bill.minAmount, flexibility: "fixed" });
+    if (habit?.minPerDay !== undefined)
+      Object.assign(habit, { perDay: Math.min(habit.perDay, habit.minPerDay), flexibility: "fixed" });
+  } else {
+    if (bill) {
+      bill.amount -= cut.savedPerMonth;
+      if (bill.minAmount !== undefined) bill.minAmount = Math.min(bill.minAmount, bill.amount);
+    }
+    if (habit) {
+      habit.perDay = Math.max(0, habit.perDay - cut.savedPerMonth / DAYS_PER_MONTH);
+      if (habit.minPerDay !== undefined) habit.minPerDay = Math.min(habit.minPerDay, habit.perDay);
+    }
+  }
+}
+
+/** The part of a forecast people see: 12 months from today. */
+export function nextYear(state: MoneyState, days: Day[]): Day[] {
+  const end = addMonths(state.today, 12);
+  return days.filter((day) => day.date <= end);
+}
+
+/** The tightest day of each month, this month and the 12 after it. */
+export function monthlyLows(state: MoneyState, days: Day[]): Day[] {
+  const lows = new Map<string, Day>();
+  for (const day of nextYear(state, days)) {
+    const month = day.date.slice(0, 7);
+    const low = lows.get(month);
+    if (!low || day.low < low.low) lows.set(month, day);
+  }
+  return [...lows.values()];
+}
+
+export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined {
+  return days.find((day) => day.low < state.minimumBalance - TOLERANCE);
+}
+
+/** How today's balance is spoken for: what is needed before the lowest day, the minimum, and what is free. */
+export function spendingRoom(state: MoneyState) {
+  const lowest = lowestPoint(forecast(state));
+  return {
+    balance: state.balance,
+    neededUntil: lowest.date,
+    needed: Math.max(0, Math.ceil(state.balance - lowest.low)),
+    minimum: state.minimumBalance,
+    free: spareMoney(state),
+  };
+}
+
+export interface SpendingItem {
+  id: string;
+  name: string;
+  perMonth: number;
+}
+
+/** Everything money goes out on, with what it costs in a normal month. */
+export function spendingItems(state: MoneyState): SpendingItem[] {
+  return [
+    ...state.habits.map(({ id, name, perDay }) => ({ id, name, perMonth: perDay * DAYS_PER_MONTH })),
+    ...state.recurring
+      .filter((item) => item.direction === "out")
+      .map(({ id, name, amount }) => ({ id, name, perMonth: amount })),
+  ].filter((item) => item.perMonth >= 1);
+}
+
+export interface IdeaChoice {
+  id: string;
+  name: string;
+  item: SpendingItem;
+  /** What it can still save, after the other choices on the same spending. */
+  saves: number;
+  /** What the person said it would save. */
+  asked: number;
+  on: boolean;
+}
+
+/** Recommendations first, then the person's own ideas. Together they never save more than an item costs. */
+export function savingChoices(app: AppState, state: MoneyState, chosen: ReadonlySet<string>) {
+  const items = new Map(spendingItems(state).map((item) => [item.id, item]));
+  const left = new Map([...items].map(([id, item]) => [id, item.perMonth]));
+  const take = (id: string, amount: number) => left.set(id, Math.max(0, (left.get(id) ?? 0) - amount));
+
+  const recommended = possibleCuts(state).sort((a, b) => b.savedPerMonth - a.savedPerMonth);
+  const chosenCuts = recommended.filter((cut) => chosen.has(cut.id));
+  chosenCuts.forEach((cut) => take(cut.id, cut.savedPerMonth));
+
+  const ideas = app.ideas.flatMap((idea): IdeaChoice[] => {
+    const item = items.get(idea.itemId);
+    if (!item) return [];
+    const saves = Math.min(idea.perMonth, left.get(item.id) ?? 0);
+    const on = chosen.has(idea.id) && saves >= 1;
+    if (on) take(item.id, saves);
+    return [{ id: idea.id, name: idea.name, item, saves, asked: idea.perMonth, on }];
+  });
+
+  const kept: KeptCut[] = [
+    ...chosenCuts.map((cut: Cut) => ({ ...cut, itemId: cut.id })),
+    ...ideas
+      .filter((idea) => idea.on)
+      .map((idea) => ({
+        id: idea.id,
+        itemId: idea.item.id,
+        name: idea.name,
+        kind: "idea" as const,
+        savedPerMonth: idea.saves,
+      })),
+  ];
+  return { recommended, ideas, kept, total: kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0) };
+}

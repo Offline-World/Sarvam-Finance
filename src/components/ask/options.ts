@@ -1,0 +1,89 @@
+import { formatMoney } from "@/i18n";
+import { forecast, type Day } from "@/lib/money/forecast";
+import { forecastSaving, type SavingForecast } from "@/lib/money/goals";
+import { comparePurchase, type PurchaseOption, type PurchaseRequest } from "@/lib/money/purchase";
+import type { MoneyState } from "@/lib/money/types";
+import { monthlyLows } from "../app/plan";
+import type { AppView } from "../app/use-app";
+
+export interface PurchaseCard extends PurchaseOption {
+  days: Day[];
+  saving: SavingForecast;
+}
+
+export function purchaseCards(state: MoneyState, request: PurchaseRequest): PurchaseCard[] {
+  return comparePurchase(state, request).map((option) => {
+    const { payments, pausedMonths, cuts } = option;
+    return {
+      ...option,
+      days: forecast(state, { payments, pausedMonths, cuts }),
+      saving: forecastSaving(state, { pausedMonths }),
+    };
+  });
+}
+
+/** One scale for every option, so switching between them shows a real difference. */
+export function sharedDomain(state: MoneyState, cards: PurchaseCard[]) {
+  const lows = cards.flatMap((card) => monthlyLows(state, card.days).map((day) => day.low));
+  return { low: Math.min(0, ...lows), high: Math.max(...lows) };
+}
+
+export function optionName(card: PurchaseCard, state: MoneyState, { t, date }: Pick<AppView, "t" | "date">): string {
+  const first = card.payments[0].date;
+  const d = date(first, { day: "numeric", month: "short" });
+  if (card.kind === "cheaper") return first === state.today ? t("cheaperNow") : t("cheaperOn", { d });
+  return t(card.kind, { d });
+}
+
+export function optionDetail(card: PurchaseCard, price: number, { t }: Pick<AppView, "t">): string {
+  if (!card.safe) return t("falls");
+  const pause = card.pausedMonths > 0 ? t("pause", { n: card.pausedMonths }) : "";
+  if (card.kind === "emi") {
+    const values = {
+      a: formatMoney(card.payments.at(-1)!.amount),
+      n: card.payments.length,
+      x: formatMoney(card.totalCost - price),
+    };
+    return [t(card.totalCost > price ? "costs" : "costs0", values), pause].filter(Boolean).join(". ");
+  }
+  if (card.cuts.length > 0) return t("cut", { x: card.cuts.map((cut) => cut.name.toLowerCase()).join(", ") });
+  return pause || t("keep");
+}
+
+export function optionReason(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
+  if (!card.safe)
+    return t("why_no", {
+      p: formatMoney(card.payments[0].amount),
+      l: formatMoney(card.lowest.amount),
+      d: longDate(card.lowest.date),
+    });
+  return card.pausedMonths > 0 ? t("why_noPause", { n: card.pausedMonths }) : t("why_yes");
+}
+
+/** The headline and the reason under it. */
+export function purchaseVerdict(
+  state: MoneyState,
+  cards: PurchaseCard[],
+  view: Pick<AppView, "t" | "longDate">,
+): [string, string] {
+  const { t, longDate } = view;
+  const best = cards[0];
+  if (!best.safe) return [t("noSafe"), t("why_none")];
+
+  const buyOn = t("buyOn", { d: longDate(best.payments[0].date) });
+  const unsafeToday = cards.find((card) => card.kind === "payNow" && !card.safe);
+  const because = (reason: string) =>
+    [unsafeToday && optionReason(unsafeToday, view), reason].filter(Boolean).join(" ");
+  switch (best.kind) {
+    case "payNow":
+      return [t("yesToday"), optionReason(best, view)];
+    case "emi":
+      return [t("onEmi"), because(optionReason(best, view))];
+    case "withCuts":
+      return [t("cutBack"), because(optionReason(best, view))];
+    case "cheaper":
+      return [t("cheaper"), because(best.payments[0].date === state.today ? optionReason(best, view) : buyOn)];
+    default:
+      return [`${t("notToday")} ${buyOn}`, because(best.pausedMonths > 0 ? optionReason(best, view) : "")];
+  }
+}
