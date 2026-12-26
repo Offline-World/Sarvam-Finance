@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Initial Sarvam Finance agent benchmark across English, Hindi, and Telugu. Model results, methodology, and real hard cases.">
+  <title>Agent Benchmark · Sarvam Finance</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="report.css">
+  <script src="theme.js"></script>
+  <script defer src="benchmark-data.js"></script>
+  <script defer src="report.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to report</a>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="wordmark" href="#main"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Sarvam <span>Finance</span></a>
+      <nav aria-label="Report sections">
+        <a href="#results">Results</a>
+        <a href="#method">Method</a>
+        <a href="#cases">Hard cases</a>
+      </nav>
+      <button class="theme-button" id="theme" type="button" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span><span>Dark mode</span></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="report-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="report-title">The agent<br>benchmark<span>.</span></h1>
+          <p class="hero-lede">How well can models turn a money question into the right action and inputs?</p>
+          <p class="hero-context">The initial run tested synthetic finance questions in English, Hindi, and Telugu, including romanized and code-mixed requests.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#cases">Explore hard cases <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#method">Read the method</a>
+          </div>
+          <p class="run-date"><time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> Initial run</p>
+        </div>
+
+        <section class="cabinet" aria-labelledby="board-title">
+          <div class="cabinet-head"><h2 id="board-title">Model comparison</h2><span class="cabinet-lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="screen">
+            <div class="screen-lead" aria-live="polite">
+              <div><p id="metric-description">Correct actions and inputs</p><p id="metric-leader">DeepSeek Flash</p></div>
+              <p id="metric-value">25<span> / 30</span></p>
+            </div>
+            <ul class="scoreboard" id="scoreboard" aria-label="Model scores"></ul>
+          </div>
+          <div class="cabinet-controls segmented" id="metrics" role="group" aria-label="Comparison metric">
+            <button type="button" data-metric="accuracy" aria-pressed="true">Accuracy</button>
+            <button type="button" data-metric="latency" aria-pressed="false">p95 latency</button>
+            <button type="button" data-metric="cost" aria-pressed="false">Cost</button>
+          </div>
+        </section>
+      </div>
+      <div class="wrap">
+        <dl class="run-strip">
+          <div><dt>Labeled questions</dt><dd>30 <small>in 3 languages</small></dd></div>
+          <div><dt>Live key check</dt><dd>473 <small>ms to “ready”</small></dd></div>
+          <div><dt>Estimated API usage</dt><dd>₹1.153 <small>of ₹20 cap</small></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="wrap report-section" id="results" aria-labelledby="results-title">
+      <header class="section-heading">
+        <h2 id="results-title">Initial results</h2>
+        <p>DeepSeek Flash with reasoning off got the most questions right. All three paths tied at 9/9 on basic questions. The difference showed up on intermediate and hard requests.</p>
+      </header>
+      <div class="table-viewport" role="region" aria-label="Model comparison table" tabindex="0">
+        <table>
+          <caption class="sr-only">Accuracy, latency, and cost on the same 30 questions</caption>
+          <thead><tr><th scope="col">Setup</th><th scope="col">Correct</th><th scope="col">Hard cases</th><th scope="col">API p50 / p95</th><th scope="col">Mean cost</th></tr></thead>
+          <tbody id="results-rows"></tbody>
+        </table>
+      </div>
+      <p class="table-note">“Correct” requires the right action and relevant inputs. API time includes Prism where applicable. Costs are per question at published rates before GST and cache discounts.</p>
+
+      <div class="findings" aria-label="Additional tests">
+        <article><h3>Hard requests</h3><p><strong>8/9 correct</strong> with DeepSeek Flash at low reasoning, at <strong>1.80 s p95</strong> and ₹0.0185 per question. Turning reasoning off got 6/9 on the same cases.</p></article>
+        <article><h3>Two-event extraction</h3><p><strong>6/6 exact</strong> with DeepSeek at low reasoning, versus 2/6 for Sarvam 105B with reasoning off. This tested extraction of both events. Combined simulation is planned.</p></article>
+        <article><h3>Answer wording</h3><p>105B Conversations passed the placeholder check on <strong>5/9</strong> at 394 ms p95. 105B passed 4/9. Localized templates are the starting recommendation.</p></article>
+      </div>
+    </section>
+
+    <section class="method-section" id="method" aria-labelledby="method-title">
+      <div class="wrap report-section">
+        <header class="section-heading"><h2 id="method-title">How we tested</h2><p>The benchmark used fixed inputs, labeled answers, and live Sarvam responses. Each model saw the same 30 questions in the main comparison.</p></header>
+        <div class="method-grid">
+          <ol class="method-steps">
+            <li><div><h3>Write the questions and expected fields</h3><p>Ten questions per language, with 9 basic, 12 intermediate, and 9 hard cases overall. The synthetic reference date was 26 December 2026. Six additional two-event prompts tested a separate extraction schema.</p></div></li>
+            <li><div><h3>Run the routing and extraction paths</h3><p>We compared 105B alone, Prism followed by 105B, and DeepSeek Flash with reasoning off. Prism used one candidate at probability ≥0.9, up to three from 0.5 to below 0.9, and clarification below 0.5 or for unclear intent. We also ran the nine hard questions with low reasoning on 105B and DeepSeek.</p></div></li>
+            <li><div><h3>Score the response field by field</h3><p>We checked the chosen action and its relevant amounts, dates, expense type, and EMI terms against the label. Missing required inputs had a clarification answer. The cash-flow question accepted an omitted date when it meant today. We also recorded strict matches over the whole output.</p></div></li>
+            <li><div><h3>Measure time and cost separately</h3><p>API timings measure request through completed response, including Prism in the hybrid path. The calculator times come from 30 local runs per tool. We priced returned token counts using the published rates and capped requests and output tokens before running.</p></div></li>
+          </ol>
+          <aside class="domain-panel" aria-labelledby="domain-title">
+            <h3 id="domain-title">Finance domains</h3>
+            <dl>
+              <div><dt>Cash flow</dt><dd>Safe spending and projected low balance.</dd></div>
+              <div><dt>Savings</dt><dd>Flexible cuts and monthly surplus.</dd></div>
+              <div><dt>Goals</dt><dd>Reserve and goal completion dates.</dd></div>
+              <div><dt>Purchases</dt><dd>Pay now, cheaper choice, or EMI.</dd></div>
+              <div><dt>Unplanned expenses</dt><dd>Emergency, urgent repair, and treat.</dd></div>
+            </dl>
+            <p>Scope covered text and local calculation. Voice, document retrieval, tax rules, and deployed app latency sit outside this run.</p>
+          </aside>
+        </div>
+
+        <div class="measurement-grid">
+          <div>
+            <h3>Local calculation p95</h3>
+            <dl class="timings" id="calculator-timings"></dl>
+          </div>
+          <div class="cost-note">
+            <h3>Budget and run accounting</h3>
+            <p><strong>203 API calls</strong> include the smoke test, benchmark calls, and 30 calls repeated by a runner that hit its request guard. The repeated calls are excluded from accuracy and latency comparisons and added ₹0.104 to the total.</p>
+            <p>The token estimate is <strong>₹1.153 before GST</strong>. The conservative reserve, including a buffer, was <strong>₹15.50</strong> under the ₹20 cap. <a href="https://docs.sarvam.ai/api/getting-started/pricing">Published Sarvam rates</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap report-section cases-section" id="cases" aria-labelledby="case-title">
+      <header class="section-heading"><h2 id="case-title">What made a case hard?</h2><p>A follow-up has to keep the fields the user left alone. Missing information needs a question back. Two events need to stay separate, even when they appear in one sentence.</p></header>
+      <noscript><p>Enable JavaScript to browse the labeled cases and their model outputs.</p></noscript>
+      <p class="data-error" id="data-error" role="alert" hidden>The benchmark data could not be loaded. Keep the report files together and reload.</p>
+      <div class="case-controls">
+        <div class="case-filters">
+          <div class="filter-control"><label for="case-group">Case set</label><select id="case-group"><option value="hard">Hard routing · 9</option><option value="compound">Two events · 6</option><option value="intermediate">Intermediate · 12</option><option value="basic">Basic · 9</option></select></div>
+          <div class="filter-control"><label for="case-language">Language</label><select id="case-language"><option value="all">All languages</option><option value="en">English</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></div>
+        </div>
+        <button class="button button-secondary" type="button" id="download">Download results <span aria-hidden="true">↓</span></button>
+      </div>
+      <div class="case-layout" id="case-layout">
+        <nav class="case-index" id="case-index" aria-label="Benchmark cases"></nav>
+        <article class="case-detail" id="case-detail" aria-live="polite"></article>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner"><p>Sarvam Finance <span>Initial agent benchmark</span></p><a href="#main">Back to top <span aria-hidden="true">↑</span></a></div>
+  </footer>
+</body>
+</html>
