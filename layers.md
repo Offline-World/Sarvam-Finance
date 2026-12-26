@@ -1,6 +1,6 @@
-# Sarvam Finance: how the four layers fit together
+# Sarvam Finance: how the five layers fit together
 
-For all four of us. It says who owns what, what each layer promises the others, and how we avoid breaking each other's work.
+For all four of us. There are five layers, so one person takes two or the team shares one. It says who owns what, what each layer promises the others, and how we avoid breaking each other's work.
 
 **The finish line:** a stranger opens our live link on a phone, asks a money question by voice in Telugu, and gets the right numbers back in Telugu. Submissions close at 12 AM IST on Dec 30.
 
@@ -13,7 +13,8 @@ For all four of us. It says who owns what, what each layer promises the others, 
 | **Agent** | Understands the question, runs the right calculation, words the answer | `src/agent/`, `src/app/api/agent/`, `src/lib/money/` | You (agent) |
 | **Backend** | Sign-in, stored data, uploaded files, usage limits | `src/server/`, `src/app/api/` except `agent/`, `supabase/` | _name_ |
 | **Frontend** | Screens, answer cards, microphone, audio playback | `src/app/` except `api/`, `src/components/` | _name_ |
-| **Languages and documents** | 11 languages, number and date formats, reading and searching PDFs | `src/i18n/`, `src/documents/` | _name_ |
+| **Languages** | Screen text in 11 languages, number and date formats, prepared answer sentences | `src/i18n/` | _name_ |
+| **Documents** | Reading PDFs, picking out fields for the user to confirm, searching documents | `src/documents/` | _name_ |
 | **Shared** | The types in this file | `src/contracts/` | Everyone, by the change rule below |
 
 If you need a change in someone else's folder, ask them. Don't edit it yourself.
@@ -29,7 +30,7 @@ If you need a change in someone else's folder, ask them. Don't edit it yourself.
 ## How a question flows
 
 ```
-Frontend        Agent                 Languages/Documents     Backend
+Frontend        Agent                    Documents            Backend
    |  question    |                            |                 |
    |------------->| who is this? their data    |                 |
    |              |--------------------------------------------->|
@@ -90,17 +91,22 @@ saveTurn(userId, turn: Turn): Promise<void>;              // the same turnId twi
 checkUsage(userId, cost: "text" | "voice" | "document"): Promise<{ allowed: boolean; retryAfterSeconds?: number }>;
 ```
 
-### 3. Agent → Languages and documents
+### 3. Agent and Frontend → Languages
 
 ```ts
 formatMoney(amount: number, language: Language): string;
 formatDate(date: string, language: Language): string;
 fallbackSentence(tool: ToolName, facts: Facts, language: Language): string;  // used when the model fails
+```
+
+### 4. Agent → Documents
+
+```ts
 searchDocuments(userId, query: string, limit: number): Promise<Passage[]>;   // [] means nothing found
 type Passage = { documentId: string; title: string; page: number; text: string; score: number };
 ```
 
-### 4. Languages and documents ↔ Backend
+### 5. Documents ↔ Backend
 
 - The backend stores the file and creates a row in `documents` with status `uploaded`.
 - The documents owner reads it and moves the status: `uploaded → reading → needs_review → ready`, or `failed` with a reason.
@@ -171,12 +177,12 @@ All of us share **one** Sarvam account. These are the pay-as-you-go limits, so c
 
 ## Getting to the live link
 
-| By end of | Everyone can see | Agent | Backend | Frontend | Languages and documents |
-|---|---|---|---|---|---|
-| **Dec 26** | A public link where one typed English question gives a real card | One question working end to end | Vercel and Supabase projects, sign-in, `loadMoneyState` | Ask panel reads the event stream | Formats for English, Hindi, Telugu; one PDF read |
-| **Dec 27** | All tools, three languages, voice in | All tools, memory, listening | Turns, documents table, usage limits | All cards, confirm, microphone | Document search, 11 languages drafted |
-| **Dec 28** | Everything connected; **new features stop at 6 PM** | Speaking, failure handling, test scores | Security check, real accounts tested | Phone layout, loading and error states | Hindi and Telugu checked by a person |
-| **Dec 29** | Final link, video, README, **submitted by 9 PM** | Fixes only | Fixes only | Fixes only | Fixes only |
+| By end of | Everyone can see | Agent | Backend | Frontend | Languages | Documents |
+|---|---|---|---|---|---|---|
+| **Dec 26** | A public link where one typed English question gives a real card | One question working end to end | Vercel and Supabase projects, sign-in, `loadMoneyState` | Ask panel reads the event stream | Formats for English, Hindi, Telugu | One PDF read |
+| **Dec 27** | All tools, three languages, voice in | All tools, memory, listening | Turns, documents table, usage limits | All cards, confirm, microphone | 11 languages drafted | Document search |
+| **Dec 28** | Everything connected; **new features stop at 6 PM** | Speaking, failure handling, test scores | Security check, real accounts tested | Phone layout, loading and error states | Hindi and Telugu checked by a person | Fixes only |
+| **Dec 29** | Final link, video, README, **submitted by 9 PM** | Fixes only | Fixes only | Fixes only | Fixes only | Fixes only |
 
 **Live link checks, repeated after every merge to `main`:**
 1. Opens on a phone using mobile data, signed out, in a private window.
