@@ -108,7 +108,7 @@ const te: Messages = {
   "word.inHandSalary": "చేతికి వచ్చే జీతం",
   "word.emi": "EMI",
   "word.savings": "పొదుపు",
-  "word.goal": "లక్ష్యం",
+  "word.goal": "టార్గెట్",
   "word.reserve": "ఎమర్జెన్సీ ఫండ్",
   "word.spare": "ఖర్చుకు మిగిలిన డబ్బు",
   "word.minimumBalance": "మినిమమ్ బ్యాలెన్స్",
@@ -147,8 +147,8 @@ const te: Messages = {
   "error.unavailable": "ప్రస్తుతం వాయిస్ అందుబాటులో లేదు. దయచేసి మీ ప్రశ్నను టైప్ చేయండి.",
 
   "answer.spareToday": "ఈరోజు మీరు {amount} వరకు ఖర్చు చేయొచ్చు.",
-  "answer.goalLate.one": "మీ {goal} లక్ష్యం {days} రోజు ఆలస్యం అవుతుంది.",
-  "answer.goalLate.other": "మీ {goal} లక్ష్యం {days} రోజులు ఆలస్యం అవుతుంది.",
+  "answer.goalLate.one": "మీ {goal} టార్గెట్ {days} రోజు ఆలస్యం అవుతుంది.",
+  "answer.goalLate.other": "మీ {goal} టార్గెట్ {days} రోజులు ఆలస్యం అవుతుంది.",
 };
 
 /** Languages missing here, or missing a key, show English. */

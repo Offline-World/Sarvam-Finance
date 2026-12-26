@@ -83,13 +83,13 @@ export function normalise(text: string): string {
 const words = {
   emi: /\bemi\b|instal|ईएमआई|ఈఎంఐ/,
   paper: /basic pay|basic salary|rent allowance|\bhra\b|\btds\b|\be?pf\b|provident|professional tax|(gross|net) (pay|salary)|deductions|pay ?slip|take.?home|टीडीएस|पीएफ|टी डी एस|ग्रॉस|पे ?स्लिप|టిడిఎస్|టీడీఎస్|పీఎఫ్|గ్రాస్|मूल वेतन|बेसिक|బేసిక్|పే ?స్లిప్/,
-  emergency: /hospital|emergency|accident|surgery|medical|अस्पताल|इमरजेंसी|ఆసుపత్రి|అత్యవసర/,
+  emergency: /hospital|emergency|accident|surgery|medical|अस्पताल|इमरजेंसी|ఆసుపత్రి|అత్యవసర|ఎమర్జెన్సీ/,
   urgent: /repair|urgent|broke|broken|fees?\b|fix my|must pay/,
   treat: /\btrip\b|holiday|vacation|party|treat|concert/,
   spent: /\bspent\b|\bpaid\b|i bought|just bought|खर्च हु|खर्च कि|ఖర్చు అయ|ఖర్చు చేశ/,
   buy: /\bbuy\b|afford|purchase|get a |खरीद|खरेदी|కొన|కొను|வாங்க|ಖರೀದಿ|വാങ്ങ|কিন|ખરીદ|ਖਰੀਦ|କିଣ/,
   save: /\bsave\b|saving|cut back|cut down|give up|spend less|reduce|बचत|पैसे बचा|పొదుపు|తగ్గించ/,
-  goal: /goal|when (will|can) i|reserve|लक्ष्य|లక్ష్య/,
+  goal: /goal|when (will|can) i|reserve|लक्ष्य|లక్ష్య|టార్గెట్/,
   future: /next month|okay|ok\b|run out|balance|enough|how much can i|free to spend|spare|can i spend|खर्च कर सक|ఖర్చు చేయొచ్చు|ఖర్చు చేయగల|ఖర్చు పెట్టొచ్చు|ठीक|ఇబ్బంది|వచ్చే నెల|अगले महीने/,
 };
 

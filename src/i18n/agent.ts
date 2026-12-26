@@ -10,8 +10,9 @@ const address: Record<Language, string> = {
 
 export function replyStyle(language: Language) {
   const style = language === "te"
-    ? 'Use everyday spoken Telugu, avoiding bookish Telugu. Keep familiar words like ఫోన్, బ్యాలెన్స్ and EMI. Say "ఈరోజు మీరు … వరకు ఖర్చు చేయొచ్చు."'
-    : "Use familiar everyday vocabulary and natural, concise phrasing. Keep common terms like EMI.";
+    ? 'Use everyday spoken Telugu, avoiding bookish Telugu. Keep familiar words like ఫోన్, బ్యాలెన్స్ and EMI. Use the same words as the screens: టార్గెట్ for goal, మినిమమ్ బ్యాలెన్స్, ఎమర్జెన్సీ ఫండ్. Say "ఈరోజు మీరు … వరకు ఖర్చు చేయొచ్చు."'
+    : `Use familiar everyday vocabulary and natural, concise phrasing. Keep common terms like EMI.${
+      language === "hi" ? " Use the same words as the screens: लक्ष्य for goal, मिनिमम बैलेंस, इमरजेंसी फंड, सैलरी." : ""}`;
   return `Write user-facing messages in ${LANGUAGE_NAMES[language]} using respectful "${address[language]}". ${style} Format supplied amounts like ₹9,780 or -₹18,560 and dates like ${formatDate("2027-02-05", language)}. These are style examples only. Use the original JSON keys and ISO dates in tool arguments.`;
 }
 
@@ -94,8 +95,8 @@ const clarifications = {
   },
   takeHome: {
     en: "Add your monthly pay in Plan first. It’s needed to work this out.",
-    hi: "पहले योजना में अपनी महीने की सैलरी जोड़ें। हिसाब के लिए वह चाहिए।",
-    te: "ముందు ప్రణాళికలో మీ నెల జీతం చేర్చండి. లెక్క చెప్పడానికి అది కావాలి.",
+    hi: "पहले प्लान में अपनी महीने की सैलरी जोड़ें। हिसाब के लिए वह चाहिए।",
+    te: "ముందు ప్లాన్‌లో మీ నెల జీతం చేర్చండి. లెక్క చెప్పడానికి అది కావాలి.",
   },
   cheaperPrice: {
     en: "The cheaper one has to cost less than the first. What are the two prices?",
@@ -109,8 +110,8 @@ const clarifications = {
   },
   goalId: {
     en: "That goal isn’t in your plan. Which goal do you mean?",
-    hi: "यह लक्ष्य आपकी योजना में नहीं है। आप किस लक्ष्य की बात कर रहे हैं?",
-    te: "ఆ లక్ష్యం మీ ప్రణాళికలో లేదు. మీరు ఏ లక్ష్యం గురించి అడుగుతున్నారు?",
+    hi: "यह लक्ष्य आपके प्लान में नहीं है। आप किस लक्ष्य की बात कर रहे हैं?",
+    te: "ఆ టార్గెట్ మీ ప్లాన్‌లో లేదు. మీరు ఏ టార్గెట్ గురించి అడుగుతున్నారు?",
   },
 } satisfies Record<string, Record<"en" | "hi" | "te", string>>;
 
