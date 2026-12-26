@@ -16,7 +16,7 @@ The money calculations are built, and all 30 tests pass. The screens, sign-in, d
 | 2 | Can judges try the app without signing in? | Yes, with a "Try with sample data" button | Backend, frontend | Dec 26 morning |
 | 3 | Do we accept the contracts below? | Yes, after each layer checks its part | Everyone | Dec 26 morning |
 | 4 | Which database, and who owns the account? | Supabase in Mumbai | Backend | Dec 26 morning |
-| 5 | Which models? | Gemma 4, Saaras v4, Bulbul v4 Flash | Agent | Dec 26 morning |
+| 5 | Which models? | Gemma 4, Saaras v4, Bulbul v4 Flash | Agent for Gemma 4, languages and voice for Saaras and Bulbul | Dec 26 morning |
 | 6 | Is the tax calculation in or out? | Out for this submission, unless someone has spare time after Dec 27 | Everyone | Dec 26 morning |
 | 7 | Is the railway signboard look right? | Pick one style before building screens | Frontend | Dec 26 |
 
@@ -31,11 +31,11 @@ The money calculations are built, and all 30 tests pass. The screens, sign-in, d
 | 5 | The catch-up amount after an emergency can be unaffordable. For an ₹80,000 emergency, `extraPerMonth` in `breaks.ts` suggests ₹5,000 more a month. Following it takes the balance to −₹18,560 | Run the suggestion through `isSafe` and show it only if it passes | Agent |
 | 6 | The 90-day safety rule doesn't say when the 90 days start. Counted from today, a ₹40,000 phone looks safe to buy on 2 April 2027, but the balance falls below the minimum on 5 April | Count from the payment date. Add this to `notes.md` before coding it | Agent |
 | 7 | Nothing checks that the model's sentence uses the right numbers | Compare every number in the sentence with the card. If one doesn't match, use `fallbackSentence` | Agent |
-| 8 | `/speak` receives only a `turnId`, but the turn is saved after the reply, so an early tap may find nothing | Save the turn just before sending `done`, and enable the speaker button on `done` | Agent, frontend |
+| 8 | `/speak` receives only a `turnId`, but the turn is saved after the reply, so an early tap may find nothing | Save the turn just before sending `done`, and enable the speaker button on `done` | Agent, frontend, languages and voice |
 | 9 | `comparePurchase` doesn't return the daily balances the purchase chart needs | Return `days`, `safeUntil` and `laterShortfall` for each option | Agent |
 | 10 | Savings ideas are tested one at a time, so we can't show the effect of choosing several | Add one calculation that takes several cuts together | Agent |
 | 11 | `layers.md` relies on automatic checks, but the repo has no GitHub Actions workflow | Add one that runs `npm ci`, `npm run typecheck`, `npm test`, `npm run lint` and `npm run build` on Node 24 | Backend |
-| 12 | Fixes 5, 6, 9 and 10 aren't in the schedule, and the agent owner already has the most work | Give the money calculations to someone else, or move speaking to the frontend owner | Everyone |
+| 12 | Fixes 5, 6, 9 and 10 aren't in the schedule, and the agent owner already has the most work | Listening and speaking have moved to the languages and voice owner. Decide whether someone else should also take the money calculations | Everyone |
 
 For fix 4:
 
