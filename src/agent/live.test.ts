@@ -1,11 +1,16 @@
 import { writeFileSync } from "node:fs";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { listeningCost, mostTokenCost, reserve, speakingCost, tokenCost } from "./live";
+import { BudgetError, listeningCost, mostTokenCost, reserve, speakingCost, tokenCost } from "./live";
 
 vi.mock("server-only", () => ({}));
-afterEach(() => vi.unstubAllEnvs());
+vi.mock("@vercel/blob", async (load) => ({ ...(await load<typeof import("@vercel/blob")>()), get: vi.fn(), put: vi.fn() }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
-describe("the ₹20 test limit", () => {
+describe("the ₹50 limit", () => {
   it("includes GST in each price", () => {
     expect(tokenCost("deepseekv4.1-flash-1214", 1_000_000, 0)).toBeCloseTo(16.52);
     expect(tokenCost("sarvam-105b", 0, 1_000_000)).toBeCloseTo(29.5);
@@ -16,33 +21,72 @@ describe("the ₹20 test limit", () => {
   it("counts Telugu by its bytes, so the estimate is never too low", () => {
     expect(mostTokenCost("sarvam-105b", "తె", 0)).toBeCloseTo(tokenCost("sarvam-105b", 8, 0));
   });
-  it("sets aside the most a request can cost, then keeps the real cost", () => {
-    const settle = reserve(15);
-    expect(() => reserve(6)).toThrow("could cost");
-    settle(1);
-    expect(() => reserve(19)).not.toThrow();
+  it("sets aside the most a request can cost, then keeps the real cost", async () => {
+    const settle = await reserve(45);
+    await expect(reserve(6)).rejects.toThrow("could cost");
+    await settle(1);
+    await expect(reserve(49)).resolves.toBeTypeOf("function");
   });
-  it("keeps the full amount when a request never reports its cost", () => {
-    reserve(12);
-    expect(() => reserve(9)).toThrow("could cost");
+  it("keeps the full amount when a request never reports its cost", async () => {
+    await reserve(42);
+    await expect(reserve(9)).rejects.toThrow("could cost");
   });
-  it("adds what was spent before this counter existed", () => {
-    vi.stubEnv("SARVAM_SPENT_RUPEES", "19.5");
-    expect(() => reserve(1)).toThrow("could cost");
-  });
-  it.each([undefined, "", "abc", "-1"])("refuses when earlier spending is %j", (value) => {
-    vi.stubEnv("SARVAM_SPENT_RUPEES", value);
-    expect(() => reserve(0.01)).toThrow("SARVAM_SPENT_RUPEES");
-  });
-  it("refuses on a hosted server, and once the known prices run out", () => {
-    vi.stubEnv("VERCEL", "1");
-    expect(() => reserve(0.01)).toThrow("shared spending counter");
-    vi.unstubAllEnvs();
+  it("refuses once the known prices run out", async () => {
     vi.setSystemTime(new Date("2026-12-31T18:31:00Z"));
-    expect(() => reserve(0.01)).toThrow("2027");
+    await expect(reserve(0.01)).rejects.toThrow("2027");
   });
-  it("refuses instead of starting from zero when the record is damaged", () => {
+  it("refuses instead of starting from zero when the record is damaged", async () => {
     writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":"none"}');
-    expect(() => reserve(0.01)).toThrow("can't be read");
+    await expect(reserve(0.01)).rejects.toThrow(BudgetError);
+  });
+});
+
+describe("the shared total on hosted servers", () => {
+  /** Blob storage with one file, which only accepts a write based on its latest version. */
+  function store(rupees: number | null) {
+    const file = { rupees, version: 1, writes: 0 };
+    vi.stubEnv("VERCEL", "1");
+    vi.mocked(get).mockImplementation(async () => file.rupees === null ? null : {
+      statusCode: 200, stream: new Response(JSON.stringify({ rupees: file.rupees })).body, blob: { etag: String(file.version) },
+    } as Awaited<ReturnType<typeof get>>);
+    vi.mocked(put).mockImplementation(async (_, body, options) => {
+      if (options.ifMatch !== String(file.version)) throw new BlobPreconditionFailedError();
+      Object.assign(file, { rupees: JSON.parse(String(body)).rupees, version: file.version + 1, writes: file.writes + 1 });
+      return {} as Awaited<ReturnType<typeof put>>;
+    });
+    return file;
+  }
+
+  it("counts every request when several servers write at once", async () => {
+    const file = store(0);
+    const settled = await Promise.all([1, 2, 3].map((cost) => reserve(cost)));
+    expect(file.rupees).toBe(6);
+    await settled[2](0.5);
+    expect(file.rupees).toBe(3.5);
+  });
+  it("lets only one of two requests have the last of the credit", async () => {
+    const file = store(45);
+    const results = await Promise.allSettled([reserve(4), reserve(4)]);
+    expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(file.rupees).toBe(49);
+  });
+  it("stops without writing once ₹50 is reached", async () => {
+    const file = store(50);
+    await expect(reserve(0.01)).rejects.toThrow("₹50.00 of ₹50 is used");
+    expect(file.writes).toBe(0);
+  });
+  it("refuses when the total is missing or storage is down", async () => {
+    store(null);
+    await expect(reserve(0.01)).rejects.toThrow(BudgetError);
+    vi.mocked(get).mockRejectedValue(new Error("down"));
+    await expect(reserve(0.01)).rejects.toThrow(BudgetError);
+  });
+  it("still gives the answer when the real cost can't be recorded", async () => {
+    store(0);
+    const settle = await reserve(1);
+    vi.mocked(get).mockRejectedValue(new Error("down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await settle(0.1);
+    expect(warn).toHaveBeenCalledOnce();
   });
 });

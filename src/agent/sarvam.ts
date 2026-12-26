@@ -36,10 +36,10 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
     const log = { turnId, step, promptVersion, model: request.model, attempt };
     try {
       abortSignal.throwIfAborted();
-      const settle = reserve(mostTokenCost(request.model, request.messages, request.max_tokens));
+      const settle = await reserve(mostTokenCost(request.model, request.messages, request.max_tokens));
       const response = await client.chat.completionsV2({ ...request, stream: false }, { abortSignal });
       const usage = response?.usage;
-      if (usage) settle(tokenCost(request.model, usage.prompt_tokens, usage.completion_tokens));
+      if (usage) await settle(tokenCost(request.model, usage.prompt_tokens, usage.completion_tokens));
       const choice = response?.choices?.[0];
       if (!choice?.message || typeof choice.finish_reason !== "string") {
         throw new SarvamInvalidResponseError("Sarvam returned a completion without a message or finish reason.");
@@ -87,13 +87,13 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
   const start = performance.now();
   try {
     abortSignal.throwIfAborted();
-    const settle = reserve(mostTokenCost("sarvam-prism", [text, criteria], 0));
+    const settle = await reserve(mostTokenCost("sarvam-prism", [text, criteria], 0));
     const response = await client.decisions.create({
       model: "sarvam-prism",
       state: text,
       questions: { route: { type: "choice", criteria } },
     }, { abortSignal });
-    if (response.usage) settle(tokenCost("sarvam-prism", response.usage.input_tokens, 0));
+    if (response.usage) await settle(tokenCost("sarvam-prism", response.usage.input_tokens, 0));
     console.info("Sarvam decision", {
       ...log,
       durationMs: Math.round(performance.now() - start),

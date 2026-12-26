@@ -21,10 +21,10 @@ export async function listen(audio: Blob, chosen: Language): Promise<ListenResul
   const file = new File([audio], "recording", { type });
   const send = async (language_code: SarvamAI.SpeechToTextLanguage) => {
     const startedAt = performance.now();
-    const settle = reserve(listeningCost(COUNTED_SECONDS) * MAX_ATTEMPTS);
+    const settle = await reserve(listeningCost(COUNTED_SECONDS) * MAX_ATTEMPTS);
     const reply = await client.speechToText.transcribe(
       { file, model: "saaras:v4", mode: "transcribe", language_code }, { abortSignal });
-    settle(listeningCost(COUNTED_SECONDS));
+    await settle(listeningCost(COUNTED_SECONDS));
     console.info("Sarvam speech to text", {
       requested: language_code, detected: reply.language_code, bytes: audio.size,
       durationMs: Math.round(performance.now() - startedAt),

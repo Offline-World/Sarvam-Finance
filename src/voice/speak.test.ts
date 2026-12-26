@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../app/api/agent/speak/route";
 import { formatMoney } from "../i18n/format";
@@ -78,7 +79,7 @@ describe("speaking", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
     const speech = signAnswer({ answer: "Hello", language: "en" });
-    vi.stubEnv("SARVAM_SPENT_RUPEES", "20");
+    writeFileSync(process.env.SARVAM_LEDGER!, JSON.stringify({ rupees: 50 }));
     const reached = await ask({ speech });
     expect([reached.status, await reached.json()]).toEqual([503, { code: "unavailable", canRetry: false }]);
     vi.stubEnv("SARVAM_DEMO_LIVE", "");

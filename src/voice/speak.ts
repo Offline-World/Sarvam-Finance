@@ -38,14 +38,14 @@ export async function speak(answer: string, language: Language): Promise<Uint8Ar
   if (!text || text.length > MAX_CHARACTERS) throw new Error(`Can't read aloud ${text.length} characters`);
 
   const cost = speakingCost(VOICES[language].model, text.length);
-  const settle = reserve(cost * MAX_ATTEMPTS);
+  const settle = await reserve(cost * MAX_ATTEMPTS);
   const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const startedAt = performance.now();
   try {
     const reply = await client.textToSpeech.convert(
       { text, language_code: toSarvamCode(language, "standard"), ...VOICES[language], output_audio_codec: "mp3" },
       { abortSignal: AbortSignal.timeout(TIMEOUT_MS) });
-    settle(cost);
+    await settle(cost);
     const audio = Buffer.from(reply.audios?.[0] ?? "", "base64");
     if (audio.length === 0) throw new Error("Sarvam returned no audio.");
     console.info("Sarvam text to speech", {

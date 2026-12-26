@@ -153,7 +153,7 @@ describe("Ask route", () => {
 
   it("says so when the spending limit stops it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.mocked(decideTool).mockRejectedValueOnce(new DecisionError("stopped", false, { cause: new BudgetError("₹20 is used") }));
+    vi.mocked(decideTool).mockRejectedValueOnce(new DecisionError("stopped", false, { cause: new BudgetError("₹50 is used") }));
     expect(await eventIn(await ask("How much can I spend?"), "error")).toMatchObject({ code: "budget_reached", canRetry: false });
   });
 });
