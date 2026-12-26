@@ -9,15 +9,21 @@ import type { AppView } from "../app/use-app";
 export interface PurchaseCard extends PurchaseOption {
   days: Day[];
   saving: SavingForecast;
+  /** The plan after buying. A goal whose money is used for the purchase is gone. */
+  after: MoneyState;
 }
 
 export function purchaseCards(state: MoneyState, request: PurchaseRequest): PurchaseCard[] {
+  const after = request.goalId
+    ? { ...state, goals: state.goals.filter((goal) => goal.id !== request.goalId) }
+    : state;
   return comparePurchase(state, request).map((option) => {
-    const { payments, pausedMonths, cuts } = option;
+    const { cashPayments, pausedMonths, cuts } = option;
     return {
       ...option,
-      days: forecast(state, { payments, pausedMonths, cuts }),
-      saving: forecastSaving(state, { pausedMonths }),
+      after,
+      days: forecast(after, { payments: cashPayments, pausedMonths, cuts }),
+      saving: forecastSaving(after, { pausedMonths }),
     };
   });
 }
@@ -57,7 +63,10 @@ export function optionReason(card: PurchaseCard, { t, longDate }: Pick<AppView, 
       l: formatMoney(card.lowest.amount),
       d: longDate(card.lowest.date),
     });
-  return card.pausedMonths > 0 ? t("why_noPause", { n: card.pausedMonths }) : t("why_yes");
+  const why = card.pausedMonths > 0 ? t("why_noPause", { n: card.pausedMonths }) : t("why_yes");
+  if (!card.laterWarning) return why;
+  const { amount, date } = card.laterWarning;
+  return t("why_later", { s: longDate(card.safeThrough), l: formatMoney(amount), d: longDate(date) });
 }
 
 /** The headline and the reason under it. */
@@ -68,6 +77,7 @@ export function purchaseVerdict(
 ): [string, string] {
   const { t, longDate } = view;
   const best = cards[0];
+  if (!best) return [t("noSafe"), t("noOptions")];
   if (!best.safe) return [t("noSafe"), t("why_none")];
 
   const buyOn = t("buyOn", { d: longDate(best.payments[0].date) });
@@ -84,6 +94,6 @@ export function purchaseVerdict(
     case "cheaper":
       return [t("cheaper"), because(best.payments[0].date === state.today ? optionReason(best, view) : buyOn)];
     default:
-      return [`${t("notToday")} ${buyOn}`, because(best.pausedMonths > 0 ? optionReason(best, view) : "")];
+      return [`${t("notToday")} ${buyOn}`, because(best.pausedMonths > 0 || best.laterWarning ? optionReason(best, view) : "")];
   }
 }

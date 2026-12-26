@@ -35,17 +35,24 @@ function inferField(query: string): z.infer<typeof field> | undefined {
   if (/net|take.?home|salary|జీతం|నెట్|सैलरी|नेट/i.test(query)) return "netPay";
 }
 
+/** The figure a question is about, and any month it asks for. */
+export function documentRequest(input: z.infer<typeof documentInput>) {
+  return {
+    field: input.field ?? inferField(input.query),
+    periods: [input.period, parseMonthPeriod(input.query)?.start.slice(0, 7)].filter((period) => period !== undefined),
+  };
+}
+
 // The demo index represents a confirmed synthetic payslip. The separate review fixture stays private.
 export async function searchSample(input: z.infer<typeof documentInput>) {
-  const requested = input.field ?? inferField(input.query);
+  const { field: requested, periods } = documentRequest(input);
   if (!requested) return null;
   const sample = sampleReadyPayslip();
   if (sample.status !== "ready") return null;
   const confirmed = sample.extraction;
   const start = confirmed.payPeriodStart;
   if (!start.confirmed || !start.value) return null;
-  const queryPeriod = parseMonthPeriod(input.query)?.start.slice(0, 7);
-  if ([input.period, queryPeriod].some((period) => period && start.value?.slice(0, 7) !== period)) return null;
+  if (periods.some((period) => start.value?.slice(0, 7) !== period)) return null;
   const value = requested === "netPay" || requested === "grossPay" || requested === "totalDeductions"
     ? confirmed[requested]
     : [...confirmed.earnings, ...confirmed.deductions].find((item) => item.code === requested)?.amount;

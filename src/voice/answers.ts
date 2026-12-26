@@ -1,46 +1,40 @@
 import "server-only";
-import { formatDate, formatMoney } from "../i18n/format";
-import type { Language } from "../i18n/languages";
-import { translate } from "../i18n/translate";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { isLanguage, type Language } from "../i18n/languages";
 
 export interface SavedAnswer {
   answer: string;
   language: Language;
 }
 
-// The local Next server can serve the two routes from different module bundles.
-// Only sample replies live here. Production needs the backend's scoped turn store.
-const runtime = globalThis as typeof globalThis & {
-  sampleSpeech?: Map<string, SavedAnswer & { expires: number }>;
-};
-const answers = runtime.sampleSpeech ??= new Map();
-const lifetime = 600_000;
+const LIFETIME_MS = 24 * 60 * 60 * 1_000;
+const MAX_LENGTH = 20_000;
 
-export function speechSession(request: Request) {
-  return /(?:^|;\s*)sampleVoice=([\da-f-]{36})(?:;|$)/i.exec(request.headers.get("cookie") ?? "")?.[1];
+/**
+ * The browser keeps the answer and sends it back to be read aloud, so any server can do it.
+ * The signature proves we wrote it. Nobody can use the voice for their own text.
+ */
+export function signAnswer(saved: SavedAnswer): string {
+  const body = Buffer.from(JSON.stringify({ ...saved, expires: Date.now() + LIFETIME_MS })).toString("base64url");
+  return `${body}.${signature(body).toString("base64url")}`;
 }
 
-export function rememberAnswer(session: string, turnId: string, saved: SavedAnswer) {
-  const now = Date.now();
-  for (const [key, entry] of answers) {
-    if (entry.expires <= now || answers.size >= 100) answers.delete(key);
-    else break;
-  }
-  const key = session + ":" + turnId;
-  answers.delete(key);
-  answers.set(key, { ...saved, expires: now + lifetime });
+/** Null if it isn't ours, was changed, or is more than a day old. */
+export function readAnswer(speech: string): SavedAnswer | null {
+  const [body, sent, ...rest] = speech.split(".");
+  if (speech.length > MAX_LENGTH || !body || !sent || rest.length > 0) return null;
+  const expected = signature(body);
+  const given = Buffer.from(sent, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  const { answer, language, expires } = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+  if (typeof answer !== "string" || !isLanguage(language) || !(expires > Date.now())) return null;
+  return { answer, language };
 }
 
-export async function loadAnswer(turnId: string, session?: string): Promise<SavedAnswer | null> {
-  const saved = session && answers.get(session + ":" + turnId);
-  if (saved && saved.expires > Date.now()) return { answer: saved.answer, language: saved.language };
-  const language = (["en", "hi", "te"] as const).find((code) => turnId === `sample-${code}`);
-  if (!language) return null;
-  const spare = translate(language, "answer.spareToday", { amount: formatMoney(9_780, language) });
-  const dip = {
-    en: `If you buy the phone, your balance falls to ${formatMoney(-18_560, language)} on ${formatDate("2027-02-05", language)}.`,
-    hi: `फ़ोन खरीदने पर ${formatDate("2027-02-05", language)} को आपका बैलेंस ${formatMoney(-18_560, language)} हो जाएगा।`,
-    te: `కానీ ఒకవేళ ఫోన్ కొంటే మాత్రం, ${formatDate("2027-02-05", language)} రోజు మీ బ్యాలెన్స్ ${formatMoney(-18_560, language)}కి పడిపోతుంది.`,
-  }[language];
-  return { language, answer: `${spare} ${dip}` };
+/** Uses a key made from the Sarvam key, so there isn't another secret to set up. */
+function signature(body: string): Buffer {
+  const secret = process.env.SARVAM_API_KEY?.trim();
+  if (!secret) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
+  const key = createHmac("sha256", secret).update("sarvam-finance spoken answers").digest();
+  return createHmac("sha256", key).update(body).digest();
 }

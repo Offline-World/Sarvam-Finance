@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { createSampleSnapshot, demoDate } from "../../../../agent/sample";
+import { SAMPLE_TODAY } from "@/lib/money/sample";
+import { createSampleSnapshot } from "../../../../agent/sample";
 import { runTool, toolCatalog } from "../../../../agent/tools";
 
 const toolRequest = z.strictObject({
@@ -8,7 +9,7 @@ const toolRequest = z.strictObject({
 });
 
 export function GET() {
-  return Response.json({ sampleDate: demoDate, tools: toolCatalog });
+  return Response.json({ sampleDate: SAMPLE_TODAY, tools: toolCatalog });
 }
 
 export async function POST(request: Request) {
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
 
   const { tool, arguments: args } = parsed.data;
   try {
-    const snapshot = createSampleSnapshot(demoDate);
+    const snapshot = createSampleSnapshot();
     const result = await runTool(snapshot, tool, args);
-    return Response.json({ ...result, sampleDate: demoDate, tool }, { status: result.status === "unavailable" ? 404 : 200 });
+    return Response.json({ ...result, sampleDate: SAMPLE_TODAY, tool }, { status: result.status === "unavailable" ? 404 : 200 });
   } catch (error) {
     console.error("Sample tool failed", { tool, error });
     return Response.json({ status: "unavailable", message: "The sample calculation failed." }, { status: 500 });

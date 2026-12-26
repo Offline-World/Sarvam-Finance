@@ -48,7 +48,7 @@ export const en = {
 
   // Your own numbers
   own: "Use my own numbers",
-  ownIntro: "Rough amounts are fine. They stay in this browser.",
+  ownIntro: "Rough amounts are fine. They’re saved in this browser. When you ask a question, they’re also sent to our server to work out the answer, but not saved there.",
   ownPay: "Take-home pay each month",
   ownPayday: "Payday (day of the month)",
   ownBalance: "Bank balance today",
@@ -143,7 +143,6 @@ export const en = {
   paper: "Paper",
   about: "About: {x}",
   newChat: "Start again",
-  noMic: "Speaking isn’t connected yet. Type your question for now.",
   working: "Working it out",
   howWorked: "How this was worked out",
   stepRead: "Read your question",
@@ -326,7 +325,6 @@ export const en = {
 
   // Papers
   papersHelp: "Add a payslip, check its numbers, then ask about it.",
-  samplePayslip: "Sample payslip",
   addSample: "Try the sample payslip",
   ownFile: "Choose my own file",
   noPapers: "No papers yet.",
@@ -348,7 +346,7 @@ export const en = {
   hraHard: "House rent allowance is hard to read. Does it match?",
   itMatches: "Yes, it matches",
   checkHraFirst: "Check the house rent allowance first.",
-  confirm4: "Confirm all four",
+  confirmAll: "Confirm these",
   updateSalary: "Set my salary to {a}",
   salaryUpdated: "Salary updated",
   payslip: "Payslip",
@@ -411,6 +409,29 @@ export const en = {
   errGoal: "A goal needs a name, a cost, a date and a share above 0.",
   errBill: "Add a name and an amount above 0.",
   errLowest: "The lowest amount must be below the full amount.",
+
+  // The live answers
+  why_later: "You’d stay above your minimum until at least {s}. It could drop to {l} on {d}.",
+  noOptions: "Nothing fits those limits.",
+  laterDip: "After that, it could drop to {l} on {d}.",
+  goalMoneyUsed: "{p} of it comes from that goal’s savings.",
+  spendWarning: "Spend all of it and your balance could drop to {l} on {d}.",
+  sampleAsOf: "Sample data for {d}.",
+  catchUpPart: "You can safely save {a} more a month. Some dates will still move.",
+  readAs: "Price used: {a}. If that’s wrong, change the numbers below.",
+  noAi: "AI isn’t available right now. This question was read by matching words, so check that it was understood.",
+  stepAi: "AI read your question and chose what to work out",
+  failInterrupted: "This answer was stopped before it finished.",
+  failOffline: "Couldn’t reach the server. Check your internet connection.",
+  failModel: "The AI didn’t answer. Nothing was worked out.",
+  failGeneral: "Something went wrong, so there’s no answer to show.",
+  failTooLong: "That question is too long. Keep it under 1,500 characters.",
+  retry: "Try again",
+  fieldGross: "Gross pay",
+  fieldDeductions: "Total deductions",
+  fieldEpf: "Employee EPF",
+  fieldTax: "Professional tax",
+  fieldTds: "Income tax (TDS)",
 } as const;
 
 export type TextKey = keyof typeof en;

@@ -2,6 +2,9 @@ import { addDays, addMonths, dayInMonth, type ISODate } from "./dates";
 import { habitsFromEntries, type Category } from "./savings";
 import type { Entry, MoneyState } from "./types";
 
+/** The sample is a snapshot of this day, so its answers are the same whenever the app is opened. */
+export const SAMPLE_TODAY: ISODate = "2026-12-26";
+
 /** Made-up salaried engineer in Hyderabad on Rs 65,000 a month take-home. */
 export const sampleCategories: Category[] = [
   { id: "groceries", name: "Groceries", flexibility: "fixed" },

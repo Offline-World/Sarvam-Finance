@@ -1,27 +1,15 @@
 import type { ISODate } from "@/lib/money/dates";
 import { en, type TextKey } from "./en";
+import { formatDate as writtenDate, formatMoney as writtenMoney } from "./format";
 import { hi } from "./hi";
+import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
 import { otherLanguages } from "./others";
 import { te } from "./te";
 
-export type { TextKey };
-export type Language = "en" | "hi" | "te" | "ta" | "kn" | "ml" | "mr" | "bn" | "gu" | "pa" | "or";
+export type { Language, TextKey };
 export type Values = Record<string, string | number>;
 
-/** `complete` is false where only the most-used words are translated. Missing text shows in English. */
-export const languages: { code: Language; name: string; locale: string; complete: boolean }[] = [
-  { code: "en", name: "English", locale: "en-IN", complete: true },
-  { code: "hi", name: "हिन्दी", locale: "hi-IN", complete: false },
-  { code: "te", name: "తెలుగు", locale: "te-IN", complete: false },
-  { code: "ta", name: "தமிழ்", locale: "ta-IN", complete: false },
-  { code: "kn", name: "ಕನ್ನಡ", locale: "kn-IN", complete: false },
-  { code: "ml", name: "മലയാളം", locale: "ml-IN", complete: false },
-  { code: "mr", name: "मराठी", locale: "mr-IN", complete: false },
-  { code: "bn", name: "বাংলা", locale: "bn-IN", complete: false },
-  { code: "gu", name: "ગુજરાતી", locale: "gu-IN", complete: false },
-  { code: "pa", name: "ਪੰਜਾਬੀ", locale: "pa-IN", complete: false },
-  { code: "or", name: "ଓଡ଼ିଆ", locale: "or-IN", complete: false },
-];
+export const languages = LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] }));
 
 const text: Record<Language, Partial<Record<TextKey, string>>> = { en, hi, te, ...otherLanguages };
 
@@ -32,19 +20,18 @@ export function translate(language: Language, key: TextKey, values: Values = {})
 }
 
 export function localeOf(language: Language): string {
-  return languages.find((item) => item.code === language)?.locale ?? "en-IN";
+  return `${language}-IN`;
 }
 
-/** Whole rupees with Indian grouping, such as ₹1,40,000. */
+/** Whole rupees with Indian grouping, such as ₹1,40,000. Written the same way in every language. */
 export function formatMoney(amount: number): string {
-  const rounded = Math.round(amount);
-  return `${rounded < 0 ? "−" : ""}₹${Math.abs(rounded).toLocaleString("en-IN")}`;
+  return writtenMoney(amount, "en");
 }
 
 /** Short amounts for tight spaces, such as 16k or 1.4L. */
 export function formatShort(amount: number): string {
   const size = Math.abs(amount);
-  const sign = amount < 0 ? "−" : "";
+  const sign = amount < 0 ? "-" : "";
   const trim = (value: number) => value.toFixed(1).replace(/\.0$/, "");
   if (size >= 99_950) return `${sign}${trim(size / 1_00_000)}L`;
   if (size >= 9_950) return `${sign}${Math.round(size / 1_000)}k`;
@@ -54,11 +41,14 @@ export function formatShort(amount: number): string {
 
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
+/** A day and month are written as in the agent's answers. Charts and headings can ask for other parts. */
 export function formatDate(
   date: ISODate,
   language: Language,
-  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" },
+  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
 ): string {
+  if (options.day && !options.weekday && (options.month === "long" || language !== "en"))
+    return writtenDate(date, language, { year: options.year !== undefined });
   const key = language + JSON.stringify(options);
   let format = dateFormats.get(key);
   if (!format) {

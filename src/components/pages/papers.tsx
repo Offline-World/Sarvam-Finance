@@ -2,19 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
-import { newId, paperFields, update, type Paper, type PaperField } from "../app/store";
+import { SAMPLE_TITLE } from "@/documents/fake";
+import { ownFields, paperNames, samplePayslip } from "../app/payslip";
+import { newId, paperFields, update, type Paper } from "../app/store";
 import { Button, Field, Icon, readNumber } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
-
-const names: Record<PaperField, TextKey> = {
-  net: "fieldNet",
-  paidOn: "fieldPaidOn",
-  basic: "fieldBasic",
-  hra: "fieldHra",
-};
-/** Made-up payslip for the sample person. */
-const samplePayslip: Paper["fields"] = { net: "65000", paidOn: "2026-12-01", basic: "32500", hra: "13000" };
-const noFields: Paper["fields"] = { net: "", paidOn: "", basic: "", hra: "" };
 
 export function PapersPage() {
   const view = useApp();
@@ -32,7 +24,7 @@ export function PapersPage() {
         title,
         sample,
         status: "needs_review",
-        fields: sample ? samplePayslip : noFields,
+        fields: sample ? samplePayslip : {},
         checked: false,
       });
     });
@@ -45,7 +37,7 @@ export function PapersPage() {
         <p className="lead">{t("papersHelp")}</p>
       </div>
       <div className="row">
-        <Button look="main" onClick={() => add(t("samplePayslip"), true)}>
+        <Button look="main" onClick={() => add(SAMPLE_TITLE, true)}>
           {t("addSample")}
         </Button>
         <label className="button button-plain">
@@ -102,18 +94,19 @@ function PaperReview({ view, paper, onClose }: { view: AppView; paper: Paper; on
   const ready = paper.status === "ready";
   const salary = state.recurring.find((item) => item.direction === "in");
   const net = Number(paper.fields.net);
+  const shown = paper.sample ? paperFields : ownFields;
 
   const confirm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!checked) return setError("checkHraFirst");
     const form = new FormData(event.currentTarget);
     const fields = Object.fromEntries(
-      paperFields.map((name) => {
+      shown.map((name) => {
         const value = String(form.get(name));
         return [name, name === "paidOn" ? value : String(readNumber(value))];
       }),
     ) as Paper["fields"];
-    if (!fields.paidOn || !(["net", "basic", "hra"] as const).every((name) => Number(fields[name]) >= 0))
+    if (!fields.paidOn || !shown.every((name) => name === "paidOn" || Number(fields[name]) >= 0))
       return setError("errFillAll");
     update((draft) => {
       Object.assign(
@@ -135,8 +128,8 @@ function PaperReview({ view, paper, onClose }: { view: AppView; paper: Paper; on
             <p className="lead">{t(ready ? "youConfirmedWhy" : paper.sample ? "isThisRightWhy" : "typeItInWhy")}</p>
           </div>
           <form onSubmit={confirm} className="stack" noValidate>
-            {paperFields.map((name) => (
-              <Field key={name} label={t(names[name])}>
+            {shown.map((name) => (
+              <Field key={name} label={t(paperNames[name])}>
                 <input
                   name={name}
                   readOnly={ready}
@@ -169,7 +162,7 @@ function PaperReview({ view, paper, onClose }: { view: AppView; paper: Paper; on
             {!ready && (
               <div>
                 <Button look="main" type="submit">
-                  {t("confirm4")}
+                  {t("confirmAll")}
                 </Button>
               </div>
             )}
@@ -204,7 +197,7 @@ function Payslip({ view: { t, date } }: { view: AppView }) {
         </p>
         {paperFields.map((name) => (
           <p key={name} className="payslip-line" data-hard={name === "hra" || undefined}>
-            <span>{t(names[name])}</span>
+            <span>{t(paperNames[name])}</span>
             <b>{name === "paidOn" ? date(samplePayslip.paidOn) : formatMoney(Number(samplePayslip[name]))}</b>
           </p>
         ))}

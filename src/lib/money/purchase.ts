@@ -32,6 +32,8 @@ export interface PurchaseOption {
   kind: OptionKind;
   safe: boolean;
   payments: Payment[];
+  /** What leaves the balance: the payments, less any goal money used. */
+  cashPayments: Payment[];
   totalCost: number;
   lowest: { date: ISODate; amount: number };
   pausedMonths: number;
@@ -166,6 +168,7 @@ function describe(
     ...assessment,
     kind,
     payments: quoted,
+    cashPayments: payments,
     totalCost: quoted.reduce((sum, payment) => sum + payment.amount, 0),
     pausedMonths,
     cuts,

@@ -1,15 +1,19 @@
 import "server-only";
 import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
+import { BudgetError, listeningCost, reserve } from "../agent/live";
 import { fromSarvamCode, toSarvamCode, type Language } from "../i18n/languages";
 import { VoiceError, type ListenResult } from "./shared";
 
 const TIMEOUT_MS = 20_000;
+/** Sarvam's longest recording. The real length isn't reported, so each one is counted as this long. */
+const COUNTED_SECONDS = 30;
+const MAX_ATTEMPTS = 2;
 
 /** Turn one recording into text. Spoken amounts come back as digits. */
 export async function listen(audio: Blob, chosen: Language): Promise<ListenResult> {
   const apiSubscriptionKey = process.env.SARVAM_API_KEY?.trim();
   if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
-  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: 1 });
+  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const abortSignal = AbortSignal.timeout(TIMEOUT_MS);
 
   // Browsers send "audio/webm;codecs=opus". Sarvam accepts only the part before the semicolon.
@@ -17,8 +21,10 @@ export async function listen(audio: Blob, chosen: Language): Promise<ListenResul
   const file = new File([audio], "recording", { type });
   const send = async (language_code: SarvamAI.SpeechToTextLanguage) => {
     const startedAt = performance.now();
+    const settle = reserve(listeningCost(COUNTED_SECONDS) * MAX_ATTEMPTS);
     const reply = await client.speechToText.transcribe(
       { file, model: "saaras:v4", mode: "transcribe", language_code }, { abortSignal });
+    settle(listeningCost(COUNTED_SECONDS));
     console.info("Sarvam speech to text", {
       requested: language_code, detected: reply.language_code, bytes: audio.size,
       durationMs: Math.round(performance.now() - startedAt),
@@ -39,7 +45,7 @@ export async function listen(audio: Blob, chosen: Language): Promise<ListenResul
     if (!text) throw new VoiceError("notHeard", true);
     return { text, detectedLanguage };
   } catch (error) {
-    if (error instanceof VoiceError) throw error;
+    if (error instanceof VoiceError || error instanceof BudgetError) throw error;
     const status = error instanceof SarvamAIError ? error.statusCode : undefined;
     console.warn("Sarvam speech to text failed", { status, type, bytes: audio.size, errorType: error instanceof Error ? error.name : "unknown" });
     if (status === 429) throw new VoiceError("tooManyRequests", true, { cause: error });

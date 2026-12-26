@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "../app/api/agent/listen/route";
 import { MESSAGES } from "../i18n/messages";
 import { listen } from "./listen";
 
@@ -51,8 +52,18 @@ describe("listening", () => {
     stubFetch(Response.json({ error: { message: "bad" } }, { status: 400 }));
     await expect(listen(audio, "te")).rejects.toMatchObject({ code: "general" });
   });
+  it("spends nothing when live calls are off", async () => {
+    vi.stubEnv("SARVAM_DEMO_LIVE", "");
+    const fetch = stubFetch();
+    const form = new FormData();
+    form.set("audio", audio);
+    form.set("language", "te");
+    const response = await POST(new Request("http://localhost", { method: "POST", body: form }));
+    expect([response.status, await response.json()]).toEqual([503, { code: "unavailable", canRetry: false }]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("has screen text for every error code", () => {
-    for (const code of ["general", "offline", "tooManyRequests", "notHeard", "audioTooLong", "microphoneBlocked"] as const)
+    for (const code of ["general", "offline", "tooManyRequests", "notHeard", "audioTooLong", "microphoneBlocked", "unavailable"] as const)
       expect(MESSAGES.te![`error.${code}`]).toBeTruthy();
   });
 });

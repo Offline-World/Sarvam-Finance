@@ -1,10 +1,12 @@
 import "server-only";
 import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
+import { reserve, speakingCost } from "../agent/live";
 import { toSarvamCode, type Language } from "../i18n/languages";
 import { VoiceError } from "./shared";
 import { spokenText } from "./spokenText";
 
 const TIMEOUT_MS = 20_000;
+const MAX_ATTEMPTS = 2;
 /** Sarvam's limit for one request. Answers are a few sentences, so this should never be reached. */
 const MAX_CHARACTERS = 2_500;
 
@@ -35,12 +37,15 @@ export async function speak(answer: string, language: Language): Promise<Uint8Ar
   const text = spokenText(answer, language).trim();
   if (!text || text.length > MAX_CHARACTERS) throw new Error(`Can't read aloud ${text.length} characters`);
 
-  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: 1 });
+  const cost = speakingCost(VOICES[language].model, text.length);
+  const settle = reserve(cost * MAX_ATTEMPTS);
+  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const startedAt = performance.now();
   try {
     const reply = await client.textToSpeech.convert(
       { text, language_code: toSarvamCode(language, "standard"), ...VOICES[language], output_audio_codec: "mp3" },
       { abortSignal: AbortSignal.timeout(TIMEOUT_MS) });
+    settle(cost);
     const audio = Buffer.from(reply.audios?.[0] ?? "", "base64");
     if (audio.length === 0) throw new Error("Sarvam returned no audio.");
     console.info("Sarvam text to speech", {

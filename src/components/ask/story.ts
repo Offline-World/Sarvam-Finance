@@ -1,6 +1,7 @@
 import { formatMoney } from "@/i18n";
 import type { BreakPlan } from "@/lib/money/breaks";
 import { isSafe, lowestPoint, type Day } from "@/lib/money/forecast";
+import type { BalancePoint } from "@/lib/money/safety";
 import type { MoneyState } from "@/lib/money/types";
 import { nextYear } from "../app/plan";
 import type { AppView } from "../app/use-app";
@@ -26,14 +27,10 @@ export function purchaseStory(state: MoneyState, card: PurchaseCard, view: Words
   const { t } = view;
   const scenes = [startScene(state, view)];
   const [first] = card.payments;
-  const year = nextYear(state, card.days);
-  const lowest = lowestPoint(year);
-  // An unsafe year can be tightest before anything is paid. Then paying is not the reason.
-  const reachesPayment = card.safe || lowest.date >= first.date;
   const paid = card.days.find((day) => day.date === first.date);
-  if (reachesPayment && paid) {
+  if (paid) {
     const left = Math.floor(paid.low);
-    const had = left + first.amount;
+    const had = left + card.cashPayments[0].amount;
     const change = [
       card.pausedMonths > 0 && t("storyPause", { n: card.pausedMonths }),
       card.cuts.length > 0 && t("storyCut", { x: card.cuts.map((cut) => cut.name.toLowerCase()).join(", ") }),
@@ -45,8 +42,11 @@ export function purchaseStory(state: MoneyState, card: PurchaseCard, view: Words
         p: formatMoney(first.amount),
         n: card.payments.length,
       }),
+      card.goalMoneyUsed > 0 && t("goalMoneyUsed", { p: formatMoney(card.goalMoneyUsed) }),
       remains(left, view),
-    ].join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const when = shortDate(first.date, view);
     if (first.date > state.today)
       scenes.push({
@@ -56,8 +56,7 @@ export function purchaseStory(state: MoneyState, card: PurchaseCard, view: Words
       });
     scenes.push({ when, text: first.date > state.today ? pay : `${change} ${pay}`, balance: left });
   }
-  const after = card.safe ? lowestPoint(year.filter((day) => day.date >= first.date)) : lowest;
-  return finish(state, scenes, after, card.safe, view, reachesPayment ? "storyLowest" : "storyLowestYear");
+  return finish(state, scenes, card.lowest, card.safe, view, "storyLowest", card.laterWarning);
 }
 
 /** Which money covers an urgent payment, and what that leaves. */
@@ -78,19 +77,14 @@ export function breakStory(state: MoneyState, plan: BreakPlan, view: Words): Sto
   }
   if (plan.uncovered > 0)
     scenes.push({ when: t("today"), text: t("storyMissing", { p: formatMoney(plan.uncovered) }), balance });
-  return finish(state, scenes, lowestPoint(nextYear(state, plan.after.days)), plan.after.safe, view, "storyLowest");
+  return finish(state, scenes, plan.lowest, plan.after.safe, view, "storyLowest", plan.laterWarning);
 }
 
 /** The next 12 months with nothing new in them. */
 export function yearStory(state: MoneyState, days: Day[], view: Words): Story {
-  return finish(
-    state,
-    [startScene(state, view)],
-    lowestPoint(nextYear(state, days)),
-    isSafe(state, days),
-    view,
-    "storyLowestYear",
-  );
+  const { date, low } = lowestPoint(nextYear(state, days));
+  const lowest = { date, amount: low };
+  return finish(state, [startScene(state, view)], lowest, isSafe(state, days), view, "storyLowestYear", null);
 }
 
 function startScene(state: MoneyState, { t }: Words): Scene {
@@ -104,22 +98,21 @@ function startScene(state: MoneyState, { t }: Words): Scene {
 function finish(
   state: MoneyState,
   scenes: Scene[],
-  lowest: Day,
+  lowest: BalancePoint,
   safe: boolean,
   view: Words,
   words: "storyLowest" | "storyLowestYear",
+  later: BalancePoint | null,
 ): Story {
   const { t } = view;
-  const balance = Math.floor(lowest.low);
+  const balance = Math.floor(lowest.amount);
   const gap = balance - state.minimumBalance;
   const values = { g: formatMoney(Math.abs(gap)), m: formatMoney(state.minimumBalance) };
+  const compared = safe && gap <= 0 ? t("storyExact", values) : t(safe ? "storyAbove" : "storyBelow", values);
+  const warning = later && t("laterDip", { l: formatMoney(later.amount), d: view.date(later.date) });
   scenes.push(
     { when: shortDate(lowest.date, view), text: `${t(words)} ${remains(balance, view)}`, balance },
-    {
-      when: t(safe ? "safe" : "notSafe"),
-      text: safe && gap <= 0 ? t("storyExact", values) : t(safe ? "storyAbove" : "storyBelow", values),
-      balance,
-    },
+    { when: t(safe ? "safe" : "notSafe"), text: [compared, warning].filter(Boolean).join(" "), balance },
   );
   return { scenes, minimum: state.minimumBalance, safe };
 }

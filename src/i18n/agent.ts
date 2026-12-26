@@ -60,3 +60,43 @@ export function noDocument(language: Language) {
   };
   return messages[language];
 }
+
+const clarifications = {
+  "plan_break.date": {
+    en: "I can only work out payments made today. How much would you pay today?",
+    hi: "मैं सिर्फ़ आज के पेमेंट का हिसाब लगा सकता हूँ। आज आपको कितना देना होगा?",
+    te: "ఈరోజు చేసే పేమెంట్ల లెక్క మాత్రమే చెప్పగలను. ఈరోజు ఎంత కట్టాలి?",
+  },
+  "draft_expense.date": {
+    en: "That date hasn’t come yet. When did you pay?",
+    hi: "यह तारीख अभी आई नहीं है। आपने पेमेंट कब किया?",
+    te: "ఆ తేదీ ఇంకా రాలేదు. మీరు ఎప్పుడు కట్టారు?",
+  },
+  takeHome: {
+    en: "Add your monthly pay in Plan first. It’s needed to work this out.",
+    hi: "पहले योजना में अपनी महीने की सैलरी जोड़ें। हिसाब के लिए वह चाहिए।",
+    te: "ముందు ప్రణాళికలో మీ నెల జీతం చేర్చండి. లెక్క చెప్పడానికి అది కావాలి.",
+  },
+  cheaperPrice: {
+    en: "The cheaper one has to cost less than the first. What are the two prices?",
+    hi: "सस्ते वाले की कीमत पहले से कम होनी चाहिए। दोनों की कीमत क्या है?",
+    te: "చవకైనదాని ధర మొదటిదాని కంటే తక్కువ ఉండాలి. రెండిటి ధరలు ఎంత?",
+  },
+  emi: {
+    en: "Those EMI payments add up to less than the price. What are the down payment, EMI amount and number of months?",
+    hi: "ये EMI मिलाकर कीमत से कम हैं। डाउन पेमेंट, EMI की रकम और महीने कितने हैं?",
+    te: "ఈ EMIలన్నీ కలిపినా ధర కంటే తక్కువే. డౌన్ పేమెంట్, EMI, నెలలు ఎంతెంత?",
+  },
+  goalId: {
+    en: "That goal isn’t in your plan. Which goal do you mean?",
+    hi: "यह लक्ष्य आपकी योजना में नहीं है। आप किस लक्ष्य की बात कर रहे हैं?",
+    te: "ఆ లక్ష్యం మీ ప్రణాళికలో లేదు. మీరు ఏ లక్ష్యం గురించి అడుగుతున్నారు?",
+  },
+} satisfies Record<string, Record<"en" | "hi" | "te", string>>;
+
+/** What to ask when a tool needs something else. Other languages show English until they are translated. */
+export function clarification(tool: string, field: string | undefined, language: Language): string | undefined {
+  const entries: Partial<Record<string, Partial<Record<Language, string>>>> = clarifications;
+  const words = entries[`${tool}.${field}`] ?? entries[field ?? ""];
+  return words && (words[language] ?? words.en);
+}

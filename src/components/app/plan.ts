@@ -1,12 +1,12 @@
-import { forecast, lowestPoint, spareMoney, type Day } from "@/lib/money/forecast";
+import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
 import { addMonths } from "@/lib/money/dates";
+import { cashFlowSafety } from "@/lib/money/safety";
 import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Cut, MoneyState } from "@/lib/money/types";
 import type { AppState, KeptCut } from "./store";
 
 const DAYS_PER_MONTH = 365 / 12;
-const TOLERANCE = 0.01;
 
 /** The stored numbers plus everything the person has logged and added to their plan. */
 export function moneyState(app: AppState): MoneyState {
@@ -58,18 +58,21 @@ export function monthlyLows(state: MoneyState, days: Day[]): Day[] {
 }
 
 export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined {
-  return days.find((day) => day.low < state.minimumBalance - TOLERANCE);
+  return days.find((day) => isBelowMinimum(day.low, state.minimumBalance));
 }
 
 /** How today's balance is spoken for: what is needed before the lowest day, the minimum, and what is free. */
 export function spendingRoom(state: MoneyState) {
-  const lowest = lowestPoint(forecast(state));
+  const { safeSpendingToday: free, safeThrough, laterWarning } = cashFlowSafety(state);
+  const lowest = lowestPoint(forecast(state, { through: safeThrough }));
   return {
     balance: state.balance,
     neededUntil: lowest.date,
-    needed: Math.max(0, Math.ceil(state.balance - lowest.low)),
+    // With money to spare, the three parts add up to the balance.
+    needed: Math.max(0, free > 0 ? state.balance - state.minimumBalance - free : Math.ceil(state.balance - lowest.low)),
     minimum: state.minimumBalance,
-    free: spareMoney(state),
+    free,
+    laterWarning,
   };
 }
 

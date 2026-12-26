@@ -15,8 +15,8 @@ let current: Playback | null = null;
 /** Audio already fetched, so listening again costs nothing. */
 const kept = new Map<string, Blob>();
 
-/** Read a saved answer aloud. Call it directly from the tap. Stops anything already playing. */
-export function playAnswer(turnId: string): Playback {
+/** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
+export function playAnswer(turnId: string, speech: string): Playback {
   current?.stop();
   const audio = (player ??= new Audio());
   const abort = new AbortController();
@@ -24,7 +24,7 @@ export function playAnswer(turnId: string): Playback {
   audio.play().catch(() => {});
 
   const run = async () => {
-    const blob = kept.get(turnId) ?? (await fetchAnswer(turnId, abort.signal));
+    const blob = kept.get(turnId) ?? (await fetchAnswer(turnId, speech, abort.signal));
     if (abort.signal.aborted) return;
     const url = URL.createObjectURL(blob);
     try {
@@ -48,9 +48,9 @@ export function playAnswer(turnId: string): Playback {
   return playback;
 }
 
-async function fetchAnswer(turnId: string, signal: AbortSignal): Promise<Blob> {
+async function fetchAnswer(turnId: string, speech: string, signal: AbortSignal): Promise<Blob> {
   const response = await fetch("/api/agent/speak", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turnId }), signal,
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speech }), signal,
   }).catch((cause) => { throw new VoiceError("offline", true, { cause }); });
   if (!response.ok) {
     const reply = await response.json().catch(() => null);

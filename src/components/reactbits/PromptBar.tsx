@@ -71,6 +71,8 @@ export interface PromptBarProps {
   onStop?: () => void;
   onAttach?: () => string | string[] | void | Promise<string | string[] | void>;
   onDictate?: () => string | void | Promise<string | void>;
+  /** Finish recording. The words still arrive from onDictate. Without it, pressing again drops them. */
+  onDictateStop?: () => void;
   background?: string;
   color?: string;
   menuBackground?: string;
@@ -95,7 +97,7 @@ type Row = {
   attach?: boolean;
 };
 type Token = { kind: 'at' | 'slash'; query: string; start: number };
-type Latest = Pick<PromptBarProps, 'onSend' | 'onStop' | 'onAttach' | 'onDictate' | 'onEffortChange'>;
+type Latest = Pick<PromptBarProps, 'onSend' | 'onStop' | 'onAttach' | 'onDictate' | 'onDictateStop' | 'onEffortChange'>;
 
 interface SendGlyphProps {
   busy: boolean;
@@ -257,6 +259,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
   onStop,
   onAttach,
   onDictate,
+  onDictateStop,
   background = '#19191b',
   color = '#fafafa',
   menuBackground = '#19191b',
@@ -281,7 +284,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
   const lastOpen = useRef<string | null>(null);
   const dictation = useRef(0);
   const latest = useRef<Latest>({});
-  latest.current = { onSend, onStop, onAttach, onDictate, onEffortChange };
+  latest.current = { onSend, onStop, onAttach, onDictate, onDictateStop, onEffortChange };
 
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -550,6 +553,10 @@ const PromptBar: React.FC<PromptBarProps> = ({
   const toggleListen = () => {
     closeMenus();
     setDismissed(true);
+    if (listening && latest.current.onDictateStop) {
+      latest.current.onDictateStop();
+      return;
+    }
     if (listening) {
       dictation.current += 1;
       setListening(false);

@@ -1326,6 +1326,14 @@ body .month-picker .glide-select__trigger {
   background: var(--page);
 }
 
+.dock-note {
+  grid-column: 1 / -1;
+}
+
+.dock-note:empty {
+  position: absolute;
+}
+
 .dock:not(.is-new) {
   border-top: 1px solid var(--line);
 }

@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
-import { forecast, spareMoney } from "@/lib/money/forecast";
+import { forecast } from "@/lib/money/forecast";
+import { cashFlowSafety } from "@/lib/money/safety";
 import { monthlySurplus } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import { firstUnsafeDay } from "../app/plan";
@@ -153,7 +154,7 @@ function Plan({ view }: { view: AppView }) {
                   </small>
                 </span>
                 <b className={bill.direction === "in" ? "earned" : ""}>
-                  {bill.direction === "in" ? "+" : "−"}
+                  {bill.direction === "in" ? "+" : "-"}
                   {formatMoney(bill.amount)}
                 </b>
                 {edit({ kind: "bill", id: bill.id }, bill.name)}
@@ -180,7 +181,7 @@ function Plan({ view }: { view: AppView }) {
                     {categoryName(entry.category)}
                     <small>{date(entry.date, { day: "numeric", month: "short" })}</small>
                   </span>
-                  <b>−{formatMoney(entry.amount)}</b>
+                  <b>-{formatMoney(entry.amount)}</b>
                   <Button
                     aria-label={`${t("delete")}: ${categoryName(entry.category)}, ${date(entry.date)}`}
                     onClick={() =>
@@ -271,7 +272,7 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
         <dl className="dial-result" aria-live="polite">
           <div>
             <dt>{t("free")}</dt>
-            <dd>{formatMoney(spareMoney(trial))}</dd>
+            <dd>{formatMoney(cashFlowSafety(trial).safeSpendingToday)}</dd>
           </div>
           <div>
             <dt>{t("next12")}</dt>

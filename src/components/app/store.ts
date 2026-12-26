@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import type { Language } from "@/i18n";
 import type { ISODate } from "@/lib/money/dates";
-import { sampleEntries, sampleState } from "@/lib/money/sample";
+import { SAMPLE_TODAY, sampleEntries, sampleState } from "@/lib/money/sample";
 import type { Cut, Entry, MoneyState } from "@/lib/money/types";
-import type { Understood } from "../ask/understand";
+import type { Reply, Understood } from "../ask/understand";
 
 /**
  * Everything the app remembers, kept in this browser only.
@@ -13,7 +13,7 @@ import type { Understood } from "../ask/understand";
 export interface AppState {
   language: Language;
   mode: "sample" | "own";
-  /** False until the person edits anything, so an untouched sample can move on to today's date. */
+  /** False until the person edits anything, so an untouched sample can be replaced by a newer one. */
   edited: boolean;
   core: MoneyState;
   entries: Entry[];
@@ -35,7 +35,7 @@ export interface Idea {
   perMonth: number;
 }
 
-export const paperFields = ["net", "paidOn", "basic", "hra"] as const;
+export const paperFields = ["net", "paidOn", "gross", "basic", "hra", "deductions", "epf", "tax", "tds"] as const;
 export type PaperField = (typeof paperFields)[number];
 
 export interface Paper {
@@ -43,7 +43,8 @@ export interface Paper {
   title: string;
   sample: boolean;
   status: "needs_review" | "ready";
-  fields: Record<PaperField, string>;
+  /** A paper typed in by hand has only some of these. */
+  fields: Partial<Record<PaperField, string>>;
   /** The hard-to-read field was compared with the paper. */
   checked: boolean;
 }
@@ -56,6 +57,10 @@ export interface Turn {
   /** Their numbers when they asked, so an old answer never changes. */
   state: MoneyState;
   result: Understood;
+  /** The sentence from the server, for as long as it still matches the card. */
+  reply?: Reply;
+  /** What read the question. Missing when a button gave the answer directly. */
+  readBy?: "ai" | "words";
   pick?: string;
   outcome?: "applied" | "dismissed";
 }
@@ -73,13 +78,12 @@ export function newId(): string {
 }
 
 export function sampleApp(language: Language = "en"): AppState {
-  const today = todayInIndia();
   return {
     language,
     mode: "sample",
     edited: false,
-    core: sampleState(today),
-    entries: sampleEntries(today),
+    core: sampleState(SAMPLE_TODAY),
+    entries: sampleEntries(SAMPLE_TODAY),
     kept: [],
     paid: [],
     ideas: [],
@@ -92,7 +96,7 @@ function load(): AppState {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as AppState | null;
     if (!saved?.core) return sampleApp();
-    if (saved.mode === "sample" && !saved.edited && saved.core.today !== todayInIndia())
+    if (saved.mode === "sample" && !saved.edited && saved.core.today !== SAMPLE_TODAY)
       return sampleApp(saved.language);
     return { ...sampleApp(saved.language), ...saved };
   } catch {

@@ -50,7 +50,11 @@ function Today({ view }: { view: AppView }) {
 
   return (
     <div className="page">
-      {state.today !== todayInIndia() && (
+      {app.mode === "sample" ? (
+        <p className="muted small">
+          {t("sampleAsOf", { d: date(state.today, { day: "numeric", month: "long", year: "numeric" }) })}
+        </p>
+      ) : state.today !== todayInIndia() && (
         <p className="note">
           {t("oldBalance", { d: date(state.today) })} <Link href="/plan">{t("openPlan")}</Link>
         </p>
@@ -88,7 +92,7 @@ function Today({ view }: { view: AppView }) {
 
 /** What's free today, in front of the year ahead. */
 function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forecast> }) {
-  const { state, t, date } = view;
+  const { state, t, date, longDate } = view;
   const room = useMemo(() => spendingRoom(state), [state]);
   const lows = useMemo(() => monthlyLows(state, days), [state, days]);
   const tightest = lows.reduce((low, day) => (day.low < low.low ? day : low));
@@ -113,7 +117,17 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
             </p>
           </div>
         ) : (
-          <p className="lead">{t("tightest", { m: minimum, d: date(tightest.date, { month: "long" }) })}</p>
+          <div className="lead">
+            <p>{t("tightest", { m: minimum, d: date(tightest.date, { month: "long" }) })}</p>
+            {room.free > 0 && room.laterWarning && (
+              <p>
+                {t("spendWarning", {
+                  l: formatMoney(room.laterWarning.amount),
+                  d: longDate(room.laterWarning.date),
+                })}
+              </p>
+            )}
+          </div>
         )}
       </div>
       <div className="overview-meter">

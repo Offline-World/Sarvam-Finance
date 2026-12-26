@@ -118,6 +118,12 @@ describe("same-day breaks", () => {
     expect(second.taken).toMatchObject([{ from: "spare", amount: 240 }]);
   });
 
+  it("suggests a catch-up the sample can afford after ₹40,000", () => {
+    const { extraPerMonth, extraToRestoreDates } = planBreak(sampleState("2026-12-26"), { type: "emergency", amount: 40_000, date: "2026-12-26" });
+    expect(extraPerMonth).toBe(2_823);
+    expect(extraToRestoreDates).toBe(2_823);
+  });
+
   it("only recommends affordable catch-up even when the ideal dates require more", () => {
     const plan = planBreak(state, { type: "emergency", amount: 60_000, date: today });
     expect(plan).toMatchObject({ extraPerMonth: 2_940, extraToRestoreDates: 5_000 });

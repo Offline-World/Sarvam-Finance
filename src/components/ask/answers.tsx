@@ -2,22 +2,24 @@
 
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
-import { formatMoney, localeOf, sampleQuestions, type TextKey } from "@/i18n";
-import { planBreak, type BreakType, type Taken } from "@/lib/money/breaks";
-import { forecast, isSafe, lowestPoint, spareMoney } from "@/lib/money/forecast";
+import { formatMoney, sampleQuestions, type TextKey } from "@/i18n";
+import { planBreak, type BreakPlan, type BreakType, type Taken } from "@/lib/money/breaks";
+import { forecast, isSafe, lowestPoint } from "@/lib/money/forecast";
 import { forecastSaving } from "@/lib/money/goals";
 import type { PurchaseRequest } from "@/lib/money/purchase";
 import { possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import { BalanceChart } from "../app/balance-chart";
 import { GoalList } from "../app/goal-list";
-import { moneyState, nextYear, spendingItems } from "../app/plan";
+import { confirmedPaper, paperNames } from "../app/payslip";
+import { moneyState, nextYear, spendingItems, spendingRoom } from "../app/plan";
 import { SavingPlanner } from "../app/saving-planner";
 import { getApp, newId, showToast, update, type Turn } from "../app/store";
-import { BigAmount, Button, Field, Icon, readNumber, Safety, Section, Select } from "../app/ui";
+import { BigAmount, Button, Field, readNumber, Safety, Section, Select } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { optionDetail, optionName, purchaseCards, purchaseVerdict, sharedDomain } from "./options";
 import { MoneyStory } from "./money-story";
+import { FailedAnswer, MessageAnswer, Verdict } from "./replies";
 import { breakStory, purchaseStory, yearStory } from "./story";
 import { answerClarify, type Understood } from "./understand";
 
@@ -41,7 +43,7 @@ function changeTurn(id: string, change: (turn: Turn) => void) {
   });
 }
 
-export function Answer({ turn, ask }: { turn: Turn; ask: Props<"unknown">["ask"] }) {
+export function Answer({ turn, ask, retry }: { turn: Turn; ask: Props<"unknown">["ask"]; retry: () => void }) {
   const view = useApp();
   if (!view) return null;
   const { result } = turn;
@@ -58,60 +60,20 @@ export function Answer({ turn, ask }: { turn: Turn; ask: Props<"unknown">["ask"]
     case "forecast":
       return <ForecastAnswer {...shared} />;
     case "goals":
-      return <GoalsAnswer {...shared} />;
+      return <GoalsAnswer {...shared} result={result} />;
     case "document":
       return <PaperAnswer {...shared} result={result} />;
     case "expense":
       return <ExpenseAnswer {...shared} result={result} />;
     case "clarify":
       return <ClarifyAnswer {...shared} result={result} />;
+    case "message":
+      return <MessageAnswer turn={turn} view={view} />;
+    case "failed":
+      return <FailedAnswer code={result.code} onRetry={result.canRetry ? retry : undefined} view={view} />;
     default:
       return <UnknownAnswer {...shared} />;
   }
-}
-
-/** The decision first, then why. */
-function Verdict({ view, title, children }: { view: AppView; title: string; children?: string }) {
-  return (
-    <div className="answer-head">
-      <h2 className="verdict">{title}</h2>
-      <div>
-        {children && <p className="lead">{children}</p>}
-        <Listen view={view} text={[title, children].filter(Boolean).join(" ")} />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Reads the answer aloud with a voice installed on this device, so nothing leaves it.
- * POST /api/agent/speak replaces this when the voice layer is ready.
- */
-function Listen({ view: { t, language }, text }: { view: AppView; text: string }) {
-  const [note, setNote] = useState("");
-  const listen = () => {
-    const voices = speechSynthesis.getVoices().filter((voice) => voice.localService);
-    const voice =
-      voices.find((item) => item.lang.replace("_", "-") === localeOf(language)) ??
-      voices.find((item) => item.lang.startsWith(language));
-    if (!voice) return setNote(t("noVoice"));
-    setNote("");
-    speechSynthesis.cancel();
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.voice = voice;
-    speech.lang = voice.lang;
-    speechSynthesis.speak(speech);
-  };
-  return (
-    <div className="row">
-      <Button onClick={listen}>
-        <Icon name="listen" /> {t("listen")}
-      </Button>
-      <span className="muted small" role="status">
-        {note}
-      </span>
-    </div>
-  );
 }
 
 function PurchaseAnswer({ turn, result, view }: Props<"purchase">) {
@@ -125,9 +87,10 @@ function PurchaseAnswer({ turn, result, view }: Props<"purchase">) {
   const [title, why] = purchaseVerdict(state, cards, view);
   return (
     <div className="answer-body">
-      <Verdict view={view} title={title}>
+      <Verdict view={view} title={title} turn={turn} keepWhy>
         {why}
       </Verdict>
+      {turn.readBy === "ai" && <p className="muted">{t("readAs", { a: formatMoney(inputs.price) })}</p>}
       <div className="options" role="group" aria-label={t("ways")}>
         {cards.map((card) => (
           <button
@@ -152,12 +115,16 @@ function PurchaseAnswer({ turn, result, view }: Props<"purchase">) {
           </button>
         ))}
       </div>
-      <MoneyStory key={chosen.kind} story={purchaseStory(state, chosen, view)} view={view} />
-      <BalanceChart view={view} state={state} days={chosen.days} domain={domain} />
-      <Section>
-        <h3>{t("effect")}</h3>
-        <GoalList view={view} state={state} saving={chosen.saving} before={before} wide />
-      </Section>
+      {chosen && (
+        <>
+          <MoneyStory key={chosen.kind} story={purchaseStory(state, chosen, view)} view={view} />
+          <BalanceChart view={view} state={state} days={chosen.days} domain={domain} />
+          <Section>
+            <h3>{t("effect")}</h3>
+            <GoalList view={view} state={chosen.after} saving={chosen.saving} before={before} wide />
+          </Section>
+        </>
+      )}
       <PurchaseForm turn={turn} result={result} view={view} />
     </div>
   );
@@ -181,12 +148,14 @@ function PurchaseForm({
     if (!Number.isNaN(cheaper) && !(cheaper > 0 && cheaper < price)) return setError("errCheaper");
     setError(null);
     const next: PurchaseRequest = {
+      ...inputs,
       price,
       emi: hasEmi ? { months, perMonth, payToday: Math.max(0, payToday || 0) } : undefined,
       cheaperPrice: Number.isNaN(cheaper) ? undefined : cheaper,
     };
     changeTurn(turn.id, (draft) => {
       draft.result = { tool: "purchase", inputs: next, wantsEmi: false };
+      draft.reply = undefined;
       draft.pick = undefined;
     });
   };
@@ -232,20 +201,11 @@ function BreakAnswer({ turn, result, view }: Props<"break">) {
   const { state } = turn;
   const { inputs } = result;
   const plan = useMemo(() => planBreak(state, { ...inputs, date: state.today }), [state, inputs]);
-  const catchUp = useMemo(() => {
-    const extra = plan.extraPerMonth;
-    if (!extra) return extra;
-    // Only suggest saving more if the balance can take it.
-    const spare = plan.taken
-      .filter((item) => item.from === "spare")
-      .map(({ amount }) => ({ date: state.today, amount }));
-    const saving = { ...plan.after.state, monthlySaving: state.monthlySaving + extra };
-    return isSafe(state, forecast(saving, { payments: spare })) ? extra : null;
-  }, [plan, state]);
   const covered = plan.uncovered <= 0;
   const setInputs = (change: Partial<typeof inputs>) =>
     changeTurn(turn.id, (draft) => {
       draft.result = { tool: "break", inputs: { ...inputs, ...change } };
+      draft.reply = undefined;
       draft.outcome = undefined;
     });
   const name = (item: Taken) =>
@@ -255,6 +215,7 @@ function BreakAnswer({ turn, result, view }: Props<"break">) {
     <div className="answer-body">
       <Verdict
         view={view}
+        turn={turn}
         title={
           covered
             ? t("covered", { a: formatMoney(inputs.amount) })
@@ -337,10 +298,17 @@ function BreakAnswer({ turn, result, view }: Props<"break">) {
       <Section>
         <h3>{t("moves")}</h3>
         <GoalList view={view} state={plan.after.state} saving={plan.after.saving} before={plan.before.saving} wide />
-        {catchUp !== 0 && <p>{catchUp ? t("catchUp", { a: formatMoney(catchUp) }) : t("noCatchUp")}</p>}
+        <CatchUp plan={plan} t={t} />
       </Section>
     </div>
   );
+}
+
+/** What saving more each month can and can't bring back. */
+function CatchUp({ plan: { extraPerMonth, extraToRestoreDates }, t }: { plan: BreakPlan; t: AppView["t"] }) {
+  if (extraToRestoreDates === 0) return null;
+  if (!extraPerMonth) return <p>{t("noCatchUp")}</p>;
+  return <p>{t(extraPerMonth === extraToRestoreDates ? "catchUp" : "catchUpPart", { a: formatMoney(extraPerMonth) })}</p>;
 }
 
 function recordBreak(turnId: string, inputs: Result<"break">["inputs"], { t }: AppView) {
@@ -359,14 +327,16 @@ function recordBreak(turnId: string, inputs: Result<"break">["inputs"], { t }: A
   }, t("recorded"));
 }
 
-function SavingsAnswer({ view }: Pick<Props<"savings">, "view">) {
+function SavingsAnswer({ turn, view }: Pick<Props<"savings">, "turn" | "view">) {
   const { t, state } = view;
+  // The planner below follows the plan as it changes. The sentence only fits the numbers it was written for.
+  const unchanged = JSON.stringify(state) === JSON.stringify(turn.state);
   const top = possibleCuts(state)
     .sort((a, b) => b.savedPerMonth - a.savedPerMonth)
     .at(0);
   return (
     <div className="stack">
-      <Verdict view={view} title={top ? t("saveV", { n: top.name }) : t("noCuts")}>
+      <Verdict view={view} turn={unchanged ? turn : undefined} title={top ? t("saveV", { n: top.name }) : t("noCuts")}>
         {top ? t("saveWhy", { a: formatMoney(top.savedPerMonth) }) : t("noCutsHelp")}
       </Verdict>
       <SavingPlanner view={view} />
@@ -394,13 +364,15 @@ function BillAnswer({ turn: { state }, result, view }: Props<"bill">) {
   );
 }
 
-function ForecastAnswer({ turn: { state }, view }: Pick<Props<"forecast">, "turn" | "view">) {
+function ForecastAnswer({ turn, view }: Pick<Props<"forecast">, "turn" | "view">) {
+  const { state } = turn;
   const { t, longDate } = view;
   const days = useMemo(() => forecast(state), [state]);
+  const room = useMemo(() => spendingRoom(state), [state]);
   const lowest = lowestPoint(nextYear(state, days));
   return (
     <div className="answer-body">
-      <Verdict view={view} title={t(isSafe(state, days) ? "okV" : "okNo")}>
+      <Verdict view={view} turn={turn} title={t(isSafe(state, days) ? "okV" : "okNo")}>
         {t("okWhy", {
           a: formatMoney(Math.floor(lowest.low)),
           d: longDate(lowest.date),
@@ -411,22 +383,28 @@ function ForecastAnswer({ turn: { state }, view }: Pick<Props<"forecast">, "turn
       <BalanceChart view={view} state={state} days={days} />
       <Section>
         <h3>{t("free")}</h3>
-        <BigAmount amount={spareMoney(state)} />
+        <BigAmount amount={room.free} />
+        {room.free > 0 && room.laterWarning && (
+          <p>{t("spendWarning", { l: formatMoney(room.laterWarning.amount), d: longDate(room.laterWarning.date) })}</p>
+        )}
       </Section>
     </div>
   );
 }
 
-function GoalsAnswer({ turn: { state, mentions }, view }: Pick<Props<"goals">, "turn" | "view">) {
+function GoalsAnswer({ turn, result: { goalId }, view }: Pick<Props<"goals">, "turn" | "result" | "view">) {
+  const { state, mentions } = turn;
   const { t, date } = view;
   const saving = useMemo(() => forecastSaving(state), [state]);
-  const reached = saving.goals.filter((goal) => goal.reachedOn !== null);
+  const asked = saving.goals.filter((goal) => goalId === undefined || goal.id === goalId);
+  const reached = asked.filter((goal) => goal.reachedOn !== null);
   const first =
     reached.find((goal) => mentions.includes(goal.id)) ??
     reached.sort((a, b) => a.reachedOn!.localeCompare(b.reachedOn!)).at(0);
+  const missed = goalId === undefined ? t("noGoalDate") : `${asked[0]?.name}: ${t("never")}`;
   return (
     <div className="answer-body">
-      <Verdict view={view} title={first ? t("goalV", { n: first.name, d: date(first.reachedOn) }) : t("noGoalDate")}>
+      <Verdict view={view} turn={turn} title={first ? t("goalV", { n: first.name, d: date(first.reachedOn) }) : missed}>
         {first
           ? t("goalWhy", { a: formatMoney(state.monthlySaving), d: date(saving.reserveFullOn) })
           : t("noGoalDateHelp")}
@@ -439,12 +417,11 @@ function GoalsAnswer({ turn: { state, mentions }, view }: Pick<Props<"goals">, "
   );
 }
 
-const fieldNames = { net: "fieldNet", paidOn: "fieldPaidOn", basic: "fieldBasic", hra: "fieldHra" } as const;
-
-function PaperAnswer({ result, view }: Props<"document">) {
+function PaperAnswer({ turn, result, view }: Props<"document">) {
   const { t, app } = view;
-  const ready = app.papers.find((paper) => paper.status === "ready");
-  if (!ready) {
+  const ready = app.papers.find((paper) => paper.id === result.paperId) ?? confirmedPaper(app);
+  const value = ready?.fields[result.field];
+  if (!ready || !value) {
     const waiting = app.papers.length > 0;
     return (
       <div className="stack">
@@ -462,9 +439,11 @@ function PaperAnswer({ result, view }: Props<"document">) {
   return (
     <Verdict
       view={view}
+      turn={turn}
       title={t("docV", {
-        f: t(fieldNames[result.field]).toLowerCase(),
-        a: formatMoney(Number(ready.fields[result.field])),
+        // "Basic pay" becomes "basic pay" inside a sentence. "HRA" and "TDS" stay as they are.
+        f: t(paperNames[result.field]).replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase()),
+        a: formatMoney(Number(value)),
       })}
     >
       {t(ready.sample ? "docWhy" : "docTyped", { t: ready.title, p: 1 })}
@@ -513,7 +492,7 @@ function ExpenseAnswer({ turn, result: { draft }, view }: Props<"expense">) {
     <div className="stack narrow-form">
       <div>
         <h2 className="verdict">{t("addQ")}</h2>
-        <p className="why">{t("addWhy")}</p>
+        <p className="why">{turn.reply?.text ?? t("addWhy")}</p>
       </div>
       <form onSubmit={submit} className="stack" noValidate>
         <div className="fields">

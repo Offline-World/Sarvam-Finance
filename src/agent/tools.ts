@@ -253,7 +253,7 @@ const tools = {
 export type ToolName = keyof typeof tools;
 export type FinanceFacts<K extends ToolName> = Extract<Awaited<ReturnType<(typeof tools)[K]["run"]>>, { status: "ok" }>["facts"];
 
-function isToolName(name: string): name is ToolName {
+export function isToolName(name: string): name is ToolName {
   return Object.hasOwn(tools, name);
 }
 

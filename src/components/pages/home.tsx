@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatDate, formatMoney, languages, translate } from "@/i18n";
-import { sampleState } from "@/lib/money/sample";
+import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
 import { OwnNumbers } from "../app/own-numbers";
 import { LanguagePicker } from "../app/shell";
-import { todayInIndia, update } from "../app/store";
+import { update } from "../app/store";
 import { ThemePicker } from "../app/theme";
 import { Button, Safety } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
@@ -105,7 +105,7 @@ export function HomePage() {
 /** The question in the headline, answered by the real calculations on the sample person. */
 function PhoneExample({ view }: { view: AppView }) {
   const { language, t } = view;
-  const state = useMemo(() => sampleState(todayInIndia()), []);
+  const state = useMemo(() => sampleState(SAMPLE_TODAY), []);
   const cards = useMemo(() => purchaseCards(state, PHONE), [state]);
   const words: Pick<AppView, "t" | "date"> = {
     t,

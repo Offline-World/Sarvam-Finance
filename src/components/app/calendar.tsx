@@ -147,7 +147,7 @@ function DayButton({
       {day.in > 0 ? (
         <span className="earned">+{formatShort(day.in)}</span>
       ) : hasBill ? (
-        <span>−{formatShort(day.out)}</span>
+        <span>-{formatShort(day.out)}</span>
       ) : day.saved > 0 ? (
         <span>{savedWord}</span>
       ) : null}
@@ -164,7 +164,7 @@ export function DayDetail({ view: { t, date, state }, day }: { view: AppView; da
           <li key={`${item.name}-${i}`}>
             <span>{item.name}</span>
             <b className={item.kind === "in" ? "earned" : ""}>
-              {item.kind === "in" ? "+" : "−"}
+              {item.kind === "in" ? "+" : "-"}
               {formatMoney(item.amount)}
             </b>
           </li>

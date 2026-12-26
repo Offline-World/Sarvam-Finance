@@ -41,6 +41,8 @@ export interface BreakPlan {
   existingShortfall: ForecastSummary;
   shortfall: ShortfallComparison;
   laterWarning: BalancePoint | null;
+  /** Tightest day while the payment is being checked. */
+  lowest: BalancePoint;
   /** Treat only: ways to do it without touching goals. */
   gentler: { amountToday: number; fullAmountOn: ISODate | null } | null;
 }
@@ -114,6 +116,7 @@ export function planBreak(state: MoneyState, request: BreakRequest): BreakPlan {
     existingShortfall: assessment.existingShortfall,
     shortfall: assessment.shortfall,
     laterWarning: assessment.laterWarning,
+    lowest: assessment.lowest,
     gentler: type === "treat" && amount > spare
       ? { amountToday: spare, fullAmountOn: earliestSafeDate(state, amount, {}, (on) => paymentWindow(on, shortWindow).safeThrough) }
       : null,

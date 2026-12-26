@@ -6,7 +6,7 @@ import {
 } from "./types";
 
 const SAMPLE_DOC_ID = "doc-sample-payslip-2026-11";
-const SAMPLE_TITLE = "Sample Payslip - Nov 2026";
+export const SAMPLE_TITLE = "Sample Payslip - Nov 2026";
 
 /** Confirmed sample for search. The review screen uses a separate unconfirmed fixture. */
 export function sampleReadyPayslip() {

@@ -1,22 +1,38 @@
+import type { Language } from "@/i18n";
 import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
 import type { PurchaseRequest } from "@/lib/money/purchase";
 import type { PaperField, Turn } from "../app/store";
 
 /**
- * Stand-in for POST /api/agent/turn until the agent layer is ready.
+ * What a question asks for. The answer cards run src/lib/money on it, so no amount comes from a reader.
  *
- * It spots words and numbers in the question. It isn't AI, and it never works out an amount:
- * the answer cards run src/lib/money on whatever this returns.
+ * POST /api/agent/turn reads questions with AI (see live.ts). `understand` below only spots words and numbers.
+ * It is used when AI isn't available, and the page says so.
  */
 export type Understood =
   | { tool: "purchase"; inputs: PurchaseRequest; wantsEmi: boolean }
   | { tool: "break"; inputs: { type: BreakType; amount: number; allowReserve?: boolean; allowGoals?: boolean } }
-  | { tool: "savings" | "forecast" | "goals" | "unknown" }
+  | { tool: "savings" | "forecast" | "unknown" }
+  | { tool: "goals"; goalId?: string }
   | { tool: "bill"; itemId: string }
-  | { tool: "document"; field: PaperField }
+  | { tool: "document"; field: PaperField; paperId?: string }
   | { tool: "expense"; draft: ExpenseDraft }
-  | { tool: "clarify"; about: Clarify; choices: number[] };
+  | { tool: "clarify"; about: Clarify; choices: number[] }
+  /** Only words, in the turn's reply. */
+  | { tool: "message" }
+  | { tool: "failed"; code: Failure; canRetry: boolean };
+
+export type Failure = "interrupted" | "offline" | "model" | "general" | "tooLong";
+
+export interface Reply {
+  text: string;
+  language: Language;
+  /** Signed copy that POST /api/agent/speak will read aloud. */
+  speech?: string;
+  /** It is a question for the person. */
+  asks?: boolean;
+}
 
 export interface ExpenseDraft {
   amount: number;

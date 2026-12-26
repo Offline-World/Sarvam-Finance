@@ -3,16 +3,18 @@
 import { File02Icon, Target02Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { newId, showToast, update } from "../app/store";
+import { translate } from "@/i18n/translate";
+import { update, type Turn } from "../app/store";
 import { Button } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { Answer, Examples, usesForecast } from "../ask/answers";
-import { understand, type Understood } from "../ask/understand";
+import type { Understood } from "../ask/understand";
+import { useAsk } from "../ask/use-ask";
+import { useDictation } from "../ask/use-dictation";
 import MentionDeck, { type Mention } from "../reactbits/MentionDeck";
 import PromptBar from "../reactbits/PromptBar";
 import ThoughtLine from "../reactbits/ThoughtLine";
 
-const STEP_MS = 420;
 const icons = { goal: Target02Icon, bill: Calendar03Icon, paper: File02Icon };
 
 export function AskPage() {
@@ -21,24 +23,15 @@ export function AskPage() {
 }
 
 function Ask({ view }: { view: AppView }) {
-  const { app, state, t } = view;
+  const { app, state, t, date } = view;
   const router = useRouter();
   const [mentions, setMentions] = useState<string[]>([]);
-  // Which answer is still being shown step by step, and how far it has got.
-  const [working, setWorking] = useState<{ id: string; step: number } | null>(null);
   const asked = app.turns.length > 0;
   const newest = useRef<HTMLElement>(null);
   const items = useMemo(() => mentionable(view), [view]);
-  const steps = [t("stepRead"), t("stepCheck"), t("stepWrite")];
-
-  useEffect(() => {
-    if (!working) return;
-    const timer = setTimeout(
-      () => setWorking(working.step < steps.length ? { ...working, step: working.step + 1 } : null),
-      STEP_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [working, steps.length]);
+  const { ask: send, retry, stop, workingId, reached } = useAsk(view, items);
+  const dictation = useDictation(view.language);
+  const stepsFor = ({ readBy }: Turn) => [t(readBy === "ai" ? "stepAi" : "stepRead"), t("stepCheck"), t("stepWrite")];
 
   const newestId = app.turns.at(-1)?.id;
   useEffect(() => {
@@ -50,18 +43,19 @@ function Ask({ view }: { view: AppView }) {
     const typed = items.filter((item) => text.includes(`@${item.name}`));
     const question = typed.reduce((rest, item) => rest.replace(`@${item.name}`, item.name), text);
     const mentioned = items.filter((item) => mentions.includes(item.id) || typed.includes(item));
-    const result = given ?? understand(question, { today: state.today, turns: app.turns, mentioned });
-    const id = newId();
-    update((draft) => {
-      draft.turns.push({ id, question, mentions: mentioned.map((item) => item.id), state, result });
-    });
+    send(question, mentioned.map((item) => item.id), given);
     setMentions([]);
-    setWorking(usesForecast(result) ? { id, step: 1 } : null);
+    dictation.clear();
   };
 
   return (
     <>
       <div className={`page conversation ${asked ? "" : "is-new"}`}>
+        {app.mode === "sample" && (
+          <p className="muted small">
+            {t("sampleAsOf", { d: date(state.today, { day: "numeric", month: "long", year: "numeric" }) })}
+          </p>
+        )}
         {app.turns.length === 0 && (
           <div className="page-head">
             <h1>{t("hello")}</h1>
@@ -70,7 +64,7 @@ function Ask({ view }: { view: AppView }) {
         )}
         {app.turns.map((turn, i) => {
           const last = i === app.turns.length - 1;
-          const busy = working?.id === turn.id;
+          const busy = workingId === turn.id;
           const about = items.filter((item) => turn.mentions.includes(item.id));
           return (
             <article key={turn.id} className="turn" ref={last ? newest : undefined}>
@@ -78,11 +72,11 @@ function Ask({ view }: { view: AppView }) {
               {about.length > 0 && (
                 <p className="muted small">{t("about", { x: about.map((item) => item.name).join(", ") })}</p>
               )}
-              {usesForecast(turn.result) && (
+              {(busy || usesForecast(turn.result)) && (
                 <ThoughtLine
                   label={t("working")}
                   doneLabel={t("howWorked")}
-                  steps={busy ? steps.slice(0, working.step) : steps}
+                  steps={busy ? reached.map((key) => translate(view.language, key)) : stepsFor(turn)}
                   working={busy}
                   showTimer={false}
                   glyph="dot"
@@ -92,13 +86,14 @@ function Ask({ view }: { view: AppView }) {
               )}
               {!busy && (
                 <div className="answer" aria-live={last ? "polite" : undefined}>
-                  <Answer turn={turn} ask={ask} />
+                  {turn.readBy === "words" && <p className="muted small">{t("noAi")}</p>}
+                  <Answer turn={turn} ask={ask} retry={() => retry(turn)} />
                 </div>
               )}
             </article>
           );
         })}
-        {app.turns.length > 0 && !working && (
+        {app.turns.length > 0 && !workingId && (
           <Button
             onClick={() =>
               update((draft) => {
@@ -122,7 +117,7 @@ function Ask({ view }: { view: AppView }) {
           background="var(--card)"
           color="var(--ink)"
           menuBackground="var(--card)"
-          busy={working !== null}
+          busy={workingId !== undefined}
           sources={[
             { key: "add-paper", name: t("addPaper"), icon: File02Icon, attach: true },
             ...items.map((item) => ({
@@ -133,9 +128,10 @@ function Ask({ view }: { view: AppView }) {
             })),
           ]}
           onAttach={() => router.push("/papers")}
-          onStop={() => setWorking(null)}
+          onStop={stop}
           onSend={(text) => ask(text)}
-          onDictate={() => showToast(t("noMic"))}
+          onDictate={dictation.start}
+          onDictateStop={dictation.stop}
         />
         <MentionDeck
           items={items}
@@ -158,6 +154,9 @@ function Ask({ view }: { view: AppView }) {
           color="var(--ink)"
           accent="var(--ink)"
         />
+        <p className="dock-note muted small" role="status">
+          {dictation.note}
+        </p>
       </div>
       {!asked && (
         <div className="page first-questions">

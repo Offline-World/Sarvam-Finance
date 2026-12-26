@@ -12,7 +12,7 @@ export interface ListenResult {
 }
 
 /** Each code has screen text under `error.<code>`. */
-export type VoiceErrorCode = "general" | "offline" | "tooManyRequests" | "notHeard" | "audioTooLong" | "microphoneBlocked";
+export type VoiceErrorCode = "general" | "offline" | "tooManyRequests" | "notHeard" | "audioTooLong" | "microphoneBlocked" | "unavailable";
 
 export class VoiceError extends Error {
   constructor(readonly code: VoiceErrorCode, readonly canRetry: boolean, options?: ErrorOptions) {

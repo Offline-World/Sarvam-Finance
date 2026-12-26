@@ -42,7 +42,7 @@ export function GoalList({ view: { t, date }, state, saving, before, wide }: Pro
         saved: goal.saved,
         on: reachedOn,
         note: before
-          ? change(daysLater(before.goals[i].reachedOn, reachedOn))
+          ? change(daysLater(before.goals.find(({ id }) => id === goal.id)!.reachedOn, reachedOn))
           : t(inTime ? "inTime" : "wanted", { d: date(goal.wantedBy) }),
       };
     }),

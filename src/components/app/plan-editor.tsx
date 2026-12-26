@@ -102,8 +102,8 @@ function NowEditor({ view, onClose }: EditorProps) {
     if (!isDay(savingDay)) return { error: "errDay" };
     return {
       change: (draft) => {
-        // A new balance is true as of now, so the forecast starts from today.
-        const today = balance === draft.core.balance ? draft.core.today : todayInIndia();
+        // A person's new balance is true as of now, so their forecast starts from today. The sample keeps its date.
+        const today = balance === draft.core.balance || draft.mode === "sample" ? draft.core.today : todayInIndia();
         Object.assign(draft.core, { balance, monthlySaving, savingDay, today });
       },
     };

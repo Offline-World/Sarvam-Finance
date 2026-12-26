@@ -43,6 +43,7 @@ const en = {
   "error.notHeard": "We couldn't hear that. Please try again or type your question.",
   "error.audioTooLong": "That recording is too long. Please keep it under 30 seconds.",
   "error.microphoneBlocked": "Please allow the microphone, or type your question.",
+  "error.unavailable": "Voice isn't available right now. Please type your question.",
 
   "answer.spareToday": "You can safely spend {amount} today.",
   "answer.goalLate.one": "Your {goal} goal will be {days} day late.",
@@ -94,6 +95,7 @@ const hi: Messages = {
   "error.notHeard": "आपकी आवाज़ सुनाई नहीं दी। फिर से बोलें या सवाल लिखें।",
   "error.audioTooLong": "रिकॉर्डिंग बहुत लंबी है। कृपया 30 सेकंड से कम में बोलें।",
   "error.microphoneBlocked": "कृपया माइक की अनुमति दें, या अपना सवाल लिखें।",
+  "error.unavailable": "आवाज़ की सुविधा अभी उपलब्ध नहीं है। कृपया अपना सवाल लिखें।",
 
   "answer.spareToday": "आप आज {amount} तक आराम से खर्च कर सकते हैं।",
   "answer.goalLate.one": "आपका {goal} का लक्ष्य {days} दिन देर से पूरा होगा।",
@@ -142,6 +144,7 @@ const te: Messages = {
   "error.notHeard": "మీ మాట వినిపించలేదు. మళ్లీ చెప్పండి లేదా మీ ప్రశ్నను టైప్ చేయండి.",
   "error.audioTooLong": "రికార్డింగ్ చాలా పొడవుగా ఉంది. దయచేసి 30 సెకన్లలోపు చెప్పండి.",
   "error.microphoneBlocked": "దయచేసి మైక్‌కు అనుమతి ఇవ్వండి, లేదా మీ ప్రశ్నను టైప్ చేయండి.",
+  "error.unavailable": "ప్రస్తుతం వాయిస్ అందుబాటులో లేదు. దయచేసి మీ ప్రశ్నను టైప్ చేయండి.",
 
   "answer.spareToday": "ఈరోజు మీరు {amount} వరకు ఖర్చు చేయొచ్చు.",
   "answer.goalLate.one": "మీ {goal} లక్ష్యం {days} రోజు ఆలస్యం అవుతుంది.",
