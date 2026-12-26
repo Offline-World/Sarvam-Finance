@@ -1,0 +1,64 @@
+import { VoiceError } from "./shared";
+
+/** A moment of silence. Playing it during the tap lets iPhones play the real audio once it arrives. */
+const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+const MAX_KEPT = 20;
+
+export interface Playback {
+  /** Settles when the answer finishes or is stopped. Rejects with a VoiceError if it can't be played. */
+  done: Promise<void>;
+  stop(): void;
+}
+
+let player: HTMLAudioElement | null = null;
+let current: Playback | null = null;
+/** Audio already fetched, so listening again costs nothing. */
+const kept = new Map<string, Blob>();
+
+/** Read a saved answer aloud. Call it directly from the tap. Stops anything already playing. */
+export function playAnswer(turnId: string): Playback {
+  current?.stop();
+  const audio = (player ??= new Audio());
+  const abort = new AbortController();
+  audio.src = SILENCE;
+  audio.play().catch(() => {});
+
+  const run = async () => {
+    const blob = kept.get(turnId) ?? (await fetchAnswer(turnId, abort.signal));
+    if (abort.signal.aborted) return;
+    const url = URL.createObjectURL(blob);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const fail = (cause: unknown) => reject(new VoiceError("general", true, { cause }));
+        abort.signal.addEventListener("abort", () => { audio.pause(); resolve(); }, { once: true });
+        audio.onended = () => resolve();
+        audio.onerror = () => fail(audio.error);
+        audio.src = url;
+        audio.play().catch((error) => { if (!abort.signal.aborted) fail(error); });
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+  const playback: Playback = {
+    done: run().catch((error) => { if (!abort.signal.aborted) throw error; }),
+    stop: () => abort.abort(),
+  };
+  current = playback;
+  return playback;
+}
+
+async function fetchAnswer(turnId: string, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch("/api/agent/speak", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turnId }), signal,
+  }).catch((cause) => { throw new VoiceError("offline", true, { cause }); });
+  if (!response.ok) {
+    const reply = await response.json().catch(() => null);
+    throw new VoiceError(reply?.code ?? "general", reply?.canRetry ?? true);
+  }
+  const blob = await response.blob();
+  const oldest = kept.keys().next();
+  if (kept.size >= MAX_KEPT && !oldest.done) kept.delete(oldest.value);
+  kept.set(turnId, blob);
+  return blob;
+}

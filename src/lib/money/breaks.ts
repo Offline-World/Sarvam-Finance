@@ -1,6 +1,7 @@
 import type { ISODate } from "./dates";
-import { earliestSafeDate, forecast, isSafe, spareMoney, type Day } from "./forecast";
+import { earliestSafeDate, forecast, isSafe, lowestPoint, wholeRupeeHeadroom, type Day } from "./forecast";
 import { forecastSaving, type SavingForecast } from "./goals";
+import { annualEnd, assessForecasts, monthlyTakeHome, paymentWindow, type BalancePoint, type ForecastSummary, type ShortfallComparison } from "./safety";
 import type { MoneyState } from "./types";
 
 export type BreakType = "emergency" | "urgent" | "treat";
@@ -30,8 +31,16 @@ export interface BreakPlan {
   canAlsoUse: "reserve" | "goals" | null;
   before: { days: Day[]; saving: SavingForecast };
   after: { days: Day[]; saving: SavingForecast; state: MoneyState; safe: boolean };
-  /** Extra monthly saving that restores every original date. Null if nothing can. */
+  /** Affordable extra monthly saving, capped at the amount needed to restore the dates. */
   extraPerMonth: number | null;
+  /** Extra monthly saving that restores every original date. Null if nothing can. */
+  extraToRestoreDates: number | null;
+  catchUpSaving: SavingForecast;
+  safeThrough: ISODate;
+  warningThrough: ISODate;
+  existingShortfall: ForecastSummary;
+  shortfall: ShortfallComparison;
+  laterWarning: BalancePoint | null;
   /** Treat only: ways to do it without touching goals. */
   gentler: { amountToday: number; fullAmountOn: ISODate | null } | null;
 }
@@ -41,12 +50,17 @@ export interface BreakPlan {
  *   emergency: spare money, reserve, goals
  *   urgent:    spare money, goals, and the reserve only if agreed
  *   treat:     spare money, and goals only if agreed; never the reserve
- * Goals wanted latest are used first. Only money already set aside today counts.
+ * Goals wanted latest are used first. This preview handles payments made today.
  */
 export function planBreak(state: MoneyState, request: BreakRequest): BreakPlan {
-  if (!(request.amount > 0)) throw new Error("The amount must be more than zero");
+  if (!Number.isFinite(request.amount) || request.amount <= 0) throw new Error("The amount must be a finite number more than zero");
   const { type, amount, date } = request;
-  const spare = spareMoney(state, date);
+  if (date !== state.today) throw new Error("Only payments made today are supported");
+  const shortWindow = type === "emergency" || amount <= monthlyTakeHome(state);
+  const window = paymentWindow(date, shortWindow);
+  const beforeDays = forecast(state, { through: window.warningThrough });
+  const checkDays = beforeDays.filter((day) => day.date <= window.safeThrough);
+  const spare = wholeRupeeHeadroom(lowestPoint(checkDays).low, state.minimumBalance);
 
   const fromSpare: Taken = { from: "spare", name: "Spare money", amount: spare };
   const fromReserve: Taken = { from: "reserve", name: "Emergency reserve", amount: state.reserve.saved };
@@ -69,27 +83,39 @@ export function planBreak(state: MoneyState, request: BreakRequest): BreakPlan {
 
   const usedFrom = (match: (item: Taken) => boolean) =>
     taken.filter(match).reduce((sum, item) => sum + item.amount, 0);
+  const spareUsed = usedFrom((t) => t.from === "spare");
   const afterState: MoneyState = {
     ...state,
+    balance: state.balance - spareUsed,
     reserve: { ...state.reserve, saved: state.reserve.saved - usedFrom((t) => t.from === "reserve") },
     goals: state.goals.map((goal) => ({ ...goal, saved: goal.saved - usedFrom((t) => t.goalId === goal.id) })),
   };
-  const spareUsed = usedFrom((t) => t.from === "spare");
   // Reserve and goal money is already outside the balance, so only spare money moves the cash flow line.
-  const afterDays = forecast(afterState, { payments: spareUsed > 0 ? [{ date, amount: spareUsed }] : [] });
+  const afterDays = forecast(afterState, { through: window.warningThrough });
   const beforeSaving = forecastSaving(state);
+  const extraToRestoreDates = extraToCatchUp(afterState, beforeSaving);
+  const restoredCap = extraToRestoreDates ?? remainingSavings(afterState);
+  const extraPerMonth = affordableCatchUp(afterState, restoredCap);
+  const assessment = assessForecasts(state, beforeDays, afterDays, window);
 
   return {
     taken,
     uncovered,
     canAlsoUse: alsoUsable(state, request, uncovered),
-    before: { days: forecast(state), saving: beforeSaving },
+    before: { days: beforeDays, saving: beforeSaving },
     after: {
-      days: afterDays, saving: forecastSaving(afterState), state: afterState, safe: isSafe(state, afterDays),
+      days: afterDays, saving: forecastSaving(afterState), state: afterState, safe: assessment.safe,
     },
-    extraPerMonth: extraToCatchUp(afterState, beforeSaving),
+    extraPerMonth,
+    extraToRestoreDates,
+    catchUpSaving: forecastSaving(afterState, { monthlySaving: afterState.monthlySaving + extraPerMonth }),
+    safeThrough: assessment.safeThrough,
+    warningThrough: assessment.warningThrough,
+    existingShortfall: assessment.existingShortfall,
+    shortfall: assessment.shortfall,
+    laterWarning: assessment.laterWarning,
     gentler: type === "treat" && amount > spare
-      ? { amountToday: spare, fullAmountOn: earliestSafeDate(state, amount) }
+      ? { amountToday: spare, fullAmountOn: earliestSafeDate(state, amount, {}, (on) => paymentWindow(on, shortWindow).safeThrough) }
       : null,
   };
 }
@@ -110,8 +136,7 @@ function extraToCatchUp(state: MoneyState, original: SavingForecast): number | n
       && saving.goals.every((goal, i) => inTime(goal.reachedOn, original.goals[i].reachedOn));
   };
   if (onTrack(0)) return 0;
-  let high = Math.ceil(state.reserve.target - state.reserve.saved
-    + state.goals.reduce((sum, goal) => sum + Math.max(0, goal.target - goal.saved), 0));
+  let high = remainingSavings(state);
   if (!onTrack(high)) return null;
   let low = 0;
   while (high - low > 1) {
@@ -120,4 +145,28 @@ function extraToCatchUp(state: MoneyState, original: SavingForecast): number | n
     else low = middle;
   }
   return high;
+}
+
+function remainingSavings(state: MoneyState): number {
+  return Math.ceil(Math.max(0, state.reserve.target - state.reserve.saved)
+    + state.goals.reduce((sum, goal) => sum + Math.max(0, goal.target - goal.saved), 0));
+}
+
+function affordableCatchUp(state: MoneyState, limit: number): number {
+  if (limit <= 0) return 0;
+  const through = annualEnd(state.today);
+  const onTrack = (extra: number) => {
+    const days = forecast({ ...state, monthlySaving: state.monthlySaving + extra }, { through });
+    return isSafe(state, days);
+  };
+  if (onTrack(limit)) return limit;
+  if (!onTrack(0)) return 0;
+  let low = 0;
+  let high = limit;
+  while (high - low > 1) {
+    const middle = Math.floor((high + low) / 2);
+    if (onTrack(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
 }

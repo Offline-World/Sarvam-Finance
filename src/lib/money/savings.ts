@@ -42,7 +42,7 @@ export function monthlySurplus(state: MoneyState): number {
 /** Every single change the user has said they could make. */
 export function possibleCuts(state: MoneyState): Cut[] {
   const bills = state.recurring
-    .filter((item) => item.direction === "out")
+    .filter((item) => item.direction === "out" && (!item.endsOn || item.endsOn > state.today))
     .map((item) => ({ ...item, monthly: item.amount, minimum: item.minAmount }));
   const habits = state.habits.map((habit) => ({
     ...habit,
@@ -58,12 +58,16 @@ export function possibleCuts(state: MoneyState): Cut[] {
 }
 
 /** Fewest cuts (up to 3), then the smallest, that make these payments safe. Null if none do. */
-export function findCuts(state: MoneyState, payments: Payment[]): Cut[] | null {
+export function findCuts(
+  state: MoneyState,
+  payments: Payment[],
+  passes = (cuts: Cut[]) => isSafe(state, forecast(state, { payments, cuts })),
+): Cut[] | null {
   const pool = possibleCuts(state);
   const total = (cuts: Cut[]) => cuts.reduce((sum, cut) => sum + cut.savedPerMonth, 0);
   for (let size = 1; size <= MAX_CUTS; size++) {
     const working = combinations(pool, size)
-      .filter((cuts) => isSafe(state, forecast(state, { payments, cuts })))
+      .filter(passes)
       .sort((a, b) => total(a) - total(b));
     if (working.length > 0) return working[0];
   }
@@ -84,10 +88,12 @@ export interface SavingIdea {
 /** Possible cuts, largest first, with their effect on each goal. */
 export function savingIdeas(state: MoneyState): SavingIdea[] {
   const before = forecastSaving(state).goals;
+  const existingGap = Math.max(0, state.monthlySaving - monthlySurplus(state));
   return possibleCuts(state)
     .sort((a, b) => b.savedPerMonth - a.savedPerMonth)
     .map((cut) => {
-      const after = forecastSaving(state, { monthlySaving: Math.floor(state.monthlySaving + cut.savedPerMonth) }).goals;
+      const extra = Math.max(0, Math.floor(cut.savedPerMonth - existingGap));
+      const after = forecastSaving(state, { monthlySaving: state.monthlySaving + extra }).goals;
       return {
         cut,
         goals: before.map((goal, i) => ({

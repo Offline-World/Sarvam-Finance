@@ -5,20 +5,26 @@ import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
 const TIMEOUT_MS = 12_000;
 const RETRYABLE_STATUS = new Set([429, 502, 503]);
 
-type ChatRequest = Omit<SarvamAI.CreateChatCompletionV2Request, "stream"> & { max_tokens: number };
+export type ChatRequest = Omit<SarvamAI.CreateChatCompletionV2Request, "stream"> & { max_tokens: number };
 
 interface CallContext {
   turnId: string;
   step: string;
   promptVersion: string;
   signal?: AbortSignal;
+  retry?: boolean;
 }
 
-export async function completeWithSarvam(request: ChatRequest, context: CallContext) {
+function sarvamClient() {
   const apiSubscriptionKey = process.env.SARVAM_API_KEY?.trim();
   if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
+  return new SarvamAIClient({ apiSubscriptionKey, maxRetries: 0 });
+}
 
-  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: 0 });
+export class SarvamInvalidResponseError extends Error {}
+
+export async function completeWithSarvam(request: ChatRequest, context: CallContext) {
+  const client = sarvamClient();
   const startedAt = performance.now();
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const abortSignal = context.signal ? AbortSignal.any([context.signal, timeout]) : timeout;
@@ -32,7 +38,7 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
       const response = await client.chat.completionsV2({ ...request, stream: false }, { abortSignal });
       const choice = response?.choices?.[0];
       if (!choice?.message || typeof choice.finish_reason !== "string") {
-        throw new Error("Sarvam returned a completion without a message or finish reason.");
+        throw new SarvamInvalidResponseError("Sarvam returned a completion without a message or finish reason.");
       }
       console.info("Sarvam chat completion", {
         ...log,
@@ -40,6 +46,7 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
         durationMs: Math.round(performance.now() - attemptStartedAt),
         inputTokens: response.usage?.prompt_tokens,
         outputTokens: response.usage?.completion_tokens,
+        reasoningTokens: response.usage?.completion_tokens_details?.reasoning_tokens,
       });
       return response;
     } catch (error) {
@@ -56,7 +63,8 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
   try {
     return await send(1);
   } catch (error) {
-    if (!(error instanceof SarvamAIError) || !RETRYABLE_STATUS.has(error.statusCode ?? 0) || abortSignal.aborted) {
+    if (context.retry === false || !(error instanceof SarvamAIError)
+      || !RETRYABLE_STATUS.has(error.statusCode ?? 0) || abortSignal.aborted) {
       throw error;
     }
 
@@ -67,7 +75,42 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
   }
 }
 
-function retryDelay(header: string | undefined | null): number {
+export async function rankWithPrism(text: string, criteria: Record<string, string>, context: CallContext) {
+  const client = sarvamClient();
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const abortSignal = context.signal ? AbortSignal.any([context.signal, timeout]) : timeout;
+  const log = { turnId: context.turnId, step: context.step, model: "sarvam-prism" };
+  const start = performance.now();
+  try {
+    abortSignal.throwIfAborted();
+    const response = await client.decisions.create({
+      model: "sarvam-prism",
+      state: text,
+      questions: { route: { type: "choice", criteria } },
+    }, { abortSignal });
+    console.info("Sarvam decision", {
+      ...log,
+      durationMs: Math.round(performance.now() - start),
+      inputTokens: response.usage?.input_tokens,
+      outputTokens: response.usage?.output_tokens,
+    });
+    const answer = response.answers?.route;
+    if (answer?.type !== "choice" || !answer.probabilities) {
+      throw new SarvamInvalidResponseError("Prism returned no routing probabilities.");
+    }
+    return answer.probabilities;
+  } catch (error) {
+    console.warn("Sarvam decision failed", {
+      ...log,
+      durationMs: Math.round(performance.now() - start),
+      status: error instanceof SarvamAIError ? error.statusCode : undefined,
+      errorType: error instanceof Error ? error.name : "unknown",
+    });
+    throw error;
+  }
+}
+
+export function retryDelay(header: string | undefined | null): number {
   if (header && /^\d+$/.test(header)) return Number(header) * 1_000;
   const date = header ? Date.parse(header) : NaN;
   return Number.isNaN(date) ? 1_000 : Math.max(0, date - Date.now());

@@ -3,9 +3,8 @@ import { forecastSaving } from "./goals";
 import type { Cut, MoneyState, Payment } from "./types";
 
 export const HORIZON_MONTHS = 12;
-/** Extra days past the horizon, so a date near the end is still tested against the next bills. */
-const LOOKAHEAD_DAYS = 62;
-const TOLERANCE = 0.01;
+// Daily averages can leave floating-point noise even when a balance is an exact rupee.
+const TOLERANCE = 0.000001;
 
 export interface Day {
   date: ISODate;
@@ -18,19 +17,22 @@ export interface Day {
 export interface ForecastOptions {
   payments?: Payment[];
   cuts?: Cut[];
+  /** Last day of a particular check, inclusive. */
+  through?: ISODate;
   /** Skip this many monthly transfers to the reserve and goals. */
   pausedMonths?: number;
 }
 
-/** Daily balances from today, for at least 12 months and always past the last payment. */
+/** Daily balances from today through the requested horizon and all supplied payments. */
 export function forecast(state: MoneyState, options: ForecastOptions = {}): Day[] {
-  const { payments = [], cuts = [], pausedMonths = 0 } = options;
+  const { payments = [], cuts = [], pausedMonths = 0, through } = options;
   const early = payments.find((payment) => payment.date < state.today);
   if (early) throw new Error(`Payment on ${early.date} is before today (${state.today})`);
 
-  const lastNeeded = [addMonths(state.today, Math.max(HORIZON_MONTHS, pausedMonths)), ...payments.map((p) => p.date)]
+  const lastNeeded = [through ?? addMonths(state.today, Math.max(HORIZON_MONTHS, pausedMonths)), ...payments.map((p) => p.date)]
     .reduce((latest, date) => (date > latest ? date : latest));
-  const length = daysBetween(state.today, lastNeeded) + LOOKAHEAD_DAYS + 1;
+  const length = daysBetween(state.today, lastNeeded) + 1;
+  if (length < 1) throw new Error(`Forecast ends before today (${state.today})`);
   const dates = dateRange(state.today, length);
   const end = dates[length - 1];
   const income = new Array<number>(length).fill(0);
@@ -71,26 +73,48 @@ export function lowestPoint(days: Day[]): Day {
 }
 
 export function isSafe(state: MoneyState, days: Day[]): boolean {
-  return lowestPoint(days).low >= state.minimumBalance - TOLERANCE;
+  return !isBelowMinimum(lowestPoint(days).low, state.minimumBalance);
+}
+
+export function isBelowMinimum(balance: number, minimumBalance: number): boolean {
+  return balance < minimumBalance - TOLERANCE;
+}
+
+export function wholeRupeeHeadroom(balance: number, minimumBalance: number): number {
+  return Math.max(0, Math.floor(balance - minimumBalance + TOLERANCE));
 }
 
 /** The most that can be paid on `on` without the balance ever dropping below the minimum. */
 export function spareMoney(state: MoneyState, on: ISODate = state.today, options: ForecastOptions = {}): number {
   const days = forecast(state, options).filter((day) => day.date >= on);
   if (days.length === 0) throw new Error(`${on} is beyond the forecast`);
-  return Math.max(0, Math.floor(lowestPoint(days).low - state.minimumBalance));
+  return wholeRupeeHeadroom(lowestPoint(days).low, state.minimumBalance);
 }
 
 /** First date within the horizon when the full amount can be paid safely, or null. */
-export function earliestSafeDate(state: MoneyState, amount: number, options: ForecastOptions = {}): ISODate | null {
-  const days = forecast(state, options);
+export function earliestSafeDate(
+  state: MoneyState,
+  amount: number,
+  options: ForecastOptions = {},
+  safeThrough?: (paymentDate: ISODate) => ISODate,
+): ISODate | null {
   const lastDate = addMonths(state.today, HORIZON_MONTHS);
-  let lowestAfter = Infinity;
-  let earliest: ISODate | null = null;
-  for (let i = days.length - 1; i >= 0; i--) {
-    lowestAfter = Math.min(lowestAfter, days[i].low);
-    if (lowestAfter - amount < state.minimumBalance - TOLERANCE) break;
-    if (days[i].date <= lastDate) earliest = days[i].date;
+  const end = (date: ISODate) => safeThrough?.(date) ?? options.through ?? lastDate;
+  const days = forecast(state, { ...options, through: end(lastDate) });
+  const minima: number[] = [];
+  let head = 0;
+  let next = 0;
+  for (let start = 0; days[start] && days[start].date <= lastDate; start++) {
+    const through = end(days[start].date);
+    while (head < minima.length && minima[head] < start) head++;
+    // Track the minimum of each overlapping window without replaying the forecast.
+    while (next < days.length && days[next].date <= through) {
+      while (minima.length > head && days[minima[minima.length - 1]].low >= days[next].low) minima.pop();
+      minima.push(next++);
+    }
+    if (minima.length > head && !isBelowMinimum(days[minima[head]].low - amount, state.minimumBalance)) {
+      return days[start].date;
+    }
   }
-  return earliest;
+  return null;
 }

@@ -24,7 +24,7 @@ function split(amount: number, open: { need: number; share: number }[]): number[
   const given = open.map(() => 0);
   let left = amount;
   while (left > 0) {
-    const active = open.flatMap((goal, i) => (goal.need > given[i] ? [i] : []));
+    const active = open.flatMap((goal, i) => (goal.share > 0 && goal.need > given[i] ? [i] : []));
     if (active.length === 0) break;
     const shares = active.reduce((sum, i) => sum + open[i].share, 0);
     if (shares <= 0) break;

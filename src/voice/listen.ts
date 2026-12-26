@@ -1,0 +1,48 @@
+import "server-only";
+import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
+import { fromSarvamCode, toSarvamCode, type Language } from "../i18n/languages";
+import { VoiceError, type ListenResult } from "./shared";
+
+const TIMEOUT_MS = 20_000;
+
+/** Turn one recording into text. Spoken amounts come back as digits. */
+export async function listen(audio: Blob, chosen: Language): Promise<ListenResult> {
+  const apiSubscriptionKey = process.env.SARVAM_API_KEY?.trim();
+  if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
+  const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: 1 });
+  const abortSignal = AbortSignal.timeout(TIMEOUT_MS);
+
+  // Browsers send "audio/webm;codecs=opus". Sarvam accepts only the part before the semicolon.
+  const type = audio.type.split(";")[0].trim();
+  const file = new File([audio], "recording", { type });
+  const send = async (language_code: SarvamAI.SpeechToTextLanguage) => {
+    const startedAt = performance.now();
+    const reply = await client.speechToText.transcribe(
+      { file, model: "saaras:v4", mode: "transcribe", language_code }, { abortSignal });
+    console.info("Sarvam speech to text", {
+      requested: language_code, detected: reply.language_code, bytes: audio.size,
+      durationMs: Math.round(performance.now() - startedAt),
+    });
+    return reply;
+  };
+
+  try {
+    // Detect the language: when told the wrong one, Sarvam translates the speech instead of writing it down.
+    let reply = await send("unknown");
+    let detectedLanguage = reply.language_code ? fromSarvamCode(reply.language_code) : null;
+    if (reply.transcript.trim() && !detectedLanguage) {
+      // Hindi can be taken for Urdu, for example. Trust the language picked on screen instead.
+      reply = await send(toSarvamCode(chosen, "standard"));
+      detectedLanguage = null;
+    }
+    const text = reply.transcript.trim();
+    if (!text) throw new VoiceError("notHeard", true);
+    return { text, detectedLanguage };
+  } catch (error) {
+    if (error instanceof VoiceError) throw error;
+    const status = error instanceof SarvamAIError ? error.statusCode : undefined;
+    console.warn("Sarvam speech to text failed", { status, type, bytes: audio.size, errorType: error instanceof Error ? error.name : "unknown" });
+    if (status === 429) throw new VoiceError("tooManyRequests", true, { cause: error });
+    throw new VoiceError("general", true, { cause: error });
+  }
+}
