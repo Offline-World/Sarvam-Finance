@@ -23,3 +23,39 @@ describe("numbers in an answer", () => {
     expect(unsupportedNumbers(answer, facts)).toEqual(found);
   });
 });
+
+// What find_savings gives for the sample plan, plus a date that ends in 31.
+const savings = [{ idea: [
+  { cut: { id: "gym", name: "Gym", savedPerMonth: 1500 }, goals: [{ id: "laptop", name: "New laptop", daysSooner: 31 }, { id: "car", name: "Car down payment", daysSooner: 61 }] },
+  { cut: { id: "apps", name: "Streaming apps", savedPerMonth: 700 }, goals: [{ id: "laptop", name: "New laptop", daysSooner: 31 }, { id: "car", name: "Car down payment", daysSooner: 31 }] },
+], on: "2027-01-31" }];
+
+describe("day counts in an answer", () => {
+  it.each([
+    "Stop the gym and your laptop comes 31 days sooner and your car 61 days sooner.",
+    "Stop the gym, and the car goal comes 61 days sooner.",
+    "Your car comes 61 days sooner if you stop the gym.",
+    "Stop the gym. Cancel streaming apps too, and your car comes 31 days sooner.",
+    "Both goals come sooner, by up to 61 days.",
+  ])("accepts the right goal and cut: %s", (answer) => {
+    expect(unsupportedNumbers(answer, savings)).toEqual([]);
+  });
+  it.each([
+    ["Stop the gym, and the car goal comes 31 days sooner.", ["31 days"]],
+    ["Stopping the gym saves ₹1,500 a month. Your car comes 31 days sooner.", ["31 days"]],
+    ["Stop streaming apps and your car comes 61 days sooner.", ["61 days"]],
+    ["Your car comes 12 days sooner.", ["12 days"]],
+    ["జిమ్ ఆపితే 12 రోజులు ముందుగా వస్తుంది.", ["12 రోజు"]],
+  ])("catches a wrong day count: %s", (answer, found) => {
+    expect(unsupportedNumbers(answer, savings)).toEqual(found);
+  });
+});
+
+describe("day counts the person gave", () => {
+  it("can be repeated back", () => {
+    expect(unsupportedNumbers("In 10 days you get paid.", ["What happens in 10 days?", "2026-12-26"])).toEqual([]);
+  });
+  it("don't come from the digits of today's date", () => {
+    expect(unsupportedNumbers("Your laptop comes 26 days sooner.", [...savings, "2026-12-26"])).toEqual(["26 days"]);
+  });
+});
