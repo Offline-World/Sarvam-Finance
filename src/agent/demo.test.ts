@@ -8,6 +8,7 @@ import { modelCalls, modelSays } from "./fake-model";
 import { samplePayslips } from "./payslip";
 import { createSampleSnapshot } from "./sample";
 import { SAMPLE_TODAY } from "../lib/money/sample";
+import { businessSampleState, deliverySampleState } from "../lib/money/samples";
 import { readAnswer } from "../voice/answers";
 
 vi.mock("server-only", () => ({}));
@@ -61,6 +62,14 @@ describe("sample tool routes", () => {
   ])("runs %s against the request-local sample", async (tool, args, facts) => {
     const response = await direct(tool, args);
     expect(await response.json()).toMatchObject({ status: "ok", facts });
+  });
+
+  it("runs get_cash_flow for Business and Delivery samples without monthly recurring income", async () => {
+    const { runTool } = await import("./tools");
+    const business = await runTool(businessSampleState(SAMPLE_TODAY), "get_cash_flow", {});
+    const delivery = await runTool(deliverySampleState(SAMPLE_TODAY), "get_cash_flow", {});
+    expect(business).toMatchObject({ status: "ok", facts: { safeSpendingToday: 0, existingShortfall: { firstBelow: { date: "2027-01-08", amount: 10_000 } } } });
+    expect(delivery).toMatchObject({ status: "ok", facts: { existingShortfall: { firstBelow: null } } });
   });
 
   it("marks one safe purchase option as recommended, and checks a day the person picked", async () => {
