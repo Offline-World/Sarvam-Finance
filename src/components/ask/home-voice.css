@@ -1,0 +1,63 @@
+/* Uses the page's own colours, so it fits whichever board or theme it is placed beside. */
+
+.home-voice {
+  display: grid;
+  gap: 16px;
+}
+
+.home-voice-ring {
+  display: inline-flex;
+  border-radius: 999px;
+  /* Grows with the person's voice, so they can see they are being heard. */
+  box-shadow: 0 0 0 calc(var(--level, 0) * 14px) color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.home-voice-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 26px 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--on-button);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-voice-mic:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.home-voice-check {
+  display: grid;
+  gap: 10px;
+}
+
+.home-voice-check textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.home-voice-answer {
+  display: grid;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-voice-ring {
+    box-shadow: none;
+  }
+}

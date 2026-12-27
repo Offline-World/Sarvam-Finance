@@ -517,6 +517,12 @@ export const en = {
   fieldTax: "Professional tax",
   fieldTds: "Income tax (TDS)",
 
+  // Step 4
+  voiceAsk: "Ask aloud",
+  voiceAgain: "Ask something else",
+  voiceAnswerIn: "Answer in {x}",
+  voiceDetails: "See the details in Ask",
+
   // Step 0.4
   noAiLimit: "This demo has used its AI limit. This question was read by matching words, so check that it was understood.",
 } as const;
