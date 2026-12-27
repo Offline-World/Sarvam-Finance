@@ -437,6 +437,14 @@ export const en = {
   checkFirstWhy: "I only answer from numbers you’ve confirmed.",
   openPapers: "Open Papers",
 
+  // Step 9: the filing cupboard
+  fileTax: "Tax return",
+  fileInside: "{n} inside",
+  fileEmpty: "Empty",
+  fileToCheck: "{n} to check",
+  fileReading: "Reading",
+  filePutBack: "Put it back",
+
   // Plan
   planHelp: "These numbers drive every answer.",
   minHelp: "Turn the dial to the balance you never want to go below.",

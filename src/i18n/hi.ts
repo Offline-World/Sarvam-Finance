@@ -442,6 +442,14 @@ export const hi: Partial<Record<TextKey, string>> = {
   checkFirstWhy: "जवाब सिर्फ़ उन्हीं आँकड़ों से मिलता है जिन्हें आपने पक्का किया है।",
   openPapers: "काग़ज़ात खोलें",
 
+  // Step 9
+  fileTax: "टैक्स रिटर्न",
+  fileInside: "अंदर {n}",
+  fileEmpty: "खाली",
+  fileToCheck: "{n} की जाँच बाकी",
+  fileReading: "पढ़ रहे हैं",
+  filePutBack: "वापस रखें",
+
   // Plan
   planHelp: "हर जवाब इन्हीं आँकड़ों से निकलता है।",
   minHelp: "डायल घुमाकर तय करें कि बैलेंस कितने से नीचे न जाए।",
