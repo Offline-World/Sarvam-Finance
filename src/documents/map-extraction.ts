@@ -26,7 +26,7 @@ import type { ISODate } from "../lib/money/dates";
  * Maps raw Sarvam Extract `{ result, annotations }` payloads into strict,
  * PII-redacted, normalized `DocumentExtraction` objects.
  *
- * Always sets `confirmed: false` (`layers.md` Rule 4) and converts currency
+ * Always sets `confirmed: false` and converts currency
  * strings to plain numbers and locale dates to ISO `"YYYY-MM-DD"` (Rule 1).
  */
 
