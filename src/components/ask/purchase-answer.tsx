@@ -4,7 +4,7 @@ import { forecastSaving } from "@/lib/money/goals";
 import { coversPrice, outlastsPay, type OptionKind, type PurchaseRequest } from "@/lib/money/purchase";
 import { BalanceChart } from "../app/balance-chart";
 import { GoalList } from "../app/goal-list";
-import { Button, Field, readNumber, Safety } from "../app/ui";
+import { Button, Field, readNumber, Safety, unreadable } from "../app/ui";
 import { changeTurn, Views, type AnswerProps } from "./answer-parts";
 import { MoneyStory } from "./money-story";
 import { optionDetail, optionName, optionReason, purchaseCards, purchaseVerdict, sharedDomain } from "./options";
@@ -96,6 +96,8 @@ function PurchaseForm({
   const [error, setError] = useState<TextKey | null>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const wrong = unreadable(event.currentTarget);
+    if (wrong) return setError(wrong);
     const form = new FormData(event.currentTarget);
     const [price, months, perMonth, payToday, cheaper] = ["price", "months", "perMonth", "payToday", "cheaper"].map(
       (name) => readNumber(form.get(name)),

@@ -4,7 +4,7 @@ import { Mic01Icon, StopIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { LANGUAGE_NAMES, type Language } from "@/i18n/languages";
+import { LANGUAGE_NAMES, screenLanguage, type Language } from "@/i18n/languages";
 import { translate } from "@/i18n/translate";
 import { unlockPlayer } from "@/voice/player";
 import { getApp, update, type Turn } from "../app/store";
@@ -42,6 +42,8 @@ export function HomeVoice({ view, onMoment }: Props) {
   const [recording, setRecording] = useState(false);
   const [words, setWords] = useState<string | null>(null);
   const [spoken, setSpoken] = useState<Language | null>(null);
+  /** For a language the pages aren't written in: only the answer is in it. */
+  const [replyIn, setReplyIn] = useState<Language | null>(null);
   const [askedId, setAskedId] = useState<string | null>(null);
   const { play, speaking, trouble, clearTrouble, stopPlaying } = useReplyPlayback(language);
   const audioZone = useRef<HTMLElement>(null);
@@ -95,6 +97,7 @@ export function HomeVoice({ view, onMoment }: Props) {
     setAskedId(null);
     setWords(heard.text);
     setSpoken(heard.detectedLanguage);
+    setReplyIn(null);
   };
 
   /** Wait for the answer, show it, then read it aloud. */
@@ -111,12 +114,13 @@ export function HomeVoice({ view, onMoment }: Props) {
     if (!question) return;
     setWords(null);
     dictation.clear();
-    const asked = ask(question, [], undefined, question);
+    const asked = ask(question, [], undefined, question, replyIn ?? undefined);
     // Asking adds the question straight away, before any answer.
     setAskedId(getApp().turns.at(-1)!.id);
     void finish(asked);
   };
 
+  const wholePage = spoken !== null && screenLanguage(spoken) === spoken;
   const busy = phase === "writing" || workingId !== undefined;
   return (
     <section className="home-voice" data-phase={phase} aria-label={translate(language, "action.speak")} ref={audioZone} tabIndex={-1}>
@@ -162,7 +166,11 @@ export function HomeVoice({ view, onMoment }: Props) {
               {translate(language, "action.send")}
             </Button>
             {spoken && spoken !== language && (
-              <Button lang={spoken} onClick={() => update((draft) => { draft.language = spoken; })}>
+              <Button
+                lang={spoken}
+                aria-pressed={wholePage ? undefined : replyIn === spoken}
+                onClick={() => (wholePage ? update((draft) => { draft.language = spoken; }) : setReplyIn(replyIn === spoken ? null : spoken))}
+              >
                 {t("voiceAnswerIn", { x: LANGUAGE_NAMES[spoken] })}
               </Button>
             )}

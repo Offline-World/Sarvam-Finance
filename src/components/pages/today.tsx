@@ -6,11 +6,15 @@ import { formatMoney } from "@/i18n";
 import { forecast } from "@/lib/money/forecast";
 import { forecastSaving } from "@/lib/money/goals";
 import { sampleCategories } from "@/lib/money/sample";
+import type { ISODate } from "@/lib/money/dates";
+import type { MoneyState } from "@/lib/money/types";
 import { BalanceChart } from "../app/balance-chart";
 import { DayDetail, MonthDays, MonthPicker, MonthSpending, MonthTotals } from "../app/calendar";
 import { calendarMonth } from "../app/calendar-month";
 import { GoalList } from "../app/goal-list";
 import { firstUnsafeDay, monthlyLows, spendingRoom } from "../app/plan";
+import { sampleName } from "../app/sample-names";
+import type { AppState } from "../app/store";
 import { BigAmount, Section } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import ContextMeter from "../reactbits/ContextMeter";
@@ -23,6 +27,13 @@ const TUCK_BELOW = 0.62;
 const topics = ["calendar", "goalsTitle", "spending"] as const;
 type Topic = (typeof topics)[number];
 
+/** This month, unless nothing happens in it. A shop's payments can all be next month, and a page of zeros says nothing. */
+function firstMonth({ entries }: AppState, { today, recurring, habits, dated = [] }: MoneyState): ISODate {
+  const next = dated.map((item) => item.date).filter((date) => date > today).sort()[0];
+  const empty = !entries.length && !recurring.length && !habits.length;
+  return `${(empty && next ? next : today).slice(0, 7)}-01`;
+}
+
 export function TodayPage() {
   const view = useApp();
   // A new starting day also starts the calendar again.
@@ -30,19 +41,19 @@ export function TodayPage() {
 }
 
 function Today({ view }: { view: AppView }) {
-  const { app, state, t, date } = view;
+  const { app, state, t, date, language } = view;
   const days = useMemo(() => forecast(state), [state]);
   const saving = useMemo(() => forecastSaving(state), [state]);
-  const [month, setMonth] = useState(`${state.today.slice(0, 7)}-01`);
+  const [month, setMonth] = useState(() => firstMonth(app, state));
   const [picked, setPicked] = useState(state.today);
   const calendar = useMemo(
     () =>
       calendarMonth(month, app, state, {
-        category: (id) => sampleCategories.find((category) => category.id === id)?.name ?? t("other"),
+        category: (id) => sampleName(sampleCategories.find((category) => category.id === id)?.name ?? t("other"), language),
         unplanned: t("unplanned"),
         saved: t("toGoals"),
       }),
-    [month, app, state, t],
+    [month, app, state, t, language],
   );
   const selected = calendar.find((day) => day.date === picked) ?? calendar[0];
   const shared = { view, month, days: calendar };
@@ -159,7 +170,9 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
           />
         )}
       </div>
-      <p className="overview-graph">{t("todayGraph")}</p>
+      <p className="overview-graph">
+        {t("todayGraph")} <span className="overview-tap">{t("todayTap")}</span>
+      </p>
       <BalanceChart view={view} state={state} days={days} height={height} namePayment />
     </div>
   );

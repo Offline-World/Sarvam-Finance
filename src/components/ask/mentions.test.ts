@@ -34,7 +34,7 @@ it("answers from the paper pointed at, with and without AI", async () => {
   const sent = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 503 }));
   vi.stubGlobal("fetch", sent);
   const send = (mentions: string[]) =>
-    askServer({ turnId: "t", text: "Net pay?", app: twoPapers, state: moneyState(twoPapers), mentions, before: [] }, new AbortController().signal, () => {});
+    askServer({ turnId: "t", text: "Net pay?", app: twoPapers, language: "en", state: moneyState(twoPapers), mentions, before: [] }, new AbortController().signal, () => {});
   await send(["b"]);
   await send([]);
   vi.unstubAllGlobals();

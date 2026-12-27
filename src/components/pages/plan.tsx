@@ -11,6 +11,7 @@ import { firstUnsafeDay } from "../app/plan";
 import { PlanEditor, type Editing } from "../app/plan-editor";
 import { changesBalance, newId, update } from "../app/store";
 import { Button, Field, readNumber, Safety } from "../app/ui";
+import { sampleName } from "../app/sample-names";
 import { useApp, type AppView } from "../app/use-app";
 import { Connector } from "../plan/connector";
 import { PlanChoice } from "../plan/plan-choice";
@@ -45,7 +46,7 @@ function Plan({ view }: { view: AppView }) {
       {t("edit")}
     </Button>
   );
-  const categoryName = (id: string) => sampleCategories.find((category) => category.id === id)?.name ?? t("other");
+  const categoryName = (id: string) => sampleName(sampleCategories.find((category) => category.id === id)?.name ?? t("other"), view.language);
   const recent = [...app.entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RECENT);
   const logExpense = () => {
     update((draft) => {
@@ -259,9 +260,11 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
   const [minimum, setMinimum] = useState(saved);
   const trial = useMemo(() => ({ ...state, minimumBalance: minimum }), [state, minimum]);
   const safe = useMemo(() => !firstUnsafeDay(trial, forecast(trial)), [trial]);
-  // Anything that isn't an amount is put back. The dial shows the most it can, and the box shows the rest.
+  const [wrong, setWrong] = useState(false);
+  // The dial shows the most it can, and the box shows the rest.
   const typed = (text: string) => {
     const amount = readNumber(text);
+    setWrong(!(amount >= 0));
     if (amount >= 0) setMinimum(Math.round(amount));
   };
   const max = Math.ceil(Math.max(20_000, saved * 1.5) / DIAL_ROUND) * DIAL_ROUND;
@@ -312,6 +315,7 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
             }}
           />
         </Field>
+        <p className="error" role="alert">{wrong && t("errMinimum")}</p>
         {minimum !== saved && (
           <div className="row">
             <Button
