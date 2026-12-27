@@ -1,4 +1,5 @@
 import type { FinanceFacts } from "../agent/tools";
+import { dispatchCopy } from "./dispatchAnswers";
 import { formatDate, formatMoney } from "./format";
 import type { Language } from "./languages";
 import { translate } from "./translate";
@@ -308,6 +309,25 @@ export function financeAnswer(tool: string, facts: unknown, language: Language):
     case "draft_expense": {
       const draft = facts as FinanceFacts<"draft_expense">;
       return fill(text.draft, { amount: money(draft.amount), name: draft.category, date: date(draft.date) });
+    }
+    case "check_dispatch": {
+      const check = facts as FinanceFacts<"check_dispatch">;
+      const words = dispatchCopy[language];
+      const now = check.after ?? check.before;
+      const checked = [check.shortEarlier, now].filter((day) => day !== null);
+      if (check.after) parts.push(words.changed);
+      for (const day of checked) {
+        parts.push(fill(words.left, { date: date(day.date), amount: money(day.left) }));
+        parts.push(day.short > 0 ? fill(words.below, { amount: money(day.short) }) : words.above);
+      }
+      for (const day of check.changedDays.filter((one) => one.date >= now.date)) {
+        parts.push(fill(words.endDay, { date: date(day.date), amount: money(day.endBalance) }));
+      }
+      if (checked.some((day) => day.short > 0)) {
+        const lower = check.mostToPay.filter((item) => item.amount > 0 && item.amount < item.planned);
+        for (const item of lower.slice(0, 2)) parts.push(fill(words.atMost, { name: item.name, amount: money(item.amount) }));
+      }
+      break;
     }
     default:
       throw new Error(`No finance answer for ${tool}`);

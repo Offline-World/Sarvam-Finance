@@ -1,0 +1,392 @@
+/*
+ * The station: a yellow name board over the departures. The home page keeps these colours in every theme.
+ */
+
+html .home.station {
+  color-scheme: light;
+  --page: #eeece6;
+  --card: #f8f7f3;
+  --panel: var(--card);
+  --soft: #e0ddd4;
+  --line: #cbc7bb;
+  --edge: #77746a;
+  --ink: #111111;
+  --muted: #55534c;
+  --hover: #1111110d;
+  --accent: #ffc80a;
+  --accent-soft: #ffd84d;
+  --on-accent: #111111;
+  --on-accent-muted: #3d3000;
+  --button: #111111;
+  --on-button: #ffc80a;
+  --focus: #111111;
+  --good: #0b6b3a;
+  --bad: #b3260e;
+  --unsafe-stack: #b3260e;
+  --floor: #d8d4c8;
+  --label: transparent;
+  --graph: #ffc80a;
+  --on-graph: #111111;
+  --phone: #111111;
+  --on-phone: #eeece6;
+  /* Khand has no Telugu or Tamil, so those letters fall through to Anek. */
+  --display: var(--font-display), var(--font-telugu), var(--font-tamil), var(--font-kannada), var(--font-malayalam),
+    var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi), var(--font-odia), sans-serif;
+  min-height: 100svh;
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* The name and the language, on the first screen, so it says whose page it is. */
+.home-bar {
+  /* The logo is drawn black with a yellow line on the yellow sign. */
+  --accent: #111111;
+  --on-accent: #ffc80a;
+  position: relative;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 80px;
+  padding: 0 var(--side);
+  border-bottom: 12px double #111111;
+  background: #ffc80a;
+  color: #111111;
+}
+
+/* The opening starts behind the header, so the two make one screen. A storage notice above it pushes it down. */
+.home .hero:first-child {
+  margin-top: -80px;
+}
+
+/* On the yellow signs the language is lettering, not a white box. */
+.home :is(.home-bar, .station-bar) .glide-select__trigger {
+  width: auto;
+  min-width: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.station-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.station-more:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.station-sign {
+  /* The logo is drawn black with a yellow line on the yellow sign. */
+  --accent: #111111;
+  --on-accent: #ffc80a;
+  padding: 24px var(--side) 32px;
+  border-bottom: 12px double #111111;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.station-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.station-tabs {
+  display: flex;
+  overflow-x: auto;
+  margin-left: auto;
+  border: 2px solid #111111;
+  border-radius: 2px;
+  font-family: var(--display);
+}
+
+.station-tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.station-tabs button + button {
+  border-left: 2px solid #111111;
+}
+
+.station-tabs button:hover {
+  background: #ffd84d;
+}
+
+.station-tabs button[aria-pressed="true"] {
+  background: #111111;
+  color: #ffc80a;
+}
+
+.station-tabs button:focus-visible {
+  outline: 3px solid #111111;
+  outline-offset: -6px;
+}
+
+.station-tabs button[aria-pressed="true"]:focus-visible {
+  outline-color: #ffc80a;
+}
+
+.station-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 48px;
+  margin-top: 24px;
+}
+
+.station-question h2 {
+  flex: 0 1 12ch;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(3.5rem, 7.8vw, 7rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.station-question h2:is(:lang(hi), :lang(te), :lang(ta), :lang(kn), :lang(ml), :lang(bn), :lang(gu), :lang(pa), :lang(or), :lang(mr)) {
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.station-also {
+  font-family: var(--display);
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.station-also p {
+  margin: 0;
+}
+
+.station-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px clamp(24px, 4vw, 64px);
+  padding: 32px var(--side) 48px;
+}
+
+.station-main {
+  scroll-margin-top: 16px;
+}
+
+.station-sample {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+/* The figure, with its signal standing beside it. */
+.station-answer {
+  container-type: inline-size;
+}
+
+.station-figure {
+  --signal: 112px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.station-signal {
+  position: relative;
+  flex: none;
+  width: var(--signal);
+  height: calc(var(--signal) * 1.36);
+}
+
+.station-signal canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.station-answer h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: normal;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.station-answer p {
+  max-width: 36ch;
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+
+.station-answer > p:empty {
+  display: none;
+}
+
+.station-answer .station-amount {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  /* As large as its digits allow beside the signal: ₹18,200 and ₹1,35,000 both stay on one line. */
+  font-size: clamp(2.5rem, (100cqi - var(--signal) - 12px) / (var(--digits) * 0.44), 5.5rem);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.station-amount[data-low] {
+  color: var(--bad);
+}
+
+.station-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.station-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 2px solid #111111;
+  border-radius: 2px;
+  background: var(--button);
+  color: var(--on-button);
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.station-button-second {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* The microphone, in the shape of the other buttons, and the main one. */
+.station-actions .home-voice-ring,
+.station-actions .home-voice > .row {
+  width: 100%;
+  border-radius: 2px;
+}
+
+.station-actions .home-voice-mic {
+  flex: 1;
+  justify-content: center;
+  min-height: 56px;
+  border-radius: 2px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+}
+
+.station-actions .home-voice-mic:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.station-actions .home-voice :is(button, textarea) {
+  border-radius: 2px;
+}
+
+.station-actions .home-voice:has(form, .home-voice-answer) {
+  margin-bottom: 12px;
+}
+
+/* No empty line under the button until there is something to say. */
+.station-actions .home-voice [role="status"]:empty {
+  display: none;
+}
+
+.station-button:hover {
+  box-shadow: 0 4px 12px #11111133;
+}
+
+.station-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The way out is the same yellow sign as the way in. */
+.home .home-foot {
+  align-items: center;
+  padding-block: 40px;
+  border-top: 12px double #111111;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.home-foot p {
+  flex: 1 1 32ch;
+  max-width: 48ch;
+  margin: 0;
+}
+
+@media (max-width: 999px) {
+  .station-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 24px 32px;
+  }
+
+  .station-also {
+    font-size: 1.25rem;
+    text-align: left;
+  }
+}
+
+@media (max-width: 659px) {
+  .station-sign {
+    padding-block: 12px 24px;
+  }
+
+  .station-bar {
+    justify-content: space-between;
+  }
+
+  /* On a row of their own, a third each. */
+  .station-tabs {
+    order: 1;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .station-tabs button {
+    flex: 1 0 auto;
+    padding: 0 8px;
+  }
+
+  .station-question {
+    margin-top: 16px;
+  }
+
+  .station-question h2 {
+    flex-basis: 100%;
+  }
+
+  .station-figure {
+    --signal: 88px;
+  }
+}

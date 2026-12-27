@@ -29,6 +29,13 @@ describe("the agent", () => {
     expect(result).toMatchObject({ role: "tool", tool_call_id: "call-0", content: expect.stringContaining('"perMonth":16000') });
   });
 
+  it("writes rupees with Indian commas, whatever the model wrote", async () => {
+    modelCalls(["get_overview", {}]);
+    modelSays("From ₹130,000 and ₹ 1200000.50 to ₹65,000, ₹1,20,000, ₹500 and ₹5, at 100,000 steps.");
+    const outcome = await ask("₹130000, ₹1200000.50, ₹120000, ₹500, ₹5, 100000?");
+    expect(outcome).toMatchObject({ text: "From ₹1,30,000 and ₹ 12,00,000.50 to ₹65,000, ₹1,20,000, ₹500 and ₹5, at 100,000 steps." });
+  });
+
   it("can use several tools, then another after reading them", async () => {
     modelCalls(["get_goals", { goalId: "laptop" }], ["find_savings", {}]);
     modelCalls(["what_if", { amounts: [{ id: "gym", perMonth: 0 }] }]);

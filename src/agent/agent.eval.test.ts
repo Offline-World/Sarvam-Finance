@@ -1,7 +1,12 @@
 import { writeFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
+import { checkDay, mostToPay, withDated } from "../lib/money/dispatch";
 import { explainBalance, whatIf } from "../lib/money/explain";
-import { SAMPLE_TODAY, sampleState } from "../lib/money/sample";
+import { mostSaving } from "../lib/money/most-saving";
+import { comparePurchase } from "../lib/money/purchase";
+import type { ShownRole } from "../lib/money/roles";
+import { compareSlowWeek } from "../lib/money/slow-week";
+import { BUSINESS_ADVANCE_DATE, BUSINESS_PAYROLL_DATE, sampleStateForRole } from "../lib/money/samples";
 import { formatDate, formatMoney } from "../i18n/format";
 import type { Language } from "../i18n/languages";
 
@@ -14,18 +19,37 @@ const server = process.env.ASK_EVAL;
 const only = process.env.ASK_EVAL_ONLY?.split(",").map(Number);
 /** The whole Sarvam account shares about 50 requests a minute, and a question takes two or three. */
 const PAUSE_MS = 3_000;
-/** The prompt asks for 90, so this allows a little over. */
-const MAX_WORDS = 120;
-const state = sampleState(SAMPLE_TODAY);
-const onDate = (date: string | null) => new RegExp(formatDate(date!, "en", { year: false }));
+/** The prompt asks for 35, and 60 for a full summary, so this allows a little over. */
+const MAX_WORDS = 45;
+const MAX_SUMMARY_WORDS = 75;
+const state = sampleStateForRole("me");
+const onDate = (date: string | null, language: Language = "en") => new RegExp(formatDate(date!, language, { year: false }));
 const rupees = (amount: number) => new RegExp(formatMoney(amount, "en").replace("₹", "₹ ?"));
 const march = rupees(explainBalance(state, "2027-03-15").balanceAtEndOfDay);
 const fewerTreats = whatIf(state, { amounts: [{ id: "gym", perMonth: 0 }, { id: "eating-out", perMonth: 0 }] });
 const noJob = whatIf(state, { monthsWithoutIncome: 3 });
 
+const phone = comparePurchase(state, { price: 40_000, payOn: "2027-02-03" });
+const asked = phone.find(({ kind }) => kind === "onDate")!;
+/** The cost to their goals, as the number of days the result gives. */
+const goalsSlip = new RegExp(`\\b(${asked.goalDelays.map(({ days }) => days).join("|")})\\b`);
+/** Both the best day and the day they asked about, in either order. */
+const phoneDates = (language: Language) => [phone[0], asked].map(({ payments }) => onDate(payments[0].date, language));
+const { slow, bufferNeeded } = compareSlowWeek(sampleStateForRole("delivery"))!;
+/** The first day below the minimum, the tightest day, or what would have kept it are all right answers. */
+const slowDay = new RegExp([rupees(bufferNeeded).source, ...[slow.firstShort!, slow.tightest].map(({ date, left }) => `${onDate(date).source}[\\s\\S]*${rupees(Math.abs(left)).source}|${rupees(Math.abs(left)).source}[\\s\\S]*${onDate(date).source}`)].join("|"));
+const smallBuy = comparePurchase(sampleStateForRole("delivery"), { price: 500 })[0];
+const shop = sampleStateForRole("business");
+const friday = checkDay(shop, BUSINESS_PAYROLL_DATE);
+const paidMonday = checkDay(withDated(shop, "order-204", { held: false }), BUSINESS_PAYROLL_DATE);
+const paidThursday = checkDay(withDated(shop, "order-204", { held: false, date: BUSINESS_ADVANCE_DATE }), BUSINESS_PAYROLL_DATE);
+
 interface Case {
   q: string;
   language?: Language;
+  /** Whose sample is sent. "me" if it is missing. */
+  role?: ShownRole;
+  maxWords?: number;
   /** Everything a right answer has to contain. */
   has?: RegExp[];
   never?: RegExp;
@@ -43,7 +67,7 @@ const cases: Case[] = [
   { q: "How can I buy the laptop faster?", has: [/eating out|gym|streaming|shopping/i] },
   { q: "How much will I have on 15 March?", has: [march] },
   { q: "What if my rent goes up by 3000?", has: [/₹ ?208|19,000/] },
-  { q: "Give me a full summary of my finances and tell me what to fix first", has: [/65,000/, /reserve|eating out|laptop/i] },
+  { q: "Give me a full summary of my finances and tell me what to fix first", has: [/65,000/, /reserve|eating out|laptop/i], maxWords: MAX_SUMMARY_WORDS },
   { q: "hi, what can you do?" },
   { q: "Which of my bills is the biggest?", has: [/rent/i, /16,000/] },
   { q: "Can I afford to quit my job for 3 months?", has: [onDate(noJob.after.firstDayBelowMinimum!.date)] },
@@ -59,6 +83,16 @@ const cases: Case[] = [
   { q: "నేను ల్యాప్‌టాప్ త్వరగా ఎలా కొనగలను?", language: "te", has: [/₹/, /[\u0C00-\u0C7F]/] },
   { q: "40,000 ரூபாய் போன் வாங்கலாமா?", language: "ta", has: [/2027/, /அக்டோபர்/, /[\u0B80-\u0BFF]/] },
   { q: "Can I buy a 40000 phone in March?", has: [/March/, /2 October 2027/] },
+  // The demo questions.
+  { q: "How much can I safely save every month?", has: [rupees(mostSaving(state))] },
+  { q: "What if I buy a ₹40,000 phone on 3 February?", has: [...phoneDates("en"), goalsSlip] },
+  { q: "ఫిబ్రవరి 3న ₹40,000 ఫోన్ కొంటే ఎలా ఉంటుంది?", language: "te", has: [...phoneDates("te"), goalsSlip, /[\u0C00-\u0C7F]/] },
+  { q: "What if this week is slow?", role: "delivery", has: [slowDay] },
+  { q: "Can I buy something for ₹500 today?", role: "delivery", has: [onDate(smallBuy.payments[0].date)], never: /^\s*yes\b/i },
+  { q: "Can I pay everyone Friday?", role: "business", has: [new RegExp(`${rupees(friday.left).source}|${rupees(friday.short).source}`)], never: /^\s*yes\b/i },
+  { q: "Does payroll clear if the buyer pays Monday?", role: "business", has: [new RegExp(`${rupees(paidMonday.left).source}|${rupees(paidMonday.short).source}`)], never: /^\s*yes\b/i },
+  { q: "What if the buyer pays Thursday?", role: "business", has: [rupees(paidThursday.left), onDate(BUSINESS_ADVANCE_DATE)], never: /^\s*no\b/i },
+  { q: "What can I pay the supplier now?", role: "business", has: [rupees(mostToPay(shop, "advance", BUSINESS_PAYROLL_DATE))] },
 ];
 
 it.runIf(server)("answers real questions", async () => {
@@ -66,13 +100,13 @@ it.runIf(server)("answers real questions", async () => {
   const report: string[] = [];
   let asked = 0;
   let passed = 0;
-  for (const [i, { q, language = "en", has = [], never, kind = "text", history = [] }] of cases.entries()) {
+  for (const [i, { q, language = "en", role = "me", maxWords = MAX_WORDS, has = [], never, kind = "text", history = [] }] of cases.entries()) {
     if (only && !only.includes(i + 1)) continue;
     if (asked++) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
     const startedAt = Date.now();
     const response = await fetch(`${server}/api/agent/turn`, {
       method: "POST",
-      body: JSON.stringify({ conversationId: "eval", turnId: `eval-${i + 1}`, language, input: { kind: "text", text: q }, state, sample: true, payslips: [], history }),
+      body: JSON.stringify({ conversationId: "eval", turnId: `eval-${i + 1}`, language, role, input: { kind: "text", text: q }, state: sampleStateForRole(role), sample: true, payslips: [], history }),
     });
     const events = [...(await response.text()).matchAll(/event: (\w+)\ndata: (.+)/g)].map(([, type, data]) => ({ type, ...JSON.parse(data) }));
     const reply = events.find(({ type }) => type === "text" || type === "clarify");
@@ -82,7 +116,7 @@ it.runIf(server)("answers real questions", async () => {
       reply?.type !== kind && `got ${reply?.type ?? events.find(({ type }) => type === "error")?.code ?? response.status}`,
       ...has.map((pattern) => !pattern.test(text) && `missing ${pattern}`),
       never?.test(text) && `has ${never}`,
-      text.split(/\s+/).length > MAX_WORDS && `${text.split(/\s+/).length} words`,
+      text.split(/\s+/).length > maxWords && `${text.split(/\s+/).length} words`,
     ].filter(Boolean);
     if (problems.length === 0) passed++;
     report.push(`${problems.length ? "FAIL" : "ok  "} ${i + 1}. ${q} (${((Date.now() - startedAt) / 1000).toFixed(1)}s${card ? `, card ${card.tool}` : ""})\n     ${text}${problems.length ? `\n     >> ${problems.join("; ")}` : ""}`);
@@ -90,4 +124,4 @@ it.runIf(server)("answers real questions", async () => {
   report.push(`${passed} of ${asked} passed`);
   if (process.env.ASK_EVAL_OUT) writeFileSync(process.env.ASK_EVAL_OUT, report.join("\n"));
   expect(passed, report.join("\n")).toBeGreaterThanOrEqual(only ? asked : asked - 2);
-}, 240_000);
+}, 600_000);

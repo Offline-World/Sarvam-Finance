@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { readMoneyState } from "@/agent/state";
 import { runTool, toolCatalog } from "@/agent/tools";
+import { addDays } from "@/lib/money/dates";
 import { sampleCategories } from "@/lib/money/sample";
 import { understand } from "../ask/understand";
 import { readOwnNumbers } from "./own-numbers";
@@ -46,9 +47,12 @@ it("works with every tool, with no database and none of the sample's numbers", a
     plan_break: { type: "emergency", amount: 20_000, date: state.today }, get_cash_flow: {}, get_goals: {}, find_savings: {},
     check_purchase: { price: 30_000 }, draft_expense: { amount: 200, date: state.today, category: "Lunch" },
     get_overview: {}, explain_balance: { month: "2027-02" }, what_if: { oneOff: { direction: "in", amount: 5_000 } },
+    check_dispatch: { date: state.today }, check_slow_week: {},
   };
+  // The form asks for a monthly salary, so a week can only be compared once there is a payout on a date.
+  const payout = { id: "week", name: "Week 1 payout", direction: "in" as const, amount: 5_000, date: addDays(state.today, 2) };
   for (const { name } of toolCatalog.filter((tool) => tool.name !== "search_documents"))
-    expect(await runTool(state, name, inputs[name]), name).toMatchObject({ status: "ok" });
+    expect(await runTool(name === "check_slow_week" ? { ...state, dated: [payout] } : state, name, inputs[name]), name).toMatchObject({ status: "ok" });
 });
 
 it.each([
