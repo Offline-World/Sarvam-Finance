@@ -2,7 +2,7 @@
 
 import { Calendar03Icon, File02Icon, Mic01Icon, PlusSignIcon, SentIcon, StopIcon, Target02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import type { AppView } from "../app/use-app";
@@ -20,28 +20,34 @@ const ADD_PAPER = "add-paper";
 const MOST_LINES = 5;
 
 /** The unsent question. It outlives the page, so going to Papers and back doesn't lose it. */
-const unsent = { text: "" };
+const unsent = { text: "", spoken: false };
 
 /** Point the next question at something before the page opens. Anything already typed stays. */
 export function mentionNext({ name }: Mention) {
   if (!unsent.text.includes(`@${name}`)) unsent.text = `${unsent.text.trimEnd()} @${name} `.trimStart();
 }
 
+export interface ComposerHandle {
+  editTranscript: (question: string) => void;
+}
+
 interface Props {
+  ref?: Ref<ComposerHandle>;
   view: AppView;
   /** Goals, bills and papers a question can name with "@". */
   items: Mention[];
   placeholder: string;
   busy: boolean;
-  onSend: (question: string) => void;
+  onSend: (question: string, spoken: boolean) => void;
   onStop: () => void;
   onAddPaper: () => void;
 }
 
 /** Where a question is typed, spoken, or pointed at something. "+" and "@" open the same list. */
-export function Composer({ view, items, placeholder, busy, onSend, onStop, onAddPaper }: Props) {
+export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, onAddPaper }: Props) {
   const { t, language, app } = view;
   const [draft, setDraft] = useState(unsent.text);
+  const spoken = useRef(unsent.spoken);
   const [menu, setMenu] = useState<"plus" | "typed" | null>(null);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -69,7 +75,16 @@ export function Composer({ view, items, placeholder, busy, onSend, onStop, onAdd
   }, []);
   useEffect(() => {
     unsent.text = draft;
+    unsent.spoken = spoken.current;
   }, [draft]);
+  useImperativeHandle(ref, () => ({
+    editTranscript(question) {
+      spoken.current = true;
+      setDraft(question);
+      setMenu(null);
+      input.current?.focus();
+    },
+  }), []);
   useLayoutEffect(() => {
     const box = input.current!;
     box.style.height = "0";
@@ -106,7 +121,8 @@ export function Composer({ view, items, placeholder, busy, onSend, onStop, onAdd
 
   const send = () => {
     if (busy || !draft.trim()) return;
-    onSend(draft.trim());
+    onSend(draft.trim(), spoken.current);
+    spoken.current = false;
     setDraft("");
     show(null);
     dictation.clear();
@@ -120,7 +136,10 @@ export function Composer({ view, items, placeholder, busy, onSend, onStop, onAdd
     const heard = await dictation.start();
     if (!here.current) return;
     setListening(false);
-    if (heard) setDraft((typed) => (typed.trim() ? `${typed.trimEnd()} ${heard.text}` : heard.text));
+    if (heard) {
+      spoken.current = true;
+      setDraft((typed) => (typed.trim() ? `${typed.trimEnd()} ${heard.text}` : heard.text));
+    }
     input.current?.focus();
   };
 
@@ -203,8 +222,10 @@ export function Composer({ view, items, placeholder, busy, onSend, onStop, onAdd
           aria-controls={open ? id : undefined}
           aria-activedescendant={open ? `${id}-${rows[at]}` : undefined}
           onChange={(event) => {
-            setDraft(event.target.value);
-            const word = typing(event.target.value, event.target.selectionStart);
+            const text = event.target.value;
+            if (!text.trim()) spoken.current = false;
+            setDraft(text);
+            const word = typing(text, event.target.selectionStart);
             show(word ? "typed" : null, word?.[1]);
           }}
           onKeyDown={press}

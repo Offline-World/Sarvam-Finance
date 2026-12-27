@@ -681,4 +681,13 @@ export const te: Partial<Record<TextKey, string>> = {
   bizChangeHeld: "మీరు ఈ పత్రాన్ని మళ్లీ కన్ఫర్మ్ చేసే వరకు ఆర్డర్ {n} ఆగి ఉంటుంది.",
   bizChange: "మార్చండి",
   bizSeeOrder: "డిస్పాచ్ తెరవండి",
+
+  // Step 8b
+  voiceCheckLabel: "నేను సరిగ్గా అర్థం చేసుకున్నానా?",
+  voiceCheckYes: "అవును",
+  voiceCheckChange: "మార్చండి",
+  voiceCheckSpent: "మీ ఖర్చు",
+  voiceCheckOrder: "ఆర్డర్ {n}",
+  voiceCheckPays: "{d} రోజు డబ్బు వస్తుంది",
+  voiceCheckPayOn: "{d} రోజు కడతారు",
 };
