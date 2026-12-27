@@ -19,6 +19,8 @@ import { switchRole } from "../app/store";
 import type { AppView } from "../app/use-app";
 import { StationBoard, type BoardRow } from "../station/station-board";
 import "../station/station.css";
+import { EXAMPLE_REQUEST } from "./example";
+import { HearExample } from "./hear-example";
 import { useAsset } from "./use-asset";
 import { boardMoves, fitRows, payrollAnswer, phoneAnswer, PHONE_ON, PHONE_PRICE, purchaseMoves, type BoardMove, type MoveStatus } from "./board-rows";
 import "./station-hero.css";
@@ -90,6 +92,7 @@ interface Props {
 export function StationHero({ view, t, onOwn }: Props) {
   const phone = usePhoneScreen();
   const [moment, setMoment] = useState<VoiceMoment | null>(null);
+  const [example, setExample] = useState(false);
   // The sample until the browser's saved numbers are known, so the page is readable straight away.
   const language = view?.language ?? "en";
   const role = view?.app.role ?? "me";
@@ -103,7 +106,11 @@ export function StationHero({ view, t, onOwn }: Props) {
   const size = phone ? 4 : 5;
   // A spoken question about buying something turns the board to its answer, until the next question.
   const asked = moment?.turn;
-  const moves = asked?.result.tool === "purchase" ? purchaseMoves(asked.state, asked.result.inputs) : boardMoves(state, 5);
+  // The recording is about the made-up salaried person, and it gives way to a question of the visitor's own.
+  const canHear = role === "me" && !own;
+  const hearing = example && canHear && (!moment || moment.phase === "ready");
+  const moves = asked?.result.tool === "purchase" ? purchaseMoves(asked.state, asked.result.inputs)
+    : hearing ? purchaseMoves(state, EXAMPLE_REQUEST) : boardMoves(state, 5);
   const rows = fitRows(moves, size).map((move) => boardRow(move, language, t));
   while (rows.length < size) rows.push(EMPTY_ROW);
 
@@ -146,7 +153,7 @@ export function StationHero({ view, t, onOwn }: Props) {
   }
 
   const main = useRef<HTMLDivElement>(null);
-  const turnedFor = asked?.result.tool === "purchase" ? asked.id : null;
+  const turnedFor = asked?.result.tool === "purchase" ? asked.id : hearing ? "example" : null;
   useEffect(() => {
     // On a phone the board is above the microphone, so it would turn where nobody can see it.
     if (!turnedFor || !main.current || main.current.getBoundingClientRect().top >= 0) return;
@@ -216,6 +223,7 @@ export function StationHero({ view, t, onOwn }: Props) {
           <Link className="station-more" href={role === "business" ? "/dispatch" : "/today"}>
             {t(role === "business" ? "homeOpenDispatch" : "homeSeeYear")}
           </Link>
+          {canHear && <HearExample language={language} t={t} open={hearing} onOpen={() => setExample(true)} />}
         </section>
       </div>
     </>

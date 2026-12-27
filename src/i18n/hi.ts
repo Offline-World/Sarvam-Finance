@@ -609,6 +609,8 @@ export const hi: Partial<Record<TextKey, string>> = {
   homeFridayNote: "आपके मिनिमम से {short} कम। ग्राहक से आने वाले {held} अब भी अटके हैं।",
   homeAskAloud: "अगर ऐसा हो तो?",
   homeSeeYear: "पूरे साल का हिसाब देखें",
+  hearExample: "एक उदाहरण सुनें",
+  hearExampleNote: "उदाहरण, पहले से रिकॉर्ड किया हुआ",
   homeOpenDispatch: "शुक्रवार का डिस्पैच खोलें",
   homeTightNote: "आपके आँकड़ों के हिसाब से वह दिन {date} है।",
   storyOneTitle: "रोज़ एक-दो रुपये तो सभी खर्च करते हैं।",

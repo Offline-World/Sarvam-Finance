@@ -604,6 +604,8 @@ export const en = {
   homeFridayNote: "{short} below your minimum. {held} from a buyer is still held.",
   homeAskAloud: "Ask “what if?”",
   homeSeeYear: "See your whole year",
+  hearExample: "Hear an example",
+  hearExampleNote: "An example, recorded earlier",
   homeOpenDispatch: "Open Friday dispatch",
   homeTightNote: "That is {date}, with your numbers.",
   storyOneTitle: "Everybody spends a penny every day.",
