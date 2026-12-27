@@ -27,13 +27,9 @@ Everything uses made-up sample plans, so you don't need to sign up or enter anyt
 
 ```mermaid
 flowchart LR
-    A["You ask,<br>by voice or typing"] --> B["Saaras<br>writes it down"]
-    B --> C["DeepSeek on<br>Sarvam Token Factory<br>picks a tool"]
-    C --> D["Money engine<br>works out every day"]
-    D --> C
-    C --> E["Number check<br>against the results"]
-    E --> F["Answer, board<br>and picture"]
-    F --> G["Bulbul<br>reads it aloud"]
+    A["Saaras writes<br>it down"] --> B["DeepSeek<br>picks a tool"]
+    B <--> C["Our engine<br>calculates"]
+    B --> D["We check it,<br>Bulbul reads it"]
 ```
 
 1. **You check what it heard.** Your words go into a box you can edit. Before a spoken purchase, emergency, expense or Dispatch change is answered, the app shows the day and amount it understood, with **Yes** and **Change**.
@@ -151,11 +147,8 @@ A question can use several tools. For each one the app allows up to six tool cal
 
 ```mermaid
 flowchart LR
-    A["You ask a<br>Sarvam agent"] --> B["The agent picks<br>a PennyFlow tool"]
-    B -->|MCP| C["PennyFlow server<br>checks the inputs"]
-    C --> D["Money engine"]
-    D -->|figures| B
-    B --> E["The agent answers"]
+    A["Sarvam<br>agent"] <-->|MCP| B["PennyFlow<br>server"]
+    B <--> C["Money<br>engine"]
 ```
 
 | | |
