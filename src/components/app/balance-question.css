@@ -1,0 +1,12 @@
+.balance-question {
+  max-width: 720px;
+}
+
+.balance-question h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.balance-question .field {
+  max-width: 320px;
+}

@@ -276,6 +276,16 @@ export function lastDay({ mode, core }: AppState): ISODate {
   return mode === "own" ? todayInIndia() : core.today;
 }
 
+/** Own numbers from an earlier day: the forecast has already taken out the usual spending since then. */
+export function balanceIsOld({ mode, core }: AppState, today: ISODate): boolean {
+  return mode === "own" && core.today < today;
+}
+
+/** A balance someone saves is true as of now, so their forecast starts from today. The sample keeps its date. */
+export function setBalance(draft: AppState, balance: number) {
+  Object.assign(draft.core, { balance, today: lastDay(draft) });
+}
+
 /** A balance someone typed in already includes everything they paid before that day. */
 export function changesBalance({ mode, core }: AppState, date: ISODate): boolean {
   return mode === "sample" || date >= core.today;

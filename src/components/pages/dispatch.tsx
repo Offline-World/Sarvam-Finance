@@ -3,12 +3,13 @@
 import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/i18n";
 import { addDays, addMonths, type ISODate } from "@/lib/money/dates";
-import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
+import { checkDay, withDated } from "@/lib/money/dispatch";
 import { forecast } from "@/lib/money/forecast";
 import { switchRole } from "../app/store";
 import { BigAmount, Button, Field, Safety } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { DispatchBoard } from "../dispatch/board";
+import { checkUntil, mostUntil } from "../dispatch/check";
 import { OrderPanel } from "../dispatch/order";
 import { dispatchRows, usualPayday } from "../dispatch/rows";
 import "../dispatch/dispatch.css";
@@ -59,25 +60,30 @@ function Dispatch({ view }: { view: AppView }) {
   const paidOn = payment && inYear(paidText) ? paidText : null;
   const paying = supplier && advance !== null ? Math.min(advance, supplier.amount) : null;
 
-  const { trial, now, day, most, atMost, paidDay } = useMemo(() => {
+  const { trial, now, day, answer, most, atMost, paidDay } = useMemo(() => {
     const paid = paidOn && payment ? withDated(state, payment.id, { held: false, date: paidOn }) : state;
     const tried = supplier && paying !== null ? withDated(paid, supplier.id, { amount: paying }) : paid;
-    const top = supplier ? mostToPay(paid, supplier.id, payday) : 0;
+    const top = supplier ? mostUntil(paid, supplier.id, payday) : 0;
     return {
       trial: tried,
       now: checkDay(state, payday),
       day: checkDay(tried, payday),
+      answer: checkUntil(tried, payday),
       most: top,
-      atMost: supplier ? checkDay(withDated(paid, supplier.id, { amount: top }), payday) : null,
+      atMost: supplier ? checkUntil(withDated(paid, supplier.id, { amount: top }), payday) : null,
       paidDay: paidOn ? forecast(tried, { through: paidOn }).at(-1)! : null,
     };
   }, [state, payment, supplier, payday, paidOn, paying]);
   const rows = useMemo(() => dispatchRows(trial, app.orders, payday), [trial, app.orders, payday]);
 
-  const trying = paidOn !== null || paying !== null;
   const minimum = formatMoney(state.minimumBalance);
+  /** Money that comes in later must not make an earlier gap look fine. */
+  const earlier = answer.date < payday && (
+    <p className="error">{t("dayEarlier", { d: longDate(answer.date), a: formatMoney(answer.short), m: minimum })}</p>
+  );
+  const trying = paidOn !== null || paying !== null;
   const waiting = (trial.dated ?? []).filter((item) => item.direction === "in" && item.held);
-  const late = (trial.dated ?? []).filter((item) => item.direction === "in" && !item.held && item.date >= payday);
+  const late = (trial.dated ?? []).filter((item) => item.direction === "in" && !item.held && item.date >= answer.date);
   const openOrder = (id: string) => {
     setChosen(id);
     heading.current?.focus();
@@ -95,11 +101,13 @@ function Dispatch({ view }: { view: AppView }) {
         <div className="dispatch-answer" role="status">
           <p>{t("leftOn", { d: longDate(payday) })}</p>
           <BigAmount amount={day.left} />
-          <Safety safe={day.short === 0} t={t} />
-          <p>{day.short > 0 ? t("dayShort", { a: formatMoney(day.short), m: minimum }) : t("dayClear", { m: minimum })}</p>
-          {day.short > 0 &&
+          <Safety safe={answer.short === 0} t={t} />
+          {earlier || (
+            <p>{day.short > 0 ? t("dayShort", { a: formatMoney(day.short), m: minimum }) : t("dayClear", { m: minimum })}</p>
+          )}
+          {answer.short > 0 &&
             waiting.map((item) => <p key={item.id}>{t("dayHeld", { n: item.name, a: formatMoney(item.amount) })}</p>)}
-          {day.short > 0 &&
+          {answer.short > 0 &&
             late.map((item) => <p key={item.id}>{t("dayLate", { n: item.name, d: longDate(item.date) })}</p>)}
           {trying && (
             <p className="note">
@@ -133,6 +141,7 @@ function Dispatch({ view }: { view: AppView }) {
             />
           </Field>
           <p>{t("leftOnDay", { d: longDate(payday), a: formatMoney(day.left) })}</p>
+          {earlier}
         </section>
 
         {payment && (
@@ -150,6 +159,7 @@ function Dispatch({ view }: { view: AppView }) {
             {paidDay ? (
               <div role="status">
                 <p>{t("lateResult", { d: longDate(payday), a: formatMoney(day.left), b: formatMoney(now.left) })}</p>
+                {earlier}
                 <p>{t("lateEnds", { d: longDate(paidDay.date), a: formatMoney(paidDay.balance) })}</p>
               </div>
             ) : (
@@ -175,7 +185,7 @@ function Dispatch({ view }: { view: AppView }) {
               />
             </label>
             {atMost && atMost.short > 0 ? (
-              <p>{t("mostNothing", { d: longDate(payday), m: minimum })}</p>
+              <p>{t("mostNothing", { d: longDate(atMost.date), m: minimum })}</p>
             ) : (
               <>
                 <p>{t("mostToPay", { a: formatMoney(most), m: minimum, d: longDate(payday) })}</p>

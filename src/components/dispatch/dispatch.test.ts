@@ -3,6 +3,7 @@ import { BUSINESS_ADVANCE_DATE, BUSINESS_ORDER_DATE, BUSINESS_PAYROLL_DATE } fro
 import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
 import { forecast } from "@/lib/money/forecast";
 import { moneyState } from "../app/plan";
+import { checkUntil, mostUntil } from "./check";
 import { dispatchRows, usualPayday } from "./rows";
 
 const SHOP = "sarvam-finance:business";
@@ -134,4 +135,27 @@ it("opens business numbers saved by the first version of this page", async () =>
   expect(store.getStorageTrouble()).toBeNull();
   expect(store.getApp()).toMatchObject({ edited: true, orders });
   expect(board(store)).toContainEqual(["order-204", "2027-01-11", 1_20_000, "onTime"]);
+});
+
+it("never lets later income hide a day that can't be paid", async () => {
+  const state = moneyState((await open()).getApp());
+  const monday = withDated(state, "order-204", { held: false, date: BUSINESS_ORDER_DATE });
+  // The day after the buyer pays looks fine alone.
+  expect(checkDay(monday, "2027-01-12")).toMatchObject({ short: 0 });
+  expect(checkUntil(monday, "2027-01-12")).toEqual({ date: BUSINESS_PAYROLL_DATE, left: 10_000, short: 15_000 });
+  expect(mostUntil(monday, "advance", "2027-01-12")).toBe(25_000);
+  expect(checkUntil(withDated(monday, "advance", { amount: 25_000 }), "2027-01-12")).toEqual({ date: "2027-01-12", left: 1_45_000, short: 0 });
+
+  // Wages due that day don't "clear" either, although Monday's money covers them.
+  const wages = { id: "wages", name: "Wages", direction: "out" as const, amount: 5_000, date: "2027-01-12" };
+  const later = dispatchRows({ ...monday, dated: [...monday.dated!, wages] }, [], "2027-01-12");
+  expect(later.slice(2).map(({ id, status }) => [id, status])).toEqual([["payroll", "tooLow"], ["order-204", "onTime"], ["wages", "onTime"]]);
+
+  const thursday = withDated(state, "order-204", { held: false, date: BUSINESS_ADVANCE_DATE });
+  expect(checkUntil(thursday, "2027-01-12")).toMatchObject({ date: "2027-01-12", short: 0 });
+  expect(mostUntil(thursday, "advance", "2027-01-12")).toBe(40_000);
+
+  // The gap is before the supplier is paid, so paying less can't close it.
+  const early = { ...state, dated: [...state.dated!, { id: "rent", name: "Rent", direction: "out" as const, amount: 1_20_000, date: "2027-01-02" }] };
+  expect(checkUntil(withDated(early, "advance", { amount: 0 }), BUSINESS_PAYROLL_DATE)).toMatchObject({ date: "2027-01-02", short: 10_000 });
 });

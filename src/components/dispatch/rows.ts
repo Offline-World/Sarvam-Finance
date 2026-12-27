@@ -1,4 +1,5 @@
 import type { Order } from "../app/store";
+import { checkUntil } from "./check";
 import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { forecast, isBelowMinimum } from "@/lib/money/forecast";
 import type { MoneyState } from "@/lib/money/types";
@@ -34,6 +35,7 @@ export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate
     .filter(({ date }) => date > state.today && date <= end)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, ROWS);
+  const covered = checkUntil(state, payday).short === 0;
   const lows = new Map(forecast(state, { through: end }).map(({ date, low }) => [date, low]));
 
   const rows = moves.flatMap(({ id, name, date, direction, amount, held }): DispatchRow[] => {
@@ -47,7 +49,7 @@ export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate
         ...missing.map(({ kind }) => ({ id: `${id}-${kind}`, paper: kind, orderId: order?.id, status: "missing" as const })),
       ];
     }
-    const status = isBelowMinimum(lows.get(date)!, state.minimumBalance) ? "tooLow" : date === payday ? "clears" : "onTime";
+    const status = isBelowMinimum(lows.get(date)!, state.minimumBalance) ? "tooLow" : date === payday && covered ? "clears" : "onTime";
     return [{ id, name, date, amount: -amount, status }];
   });
   return [{ id: "bank", date: state.today, amount: state.balance, status: "today" } satisfies DispatchRow, ...rows].slice(0, ROWS);
