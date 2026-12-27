@@ -25,6 +25,9 @@ export function moneyOverview(state: MoneyState) {
     bills: bills
       .toSorted((a, b) => b.amount - a.amount)
       .map(({ id, name, amount, day, flexibility, endsOn }) => ({ id, name, perMonth: amount, dayOfMonth: day, canChange: flexibility !== "fixed", endsOn: endsOn ?? null })),
+    datedPayments: (state.dated ?? [])
+      .toSorted((a, b) => a.date.localeCompare(b.date))
+      .map(({ id, name, direction, amount, date, held }) => ({ id, name, direction, amount, date, held: Boolean(held) })),
     dailySpending: state.habits
       .toSorted((a, b) => b.perDay - a.perDay)
       .map(({ id, name, perDay, flexibility }) => ({ id, name, perMonth: perMonth(perDay), canChange: flexibility !== "fixed" })),
@@ -55,6 +58,16 @@ export function explainBalance(state: MoneyState, date?: ISODate) {
     .filter(({ times }) => times > 0);
   const moneyIn = between("in");
   const bills = between("out");
+  const datedInWindow = (state.dated ?? []).filter((item) => item.date > state.today && item.date <= day.date);
+  const datedIn = datedInWindow
+    .filter((item) => item.direction === "in" && !item.held)
+    .map(({ name, date: dueDate, amount }) => ({ name, date: dueDate, amount }));
+  const datedOut = datedInWindow
+    .filter((item) => item.direction === "out")
+    .map(({ name, date: dueDate, amount }) => ({ name, date: dueDate, amount }));
+  const heldIncome = datedInWindow
+    .filter((item) => item.direction === "in" && item.held)
+    .map(({ name, date: dueDate, amount }) => ({ name, date: dueDate, amount }));
   const movedToSavings = total(forecastSaving(state).transfers.filter((transfer) => transfer.date <= day.date));
   const endOfDay = Math.round(day.balance);
   const lowest = Math.round(day.low);
@@ -64,8 +77,11 @@ export function explainBalance(state: MoneyState, date?: ISODate) {
     startingBalanceToday: state.balance,
     moneyIn,
     bills,
+    datedIn,
+    datedOut,
+    heldIncome,
     // What is left over after the named amounts, so the lines always add up to the balance shown.
-    dailySpending: state.balance + total(moneyIn) - total(bills) - movedToSavings - endOfDay,
+    dailySpending: state.balance + total(moneyIn) + total(datedIn) - total(bills) - total(datedOut) - movedToSavings - endOfDay,
     movedToSavings,
     lowestThatDayBeforeIncome: lowest,
     balanceAtEndOfDay: endOfDay,

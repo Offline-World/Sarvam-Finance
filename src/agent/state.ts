@@ -12,13 +12,15 @@ const MAX_AMOUNT = 1e12;
 export function readMoneyState(value: unknown): MoneyState {
   validateMoneyState(value);
   if (value.today > todayFrom(new Date()) && value.today !== SAMPLE_TODAY) throw new Error("today is in the future");
-  for (const [name, rows] of Object.entries({ recurring: value.recurring, habits: value.habits, goals: value.goals })) {
+  const dated = value.dated ?? [];
+  for (const [name, rows] of Object.entries({ recurring: value.recurring, dated, habits: value.habits, goals: value.goals })) {
     if (rows.length > MAX_ROWS) throw new Error(`${name} has too many rows`);
     if (rows.some((row) => row.id.length > MAX_TEXT || row.name.length > MAX_TEXT)) throw new Error(`${name} has a name that is too long`);
   }
   const amounts = [
     value.balance, value.minimumBalance, value.monthlySaving, value.reserve.target, value.reserve.saved,
     ...value.recurring.map((item) => item.amount),
+    ...dated.map((item) => item.amount),
     ...value.habits.map((habit) => habit.perDay),
     ...value.goals.flatMap((goal) => [goal.target, goal.saved, goal.share]),
   ];

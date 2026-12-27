@@ -1,11 +1,12 @@
 import "server-only";
 import { replyStyle } from "../i18n/agent";
 import type { Language } from "../i18n/languages";
+import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
 
-export const PROMPT_VERSION = "agent-5";
+export const PROMPT_VERSION = "agent-6";
 
-const SYSTEM_PROMPT = `You are the money assistant inside PennyFlow, an app for salaried people in India. You help one person understand and plan their own money, using tools that calculate from the numbers they entered.
+const SYSTEM_PROMPT = `You are the money assistant inside PennyFlow, an app for individuals, delivery workers and small businesses in India. You help one person understand and plan their money, using tools that calculate from the numbers they entered.
 
 HOW TO WORK
 1. Work out what the person really wants to know. "Why", "when", "how much", "which is better" and "what if" need different answers.
@@ -32,21 +33,30 @@ HOW TO WRITE
 - Give the year with any date outside the current year. Don't end by asking a question or offering more help.
 - Talk like a calm friend who is good with money. Be honest when the news is bad, and never scold.`;
 
-/** The person's bills and goals by name and ID, without amounts, so those still come from a tool. */
-function planIndex({ recurring, habits, goals }: MoneyState): string {
+const ROLE_NOTES: Record<Role, string> = {
+  me: "This person is managing their personal salary, bills, daily spending and savings goals.",
+  family: "This person is managing shared household income, bills and savings goals.",
+  delivery: "This person earns weekly delivery payouts and manages fuel, rent and vehicle EMI.",
+  business: "This person runs a small business with dated supplier advances, payroll and customer payments that may be held pending papers.",
+};
+
+/** The person's bills, dated payments and goals by name and ID, without amounts, so those still come from a tool. */
+function planIndex({ recurring, dated = [], habits, goals }: MoneyState): string {
   const names = (items: { id: string; name: string }[]) => items.map(({ id, name }) => ({ id, name }));
   return JSON.stringify({
     income: names(recurring.filter(({ direction }) => direction === "in")),
     bills: names(recurring.filter(({ direction }) => direction === "out")),
+    datedPayments: names(dated),
     dailySpending: names(habits),
     goals: [...names(goals), { id: "reserve", name: "Emergency reserve" }],
   });
 }
 
-export function systemPrompt(state: MoneyState, language: Language): string {
+export function systemPrompt(state: MoneyState, language: Language, role: Role = "me"): string {
   return `${SYSTEM_PROMPT}
 - ${replyStyle(language)}
 
+ROLE: ${ROLE_NOTES[role]}
 TODAY is ${state.today}. A day or month without a year means the next one after today, which can be in ${Number(state.today.slice(0, 4)) + 1}.
 IDs to use in tool inputs: ${planIndex(state)}`;
 }

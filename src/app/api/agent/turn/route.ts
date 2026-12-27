@@ -11,6 +11,7 @@ import { confirmedPayslip } from "@/documents/payslip-figures";
 import { noDocument, payslipAnswer } from "@/i18n/agent";
 import { financeAnswer } from "@/i18n/financeAnswers";
 import { LANGUAGES, type Language } from "@/i18n/languages";
+import { SHOWN_ROLES } from "@/lib/money/roles";
 import { signAnswer } from "@/voice/answers";
 
 const MAX_BODY = 200_000;
@@ -21,6 +22,8 @@ const turnRequest = z.strictObject({
   conversationId: z.string().min(1).max(120),
   turnId: z.string().min(1).max(120),
   language: z.enum(LANGUAGES),
+  /** Defaults to "me" for older clients that do not send a role. */
+  role: z.enum(SHOWN_ROLES).optional(),
   input: z.strictObject({ kind: z.literal("text"), text: question }),
   /** The numbers on screen, so an answer here always matches Today. */
   state: z.unknown(),
@@ -92,7 +95,7 @@ export async function POST(request: Request) {
         const outcome = await answerOnce({
           turnId, text: input.text, language, state, payslips: body.payslips, history, signal,
           onCalculating: () => emit({ type: "status", stage: "calculating" }),
-        }, runAgent);
+        }, runAgent, body.role ?? "me");
         signal.throwIfAborted();
         if (outcome.kind === "ask") return emit({ type: "clarify", text: outcome.question });
 

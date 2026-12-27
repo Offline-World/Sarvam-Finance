@@ -42,6 +42,10 @@ export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, 
       const due = dayInMonth(first, 0, bill.day) === date && (!bill.endsOn || date <= bill.endsOn);
       if (due) items.push({ name: bill.name, amount: bill.amount, kind: bill.direction, from: "bill" });
     }
+    for (const one of unknown ? [] : (past ? app.core : state).dated ?? []) {
+      if (one.date !== date || (one.held && one.direction === "in")) continue;
+      items.push({ name: one.name, amount: one.amount, kind: one.direction, from: "bill" });
+    }
 
     const savedToday = !unknown && dayInMonth(first, 0, app.core.savingDay) === date ? app.core.monthlySaving : 0;
     const saved = past ? savedToday : (transfers.get(date) ?? 0);
