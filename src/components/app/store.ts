@@ -37,6 +37,8 @@ export interface AppState {
   entries: Entry[];
   /** Cuts and ideas the person added to their plan. */
   kept: KeptCut[];
+  /** What was saved up to and including a day, before a new plan changed it. Earliest first. */
+  savingBefore?: ({ through: ISODate } & Pick<MoneyState, "monthlySaving" | "savingDay">)[];
   /** Unplanned payments already made, for the calendar. */
   paid: { date: ISODate; amount: number }[];
   ideas: Idea[];
@@ -176,7 +178,7 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "turns"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "turns", "savingBefore"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
   if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
     throw new Error("an order is incomplete");
