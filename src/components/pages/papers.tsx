@@ -11,8 +11,11 @@ import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
 import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
+import { payoutTitle, type PayoutPaper } from "./payout-papers";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
+
+const helpFor = { me: "papersHelp", delivery: "payoutHelp", business: "bizHelp" } as const;
 
 const troubles: Record<Trouble, TextKey> = {
   unsupported_type: "readWrongType",
@@ -98,13 +101,25 @@ export function PapersPage() {
   /** The person types it in from the file that couldn't be read. */
   const blank = ({ file, kind }: { file: File; kind: FileKind }) =>
     isBusinessFile(kind) ? businessPaper(kind, file.name) : { ...ownPaper(file.name), kind: kind === "tax" ? kind : undefined };
+  const titleOf = (paper: Paper | BusinessPaper | PayoutPaper) =>
+    paper.kind === "payout" ? payoutTitle(paper, view) : paper.title;
+  const remove = (paper: Paper | BusinessPaper | PayoutPaper) => {
+    if (paper.kind === "payout")
+      return update((draft) => {
+        draft.payouts = draft.payouts.filter(({ id }) => id !== paper.id);
+      }, t("paperDeleted"));
+    if (isBusinessPaper(paper)) return deleteBusinessPaper(paper.id, t);
+    update((draft) => {
+      draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
+    }, t("paperDeleted"));
+  };
   const inside = papersIn(app, openFile);
   const business = openFile !== null && isBusinessFile(openFile);
   return (
     <div className="page stack">
       <div className="page-head">
         <h1>{t("papers")}</h1>
-        <p className="lead">{t(app.role === "business" ? "bizHelp" : "papersHelp")}</p>
+        <p className="lead">{t(helpFor[app.role])}</p>
       </div>
       <Cupboard
         view={view}
@@ -123,7 +138,7 @@ export function PapersPage() {
             {inside.map((paper) => (
               <li key={paper.id}>
                 <span className="long-name">
-                  <b>{paper.title}</b>
+                  <b>{titleOf(paper)}</b>
                   <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
                 </span>
                 <Button
@@ -133,16 +148,7 @@ export function PapersPage() {
                 >
                   {t(paper.status === "ready" ? "open" : "checkIt")}
                 </Button>
-                <Button
-                  aria-label={`${t("delete")}: ${paper.title}`}
-                  onClick={() =>
-                    isBusinessPaper(paper)
-                      ? deleteBusinessPaper(paper.id, t)
-                      : update((draft) => {
-                          draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
-                        }, t("paperDeleted"))
-                  }
-                >
+                <Button aria-label={`${t("delete")}: ${titleOf(paper)}`} onClick={() => remove(paper)}>
                   {t("delete")}
                 </Button>
               </li>

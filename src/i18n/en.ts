@@ -693,6 +693,11 @@ export const en = {
   bizChange: "Change it",
   bizSeeOrder: "Open Dispatch",
 
+  // Step 16: payout statement
+  filePayout: "Weekly payout",
+  payoutHelp: "Add your weekly payout statement, check what was read, and your plan uses that week’s amount.",
+  payoutWeekSpan: "{a} to {b}",
+
   // Today's balance, asked again when own numbers are from an earlier day
   balanceAsk: "What’s your bank balance today?",
   balanceWas: "It was {a} on {d}. Every answer starts from this number, so we need today’s.",

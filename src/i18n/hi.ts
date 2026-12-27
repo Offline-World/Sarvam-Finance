@@ -704,6 +704,11 @@ export const hi: Partial<Record<TextKey, string>> = {
   bizChange: "बदलें",
   bizSeeOrder: "डिस्पैच खोलें",
 
+  // Step 16: payout statement
+  filePayout: "साप्ताहिक पेआउट",
+  payoutHelp: "अपने हफ़्ते के पेआउट का स्टेटमेंट जोड़ें, पढ़ी गई जानकारी जाँचें, फिर आपका प्लान उस हफ़्ते की रकम इस्तेमाल करेगा।",
+  payoutWeekSpan: "{a} से {b}",
+
   // Step 8b
   voiceCheckLabel: "क्या मैंने सही समझा?",
   voiceCheckYes: "हाँ",

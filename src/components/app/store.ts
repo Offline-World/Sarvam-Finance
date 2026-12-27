@@ -17,6 +17,7 @@ import type { Cut, Entry, MoneyState } from "@/lib/money/types";
 import { validateMoneyState } from "@/lib/money/validate";
 import type { TaxFigure } from "@/documents/payslip-figures";
 import type { Reply, Understood } from "../ask/understand";
+import type { PayoutPaper } from "../pages/payout-papers";
 
 export type { Order };
 
@@ -45,6 +46,8 @@ export interface AppState {
   orders: Order[];
   /** Business only, and apart from `papers`, so nothing that reads payslips ever sees them. */
   businessPapers: BusinessPaper[];
+  /** Delivery only, and apart from `papers` for the same reason. */
+  payouts: PayoutPaper[];
   turns: Turn[];
 }
 
@@ -163,6 +166,7 @@ export function sampleApp(first: ShownRole | Language = "me", second: Language =
     papers: [],
     orders: role === "business" ? sampleOrders() : [],
     businessPapers: [],
+    payouts: [],
     turns: [],
   };
 }
@@ -176,12 +180,14 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "turns"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "payouts", "turns"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
   if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
     throw new Error("an order is incomplete");
   if (saved.businessPapers?.some((paper) => !ORDER_PAPER_KINDS.includes(paper?.kind) || typeof paper.fields !== "object" || !paper.fields))
     throw new Error("a business paper is incomplete");
+  if (saved.payouts?.some((paper) => paper?.kind !== "payout" || typeof paper.fields !== "object" || !paper.fields))
+    throw new Error("a payout statement is incomplete");
   return { ...sampleApp(role, saved.language), ...saved, role };
 }
 

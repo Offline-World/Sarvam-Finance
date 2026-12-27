@@ -123,6 +123,7 @@ export function ownApp(app: AppState, core: Core): AppState {
     core,
     papers: app.papers.filter((item) => !item.sample),
     businessPapers: app.businessPapers.filter((item) => !item.sample),
+    payouts: app.payouts.filter((item) => !item.sample),
   };
 }
 
@@ -186,7 +187,7 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
   const [bills, setBills] = useState(() => usualBills.map((name) => ({ id: newId(), name: t(name) })));
   const [goals, setGoals] = useState(() => [newId()]);
   const paper = confirmedPaper({ ...app, papers: app.papers.filter((item) => !item.sample && item.kind !== "tax") });
-  const changed = app.edited || app.papers.length > 0 || app.businessPapers.length > 0 || app.turns.length > 0;
+  const changed = app.edited || app.papers.length > 0 || app.businessPapers.length > 0 || app.payouts.length > 0 || app.turns.length > 0;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

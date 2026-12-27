@@ -704,6 +704,11 @@ export const te: Partial<Record<TextKey, string>> = {
   bizChange: "మార్చండి",
   bizSeeOrder: "డిస్పాచ్ తెరవండి",
 
+  // Step 16: payout statement
+  filePayout: "వారపు పేఅవుట్",
+  payoutHelp: "మీ వారపు పేఅవుట్ స్టేట్‌మెంట్ చేర్చి, చదివిన వివరాలు సరిచూడండి. ఆ వారం మొత్తాన్ని మీ ప్లాన్ వాడుతుంది.",
+  payoutWeekSpan: "{a} నుంచి {b}",
+
   // Step 8b
   voiceCheckLabel: "నేను సరిగ్గా అర్థం చేసుకున్నానా?",
   voiceCheckYes: "అవును",
