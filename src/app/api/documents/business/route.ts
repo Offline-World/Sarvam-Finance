@@ -1,6 +1,6 @@
 import { BudgetError, liveEnabled } from "@/agent/live";
-import { readDeliveryProof, readInvoice, readPurchaseOrder } from "@/documents/kinds";
-import type { BusinessPaperReading } from "@/documents/kinds/reading-types";
+import { readDeliveryProof, readInvoice, readPayoutStatement, readPurchaseOrder } from "@/documents/kinds";
+import type { BusinessPaperReading, PayoutStatementReading } from "@/documents/kinds/reading-types";
 import { ReadError, type ReadFailure } from "@/documents/read-payslip";
 import { MAX_FILE_BYTES } from "@/documents/upload";
 import { ORDER_PAPER_KINDS, type OrderPaperKind } from "@/lib/money/orders";
@@ -11,21 +11,25 @@ export const maxDuration = 120;
 const STATUS: Partial<Record<ReadFailure, number>> = { too_large: 413, failed: 502, unavailable: 503 };
 const refuse = (code: ReadFailure) => Response.json({ code }, { status: STATUS[code] ?? 422 });
 
-type Read = (bytes: Uint8Array, mimeType: string, signal?: AbortSignal) => Promise<BusinessPaperReading>;
-const readers: Record<OrderPaperKind, Read> = {
+type Kind = OrderPaperKind | "payout_statement";
+type Reading = BusinessPaperReading | PayoutStatementReading;
+type Read = (bytes: Uint8Array, mimeType: string, signal?: AbortSignal) => Promise<Reading>;
+const readers: Record<Kind, Read> = {
   purchase_order: readPurchaseOrder,
   invoice: readInvoice,
   delivery_proof: readDeliveryProof,
+  payout_statement: readPayoutStatement,
 };
-const isKind = (value: unknown): value is OrderPaperKind => (ORDER_PAPER_KINDS as readonly unknown[]).includes(value);
+const kindNames: readonly unknown[] = [...ORDER_PAPER_KINDS, "payout_statement"];
+const isKind = (value: unknown): value is Kind => kindNames.includes(value);
 
 /** "Not signed" alone is what a blank page gives, so it doesn't count as something read. */
-const isEmpty = (reading: BusinessPaperReading) =>
+const isEmpty = (reading: Reading) =>
   Object.entries(reading).every(([name, value]) => name === "kind" || name === "unsure" || value === null || value === false);
 
 /**
  * Form data in: `file`, one paper, and `kind`, the file in the cupboard it was added to.
- * Out: BusinessPaperReading, or `{ code }` with an error status. The file isn't kept.
+ * Out: BusinessPaperReading or PayoutStatementReading, or `{ code }` with an error status. The file isn't kept.
  */
 export async function POST(request: Request) {
   if (!liveEnabled()) return refuse("unavailable");

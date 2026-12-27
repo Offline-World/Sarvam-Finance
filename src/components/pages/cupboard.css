@@ -89,6 +89,11 @@
   font-size: clamp(13px, 1.35cqw, 18px);
 }
 
+/* "Weekly payout" is longer, in every language, than the names beside it. */
+.file[data-kind="payout"] .file-label b {
+  font-size: clamp(14px, 1.6cqw, 22px);
+}
+
 @container (max-width: 320px) {
   .file-label b {
     font-size: 14px;
