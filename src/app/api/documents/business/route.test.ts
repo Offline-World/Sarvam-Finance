@@ -52,6 +52,16 @@ it("reads each kind with its own reader, marks the doubtful field and counts one
   expect((await send(await pdf(), "purchase_order")).body).toMatchObject({ kind: "purchase_order", daysToPay: null });
 });
 
+it("reads a weekly payout statement, and refuses one with nothing on it", async () => {
+  finds({ netPayout: 3_700, weekStart: "2026-12-22" }, { netPayout: sure, weekStart: sure });
+  expect(await send(await pdf(), "payout_statement")).toMatchObject({
+    status: 200,
+    body: { kind: "payout_statement", netPayout: 3_700, weekStart: "2026-12-22", payoutDate: null, unsure: [] },
+  });
+  finds({});
+  expect(await send(await pdf(), "payout_statement")).toEqual({ status: 422, body: { code: "not_payslip" } });
+});
+
 it("never sends Sarvam the file's real name", async () => {
   finds({ orderNumber: "204" });
   await send(await pdf(), "invoice");
