@@ -70,15 +70,3 @@ export function readDeliveryProof(
     signal,
   );
 }
-
-/** Clearly made-up sample delivery proof for Order 204 so judges can try it without uploading a file. */
-export function sampleDeliveryProof(): DeliveryProofReading {
-  return {
-    kind: "delivery_proof",
-    orderNumber: "204",
-    invoiceNumber: "INV-204",
-    receivedOn: "2027-01-06",
-    signed: true,
-    unsure: [],
-  };
-}

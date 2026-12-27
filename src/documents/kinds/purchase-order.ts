@@ -77,16 +77,3 @@ export function readPurchaseOrder(
     signal,
   );
 }
-
-/** Clearly made-up sample purchase order for Order 204 so judges can try it without uploading a file. */
-export function samplePurchaseOrder(): PurchaseOrderReading {
-  return {
-    kind: "purchase_order",
-    orderNumber: "204",
-    buyer: "Sample Stores",
-    date: "2026-12-20",
-    total: 1_20_000,
-    daysToPay: 22,
-    unsure: [],
-  };
-}

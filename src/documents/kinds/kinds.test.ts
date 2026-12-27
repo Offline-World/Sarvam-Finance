@@ -187,7 +187,7 @@ describe("order matching and Order 204 release", () => {
     expect(findMatchingOrder({ ...sampleDeliveryProof(), orderNumber: null }, withInvId)?.id).toBe("204");
   });
 
-  it("releases Order 204 when a signed sample delivery proof is confirmed, and does not release when unsigned", () => {
+  it("releases Order 204 only when signed === true (false or null stays held)", () => {
     const orders = sampleOrders();
     expect(isHeld(orders[0])).toBe(true);
 
@@ -198,6 +198,14 @@ describe("order matching and Order 204 release", () => {
     );
     expect(unsigned.releasedOrder).toBe(false);
     expect(isHeld(unsigned.orders[0])).toBe(true);
+
+    const unreadable = attachConfirmedPaperToOrders(
+      { ...sampleDeliveryProof(), signed: null },
+      "pod-unreadable",
+      orders,
+    );
+    expect(unreadable.releasedOrder).toBe(false);
+    expect(isHeld(unreadable.orders[0])).toBe(true);
 
     const released = attachConfirmedPaperToOrders(sampleDeliveryProof(), "pod-204", orders);
     expect(released.matchedOrderId).toBe("204");
