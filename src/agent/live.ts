@@ -9,7 +9,13 @@ export function liveEnabled(): boolean {
 }
 
 /** The most the app may spend, in rupees including GST. One Sarvam credit is ₹1. Raise it to switch AI back on. */
-const LIMIT = 50;
+const LIMITS = {
+  /** Shared by everyone who opens the live site. */
+  hosted: 300,
+  /** Each laptop counts its own. */
+  laptop: 75,
+};
+export const spendingLimit = () => (process.env.VERCEL ? LIMITS.hosted : LIMITS.laptop);
 const GST = 1.18;
 /** Rupees per million tokens, before GST. Read from api.sarvam.ai/v2/models on 26 December 2026. */
 const TOKEN_PRICES = {
@@ -17,8 +23,12 @@ const TOKEN_PRICES = {
   "sarvam-105b": { input: 10, output: 25 },
   "sarvam-prism": { input: 4, output: 0 },
 };
-/** Sarvam calls the token prices introductory and hasn't published the next ones. */
-const PRICES_KNOWN_THROUGH = "2026-12-31";
+/** Sarvam calls most of the token prices introductory, "through the end of 2026", and hasn't published the next ones. */
+const INTRODUCTORY_THROUGH = "2026-12-31";
+/** Rahul's decision on 27 December 2026: until then, count each token at double, so the total is unlikely to be too low. */
+const AFTER_INTRODUCTORY = 2;
+/** Nothing is sent after this. Check Sarvam's real prices before moving it. */
+const PRICES_ASSUMED_THROUGH = "2027-01-31";
 const SPEECH_TO_TEXT_PER_MINUTE = 0.49;
 /** Document AI, Extract in basic mode. Read from docs.sarvam.ai on 26 December 2026. */
 const READING_PER_PAGE = 1;
@@ -26,16 +36,20 @@ const TEXT_TO_SPEECH_PER_1000 = { "bulbul:v4-flash": 2, "bulbul:v3": 3 };
 
 /** The next request could pass the limit, or its cost can't be known. */
 export class BudgetError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
+  /** True only when the app's whole limit is used up, so the page can say so. */
+  readonly limitReached: boolean;
+  constructor(message: string, { limitReached = false, ...options }: ErrorOptions & { limitReached?: boolean } = {}) {
     super(message, options);
     this.name = "BudgetError";
+    this.limitReached = limitReached;
   }
 }
 
 export function tokenCost(model: string, input: number, output: number): number {
   const price = TOKEN_PRICES[model as keyof typeof TOKEN_PRICES];
   if (!price) throw new BudgetError(`No price is recorded for ${model}`);
-  return ((input * price.input + output * price.output) / 1_000_000) * GST;
+  const increase = todayFrom(new Date()) > INTRODUCTORY_THROUGH ? AFTER_INTRODUCTORY : 1;
+  return ((input * price.input + output * price.output) / 1_000_000) * increase * GST;
 }
 
 /** The most a text request can cost. A token is at least one byte, so bytes never undercount. */
@@ -87,12 +101,13 @@ export async function openPurse(most: number): Promise<Purse> {
  * Call the result with the real cost afterwards. If that never happens, the full amount stays counted.
  */
 export async function reserve(most: number): Promise<(actual: number) => Promise<void>> {
-  if (todayFrom(new Date()) > PRICES_KNOWN_THROUGH) throw new BudgetError("Check Sarvam's prices for 2027 in live.ts first");
-  const { total, added } = await addSpending(most, LIMIT).catch((cause) => {
+  if (todayFrom(new Date()) > PRICES_ASSUMED_THROUGH) throw new BudgetError("Check Sarvam's 2027 prices in live.ts first");
+  const limit = spendingLimit();
+  const { total, added } = await addSpending(most, limit).catch((cause) => {
     // Without a total there is no limit, so nothing is sent.
     throw new BudgetError("The spending total couldn't be updated", { cause });
   });
-  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${LIMIT} is used, and this request could cost ₹${most.toFixed(2)}`);
+  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${limit} is used, and this request could cost ₹${most.toFixed(2)}`, { limitReached: true });
   return async (actual) => {
     try {
       await addSpending(actual - most);

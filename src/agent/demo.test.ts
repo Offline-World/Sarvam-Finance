@@ -181,7 +181,7 @@ describe("Ask route", () => {
 
   it("says so when the spending limit stops it", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":49}');
+    writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":74}');
     expect(await eventIn(await ask("How much can I spend?"), "error")).toMatchObject({ code: "budget_reached", canRetry: false });
   });
 });
