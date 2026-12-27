@@ -19,8 +19,12 @@ export function HearExample({ language, t, open, onOpen }: Props) {
   const [playing, setPlaying] = useState(false);
   const { language: spoken, question, answer } = exampleFor(language);
 
-  // Leaving the page, asking something else or changing the language stops the recording.
-  useEffect(() => () => audio.current?.pause(), [spoken, open]);
+  // Leaving the page or changing the language stops the recording, and so does asking something else, which
+  // closes the example. Opening it must not, because that happens on the press that starts it.
+  useEffect(() => () => audio.current?.pause(), [spoken]);
+  useEffect(() => {
+    if (!open) audio.current?.pause();
+  }, [open]);
 
   const press = () => {
     if (playing) return audio.current?.pause();
