@@ -2,6 +2,7 @@ import "server-only";
 import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
 import { reserve, speakingCost } from "../agent/live";
 import { toSarvamCode, type Language } from "../i18n/languages";
+import { counted } from "../status/usage";
 import { VoiceError } from "./shared";
 import { spokenText } from "./spokenText";
 
@@ -45,9 +46,9 @@ export async function speak(answer: string, language: Language, signal?: AbortSi
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
-    const reply = await client.textToSpeech.convert(
+    const reply = await counted("speak", () => client.textToSpeech.convert(
       { text, language_code: toSarvamCode(language, "standard"), ...VOICES[language], output_audio_codec: "mp3" },
-      { abortSignal });
+      { abortSignal }));
     await settle(cost);
     const audio = Buffer.from(reply.audios?.[0] ?? "", "base64");
     if (audio.length === 0) throw new Error("Sarvam returned no audio.");

@@ -12,6 +12,7 @@ import { noDocument, payslipAnswer } from "@/i18n/agent";
 import { financeAnswer } from "@/i18n/financeAnswers";
 import { LANGUAGES, type Language } from "@/i18n/languages";
 import { SHOWN_ROLES } from "@/lib/money/roles";
+import { recordQuestion } from "@/status/usage";
 import { signAnswer } from "@/voice/answers";
 
 const MAX_BODY = 200_000;
@@ -89,13 +90,19 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode(`event: ${type}\ndata: ${JSON.stringify({ turnId, ...payload })}\n\n`));
       };
       const beta = !["en", "hi", "te"].includes(language);
+      const startedAt = performance.now();
+      let saved = true;
+      let failure: Extract<TurnEvent, { type: "error" }>["code"] | undefined;
 
       try {
         emit({ type: "status", stage: "understanding" });
         const outcome = await answerOnce({
           turnId, text: input.text, language, state, payslips: body.payslips, history, role: body.role, signal,
           onCalculating: () => emit({ type: "status", stage: "calculating" }),
-        }, runAgent, body.role ?? "me");
+        }, (turn) => {
+          saved = false;
+          return runAgent(turn);
+        }, body.role ?? "me");
         signal.throwIfAborted();
         if (outcome.kind === "ask") return emit({ type: "clarify", text: outcome.question });
 
@@ -122,15 +129,19 @@ export async function POST(request: Request) {
         if (signal.aborted) return;
         if (error instanceof AgentError && error.cause instanceof BudgetError && error.cause.limitReached) {
           console.warn("Turn stopped by the spending limit", { turnId, reason: error.cause.message });
-          emit({ type: "error", code: "budget_reached", canRetry: false });
+          failure = "budget_reached";
+          emit({ type: "error", code: failure, canRetry: false });
         } else if (error instanceof AgentError) {
           console.warn("Turn failed at the model", { turnId, cause: String(error.cause) });
-          emit({ type: "error", code: "model_unavailable", canRetry: error.retryable });
+          failure = "model_unavailable";
+          emit({ type: "error", code: failure, canRetry: error.retryable });
         } else {
           console.error("Turn failed", { turnId, error });
-          emit({ type: "error", code: "calculation_failed", canRetry: false });
+          failure = "calculation_failed";
+          emit({ type: "error", code: failure, canRetry: false });
         }
       } finally {
+        recordQuestion({ outcome: signal.aborted ? "stopped" : failure ? "failed" : "answered", saved, ms: performance.now() - startedAt, code: failure });
         emit({ type: "done" });
         if (!canceled.signal.aborted) controller.close();
       }

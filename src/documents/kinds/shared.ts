@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument } from "pdf-lib";
 import { readingCost, reserve } from "../../agent/live";
 import type { ISODate } from "../../lib/money/dates";
+import { counted } from "../../status/usage";
 import { inspectDocumentBytes } from "../hash";
 import type { RawAnnotationLeaf, RawExtractPayload } from "../map-extraction";
 import { parseISODate, parseMoney } from "../normalize";
@@ -89,7 +90,7 @@ export async function readBusinessPaper<R extends { kind: string }>(
   const settle = await reserve(readingCost(pages));
   const startedAt = performance.now();
   try {
-    const { results } = await extractDocumentWithSarvam({
+    const { results } = await counted("document", () => extractDocumentWithSarvam({
       bytes,
       mimeType: file.mimeType,
       language: "en",
@@ -97,7 +98,7 @@ export async function readBusinessPaper<R extends { kind: string }>(
       schema: config.schema,
       instructions: config.instructions,
       signal,
-    });
+    }));
     const { usage, ...payload } = results as RawExtractPayload & { usage?: { pages_succeeded?: number } };
     if (typeof usage?.pages_succeeded === "number") await settle(readingCost(usage.pages_succeeded));
     console.info("Sarvam read a business paper", {

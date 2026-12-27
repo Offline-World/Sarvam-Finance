@@ -1,6 +1,7 @@
 import "server-only";
 import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
 import { BudgetError, listeningCost, reserve } from "../agent/live";
+import { counted } from "../status/usage";
 import { fromSarvamCode, toSarvamCode, type Language } from "../i18n/languages";
 import { VoiceError, type ListenResult } from "./shared";
 
@@ -22,8 +23,8 @@ export async function listen(audio: Blob, chosen: Language): Promise<ListenResul
   const send = async (language_code: SarvamAI.SpeechToTextLanguage) => {
     const startedAt = performance.now();
     const settle = await reserve(listeningCost(COUNTED_SECONDS) * MAX_ATTEMPTS);
-    const reply = await client.speechToText.transcribe(
-      { file, model: "saaras:v4", mode: "transcribe", language_code }, { abortSignal });
+    const reply = await counted("listen", () => client.speechToText.transcribe(
+      { file, model: "saaras:v4", mode: "transcribe", language_code }, { abortSignal }));
     await settle(listeningCost(COUNTED_SECONDS));
     console.info("Sarvam speech to text", {
       requested: language_code, detected: reply.language_code, bytes: audio.size,
