@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, GET, OPTIONS, POST } from "../app/api/mcp/route";
+import { sampleStateForRole } from "../lib/money/samples";
 import { MAX_AMOUNT } from "./state";
 import { runTool } from "./tools";
 
@@ -67,7 +68,7 @@ describe("off switch", () => {
 });
 
 describe("handshake clients", () => {
-  it.each([["2025-06-18", "2025-06-18"], ["2025-11-25", "2025-11-25"], ["1999-01-01", "2025-11-25"]])(
+  it.each([["2024-11-05", "2024-11-05"], ["2025-03-26", "2025-03-26"], ["2025-06-18", "2025-06-18"], ["2025-11-25", "2025-11-25"], ["1999-01-01", "2025-11-25"]])(
     "initialize asking for %s gets %s", async (asked, given) => {
       expect(await rpc("initialize", { protocolVersion: asked, capabilities: {} })).toMatchObject({
         status: 200, id: 1,
@@ -132,6 +133,18 @@ describe("tools/call", () => {
     ["what_if", { plan: "me", amounts: [{ id: "gym", perMonth: 0 }] }],
   ])("runs %s", async (name, args) => {
     expect(await call(name, args)).toMatchObject({ isError: false, structuredContent: { plan: args.plan } });
+  });
+
+  it("keeps every answer short, and says when dated payments were left out", async () => {
+    for (const plan of ["me", "delivery", "business"]) {
+      const { facts } = (await call("get_overview", { plan })).structuredContent;
+      expect(JSON.stringify(facts).length).toBeLessThan(4_000);
+      expect(facts.datedPayments.length).toBeLessThanOrEqual(8);
+    }
+    const { facts } = (await call("get_overview", { plan: "delivery" })).structuredContent;
+    const all = sampleStateForRole("delivery").dated!.map(({ date }) => date).sort();
+    expect(facts.datedPayments.map(({ date }: { date: string }) => date)).toEqual(all.slice(0, 8));
+    expect(facts.laterDatedPaymentsNotListed).toBe(all.length - 8);
   });
 
   it("starts from the untouched sample every time", async () => {
@@ -209,9 +222,25 @@ describe("requests that are refused", () => {
   });
 
   it("refuses a protocol version it doesn't speak", async () => {
-    expect(await rpc("tools/list", {}, { "mcp-protocol-version": "2024-11-05" })).toMatchObject({
-      status: 400, error: { code: -32022, data: { supported: ["2026-07-28", "2025-11-25", "2025-06-18"] } },
+    expect(await rpc("tools/list", {}, { "mcp-protocol-version": "2024-01-01" })).toMatchObject({
+      status: 400, error: { code: -32022, data: { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] } },
     });
+  });
+
+  it("lists the tools for a client that speaks an older version", async () => {
+    const { status, result } = await rpc("tools/list", {}, { "mcp-protocol-version": "2025-03-26" });
+    expect(status).toBe(200);
+    expect(result.tools).toHaveLength(TOOLS.length);
+  });
+
+  it("logs the client and the method, never what was asked", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    await call("get_overview", { plan: "delivery" });
+    expect(log).toHaveBeenCalledOnce();
+    const line = log.mock.calls[0].join(" ");
+    expect(line).toContain("tools/call");
+    expect(line).not.toContain("delivery");
+    log.mockRestore();
   });
 
   it("refuses any web page's Origin, on every method", async () => {
@@ -241,7 +270,7 @@ describe("2026-07-28 clients", () => {
   it("answers server/discover", async () => {
     expect(await modern("server/discover")).toMatchObject({
       status: 200,
-      result: { resultType: "complete", supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18"], capabilities: { tools: {} } },
+      result: { resultType: "complete", supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], capabilities: { tools: {} } },
     });
   });
 

@@ -81,14 +81,12 @@ PennyFlow has a small [MCP](https://modelcontextprotocol.io) server at `/api/mcp
 
 It offers ten read-only tools. Each takes `plan`: `me`, `delivery` or `business`. The expense draft and the document search aren't offered.
 
-### Switch it on
+### Try it
 
-With a sample open, the **Plan** page has a button that calls the live server and shows what it answered.
-
-It is off, and answers 404, unless `PENNYFLOW_MCP=1`. Set that in `.env.local` and restart, or in the hosting environment and redeploy. Then, with the local app running:
+It is live at `https://pennyflow-mcp.vercel.app/api/mcp`, on a hosting project of its own with no Sarvam key. With a sample open, the **Plan** page has a button that calls the live server and shows what it answered.
 
 ```bash
-curl http://localhost:3000/api/mcp \
+curl https://pennyflow-mcp.vercel.app/api/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_dispatch","arguments":{"plan":"business","date":"2027-01-08"}}}'
@@ -96,11 +94,13 @@ curl http://localhost:3000/api/mcp \
 
 In the reply, `result.structuredContent.facts.before` shows `"left":10000` and `"short":15000`.
 
-It speaks Streamable HTTP, MCP 2026-07-28 as well as 2025-11-25 and 2025-06-18. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
+Anywhere else it is off, and answers 404, unless `PENNYFLOW_MCP=1`. For a local copy, set that in `.env.local`, restart, and use `http://localhost:3000/api/mcp`.
+
+It speaks Streamable HTTP, MCP 2026-07-28 and the four versions before it. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
 
 ### Add it to a Sarvam agent
 
-These steps follow Sarvam's [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) and [quickstart](https://docs.sarvam.ai/managed-agents/quickstart) pages. **We haven't run them: this server has not been connected to or reviewed by Sarvam.** You need a Sarvam API key, `curl`, `jq`, and the server published at an `https://` address with the switch on.
+These steps follow Sarvam's [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) and [quickstart](https://docs.sarvam.ai/managed-agents/quickstart) pages. **We haven't run them: this server has not been connected to or reviewed by Sarvam.** You need a Sarvam API key, `curl` and `jq`. Asking the agent a question uses Sarvam credit.
 
 ```bash
 BASE=https://chat.sarvamclaw.sarvam.ai
@@ -110,7 +110,10 @@ AGENT_ID=$(curl -s -X POST "$BASE/v2/agents" "${H[@]}" \
   -d '{"name": "pennyflow-demo", "instructions": "Answer money questions using the PennyFlow tools. The plans are made-up samples. Say so."}' | jq -r .id)
 
 MCP_ID=$(curl -s -X POST "$BASE/v2/apps" "${H[@]}" \
-  -d '{"name": "pennyflow-sample", "serverUrl": "https://YOUR-SITE/api/mcp", "auth": {"type": "none"}}' | jq -r .id)
+  -d '{"name": "pennyflow-sample", "serverUrl": "https://pennyflow-mcp.vercel.app/api/mcp", "auth": {"type": "none"}}' | jq -r .id)
+
+# The tools Sarvam found: there should be ten.
+curl "$BASE/v1/apps/$MCP_ID/tools" "${H[@]}"
 
 # Sarvam reviews each new server and may refuse this until the review passes.
 curl -X POST "$BASE/v1/agents/$AGENT_ID/apps/$MCP_ID" "${H[@]}"

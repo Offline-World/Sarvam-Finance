@@ -14,8 +14,20 @@ function refuse(request: Request): Response | null {
   const origin = request.headers.get("origin");
   if (process.env.PENNYFLOW_MCP !== "1") return new Response(null, { status: 404 });
   // MCP clients that run on a server send no Origin. A web page always does, and none has a reason to call.
-  if (origin !== null) return send(failure(403, -32600, "Origin not allowed."));
+  if (origin !== null) {
+    console.info("MCP refused: it sent an Origin header");
+    return send(failure(403, -32600, "Origin not allowed."));
+  }
   return null;
+}
+
+/** One line for each request, to see which clients get through. Never what they asked. */
+function note(request: Request, message: unknown, reply: Reply) {
+  const { method, params } = (message ?? {}) as { method?: unknown; params?: { protocolVersion?: unknown } };
+  const version = request.headers.get("mcp-protocol-version") ?? params?.protocolVersion;
+  const client = request.headers.get("user-agent");
+  const short = (value: unknown) => (typeof value === "string" ? value.slice(0, 60) : null);
+  console.info("MCP", JSON.stringify({ method: short(method), version: short(version), client: short(client), status: reply.status }));
 }
 
 /** Null when the body is over the limit, whatever Content-Length says. */
@@ -49,7 +61,9 @@ export async function POST(request: Request) {
     } catch {
       return send(failure(400, -32700, "Parse error: the body isn't JSON."));
     }
-    return send(await answer(message, request.headers));
+    const reply = await answer(message, request.headers);
+    note(request, message, reply);
+    return send(reply);
   } catch (error) {
     console.error("MCP request failed", error);
     return send(failure(500, -32603, "Internal error."));
