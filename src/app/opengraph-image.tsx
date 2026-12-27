@@ -53,32 +53,8 @@ export const contentType = "image/png";
 // Khand Bold (SIL Open Font License), with only the letters English needs. next/font can't be used in a picture.
 const khand = await readFile(join(process.cwd(), "src/app/khand-bold.ttf"));
 
-/** The logo, as in `Mark`. That one makes its ids with a hook, which a picture can't run. */
-function Coin({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#f7d774" />
-          <stop offset=".5" stopColor="#d9a62e" />
-          <stop offset="1" stopColor="#9a6a10" />
-        </linearGradient>
-        <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#fff" />
-          <stop offset=".5" stopColor="#eef0f1" />
-          <stop offset="1" stopColor="#c3c8cb" />
-        </linearGradient>
-      </defs>
-      <circle cx="50" cy="50" r="48.500" fill="url(#ring)" stroke="#5d3d06" strokeWidth="3" />
-      <circle cx="50" cy="50" r="36" fill="url(#face)" stroke="#5d3d06" strokeWidth="2" />
-      <path
-        transform="matrix(.0772 0 0 -.0772 27.700 76)"
-        d="M518 565H363Q388 537 400 504H518V395H410Q399 324 353.5 280Q308 236 230 223L421 0H237L60 219V334H147Q240 334 260 395H60V504H254Q224 565 144 565H60V674H518Z"
-        fill="#2c3136"
-      />
-    </svg>
-  );
-}
+/** The same logo as `Mark`. A picture can't load it by its address, so it goes in whole. */
+const coin = `data:image/png;base64,${await readFile(join(process.cwd(), "public/brand/mark.png"), "base64")}`;
 
 /** One word on its flaps, one letter each. Amounts end at the right edge of their column, as on the home page. */
 function Flaps({ word, count, right, color }: { word: string; count: number; right: boolean; color: string }) {
@@ -119,7 +95,8 @@ export default function OpenGraphImage() {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#161616", fontFamily: "Khand" }}>
       <div style={{ display: "flex", flexDirection: "column", height: 234, padding: "20px 48px 0", background: YELLOW, color: INK }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 76, lineHeight: "84px" }}>
-          <Coin size={80} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image can't be drawn into a picture. */}
+          <img src={coin} alt="" width={88} height={88} />
           <div style={{ marginLeft: 20, paddingTop: 8 }}>PennyFlow</div>
         </div>
         <div style={{ marginTop: 4, fontSize: 116, lineHeight: "126px", letterSpacing: -1, whiteSpace: "nowrap" }}>{question}</div>
