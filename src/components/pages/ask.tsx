@@ -27,8 +27,9 @@ function Ask({ view }: { view: AppView }) {
   const [editing, setEditing] = useState(false);
   const newest = useRef<HTMLElement>(null);
   const items = useMemo(() => mentionable(view), [view]);
-  const { ask: send, retry, stop, workingId, reached } = useAsk(view, items);
+  const { ask: send, retry, stop, workingId, reached, overLimit } = useAsk(view, items);
   const stepsFor = ({ readBy }: Turn) => [t(readBy === "ai" ? "stepAi" : "stepRead"), t("stepCheck"), t("stepWrite")];
+  const noticeFor = (turn?: Turn) => (turn?.readBy === "words" ? (overLimit.has(turn.id) ? "noAiLimit" : "noAi") : undefined);
   const asked = app.turns.length > 0;
 
   const newestId = app.turns.at(-1)?.id;
@@ -101,8 +102,8 @@ function Ask({ view }: { view: AppView }) {
               {!busy && (
                 <div className="answer" aria-live={last ? "polite" : undefined}>
                   {/* Said once, where the AI stopped reading, and not again on every answer after it. */}
-                  {turn.readBy === "words" && app.turns[i - 1]?.readBy !== "words" && (
-                    <p className="muted small">{t("noAi")}</p>
+                  {turn.readBy === "words" && noticeFor(turn) !== noticeFor(app.turns[i - 1]) && (
+                    <p className="muted small">{t(noticeFor(turn)!)}</p>
                   )}
                   <Answer turn={turn} ask={ask} retry={() => retry(turn)} />
                 </div>

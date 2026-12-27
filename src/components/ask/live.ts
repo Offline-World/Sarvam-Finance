@@ -27,8 +27,11 @@ interface Question {
 
 const failed = (code: Failure, canRetry: boolean): Answer => ({ result: { tool: "failed", code, canRetry } });
 
-/** Ask the server. Null means AI isn't available, so the caller can read the question another way. */
-export async function askServer(question: Question, signal: AbortSignal, onStage: (stage: Stage) => void): Promise<Answer | null> {
+/** Why the AI didn't read a question: it is busy or switched off, or the demo's credit is used up. */
+export type NoAi = "unavailable" | "limitReached";
+
+/** Ask the server. When it returns a reason instead of an answer, the caller can read the question another way. */
+export async function askServer(question: Question, signal: AbortSignal, onStage: (stage: Stage) => void): Promise<Answer | NoAi> {
   const { turnId, text, app, state, mentions, before } = question;
   const papers = confirmedPayslips(app);
   const pointedAt = papers.filter(({ id }) => mentions.includes(id));
@@ -53,7 +56,7 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
     return null;
   });
   if (!response) return failed("offline", true);
-  if (response.status === 503) return null;
+  if (response.status === 503) return "unavailable";
   if (!response.ok || !response.body) return failed("general", response.status !== 400);
 
   let card: CardEvent | undefined;
@@ -67,7 +70,8 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
       else if (event.type === "text") answer = textAnswer(event, card, question);
       else if (event.type === "error") {
         // Reading the question by matching words beats an error when Sarvam is busy or the credit is used up.
-        return event.code === "calculation_failed" ? failed("general", event.canRetry) : null;
+        if (event.code === "calculation_failed") return failed("general", event.canRetry);
+        return event.code === "budget_reached" ? "limitReached" : "unavailable";
       } else if (event.type === "done") return answer ?? failed("general", true);
     }
   } catch (error) {
