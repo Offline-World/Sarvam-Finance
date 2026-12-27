@@ -195,7 +195,8 @@
     .idea-ask input,
     dialog,
     .glide-select,
-    .payslip > div
+    .payslip > div,
+    .voice-check
   ) {
   color-scheme: light;
   color: var(--light-ink);
