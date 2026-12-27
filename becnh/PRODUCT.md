@@ -8,11 +8,11 @@ web
 
 ## Product Purpose
 
-A standalone report for reviewing Sarvam Finance’s first model benchmark. Readers compare accuracy, API latency, and estimated usage cost, then inspect how the questions were labeled and where a model went off course.
+A standalone report for reviewing PennyFlow’s first model benchmark. Readers compare accuracy, API latency, and estimated usage cost, then inspect how the questions were labeled and where a model went off course.
 
 ## Users
 
-The Sarvam Finance project team reviewing the agent’s tool plan and model choice.
+The PennyFlow project team reviewing the agent’s tool plan and model choice.
 
 ## Capabilities and Constraints
 

@@ -1,4 +1,4 @@
-# Sarvam Finance — project notes
+# PennyFlow — project notes
 
 Working notes, 25 December 2026. These capture the project discussion and research so far; proposed features and research findings are not yet product results.
 

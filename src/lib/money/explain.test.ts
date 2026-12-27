@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from "./explain";
 import { SAMPLE_TODAY, sampleState } from "./sample";
+import { BUSINESS_PAYROLL_DATE, businessSampleState, deliverySampleState } from "./samples";
 import type { MoneyState } from "./types";
 
 const sample = sampleState(SAMPLE_TODAY);
@@ -21,6 +22,16 @@ describe("overview", () => {
     expect(bills[0]).toMatchObject({ name: "Rent", perMonth: 16_000, dayOfMonth: 3 });
     expect(sum).toMatchObject({ income: 65_000, bills: 32_800, leftBeforeSaving: 18_208, leftAfterSaving: 3_208 });
     expect(sum.income - sum.bills - sum.dailySpending).toBe(sum.leftBeforeSaving);
+  });
+
+  it("averages the rider's upcoming payouts and leaves held income out", () => {
+    const rider = deliverySampleState(SAMPLE_TODAY);
+    rider.dated!.push({ id: "held", name: "Held payout", direction: "in", amount: 12_000, date: "2027-01-03", held: true });
+
+    expect(moneyOverview(rider)).toMatchObject({
+      safeToSpendToday: 80,
+      monthlyTotals: { income: 22_533, bills: 7_400, dailySpending: 12_775, leftBeforeSaving: 2_358 },
+    });
   });
 });
 
@@ -55,6 +66,12 @@ describe("what if", () => {
     expect(goalDatesIfSavingsStayTheSame.goals[0].daysSooner).toBe(0);
     expect(ifTheExtraMoneyIsAlsoSaved).toBeNull();
   });
+  it("says how much of the reserve is saved, so a date that doesn't move isn't taken as funded", () => {
+    const { goalDatesIfSavingsStayTheSame } = whatIf(sample, { amounts: [{ id: "gym", perMonth: 0 }] });
+    expect(goalDatesIfSavingsStayTheSame.emergencyReserve).toMatchObject({ saved: 45_000, target: 140_000, daysSooner: 0 });
+    const topped = whatIf(sample, { moveToGoal: { goalId: "reserve", amount: 5_000 } });
+    expect(topped.goalDatesIfSavingsStayTheSame.emergencyReserve).toMatchObject({ saved: 50_000, target: 140_000 });
+  });
   it("brings a goal forward when freed money is saved, or a bonus goes into it", () => {
     const halved = whatIf(simple, { amounts: [{ id: "rent", perMonth: 10_000 }] });
     expect(halved.ifTheExtraMoneyIsAlsoSaved).toMatchObject({ extraSavedPerMonth: 10_000, goals: [{ plannedDate: "2027-04-02", newDate: "2027-02-02" }] });
@@ -76,5 +93,36 @@ describe("what if", () => {
   it("adds a new bill and names IDs that don't exist", () => {
     expect(whatIf(simple, { newBill: { amount: 5_000, dayOfMonth: 1 } }).changePerMonth).toBe(-5_000);
     expect(unknownIds(simple, { amounts: [{ id: "rent", perMonth: 1 }, { id: "netflix", perMonth: 0 }], moveToGoal: { goalId: "reserve", amount: 1 } })).toEqual(["netflix"]);
+  });
+});
+
+describe("dated payments in overview and explainBalance", () => {
+  it("explains a Friday payroll with supplier advance and held income accurately", () => {
+    const shop = businessSampleState(SAMPLE_TODAY);
+    const overview = moneyOverview(shop);
+    expect(overview.datedPayments.map(({ id, held }) => ({ id, held }))).toEqual([
+      { id: "advance", held: false },
+      { id: "payroll", held: false },
+      { id: "order-204", held: true },
+    ]);
+
+    const friday = explainBalance(shop, BUSINESS_PAYROLL_DATE);
+    expect(friday).toMatchObject({
+      startingBalanceToday: 1_35_000,
+      datedOut: [
+        { name: "Supplier advance", date: "2027-01-07", amount: 40_000 },
+        { name: "Payroll", date: BUSINESS_PAYROLL_DATE, amount: 85_000 },
+      ],
+      datedIn: [],
+      heldIncome: [],
+      dailySpending: 0,
+      balanceAtEndOfDay: 10_000,
+      belowMinimumBy: 15_000,
+    });
+
+    const monday = explainBalance(shop, "2027-01-11");
+    expect(monday.heldIncome).toEqual([{ name: "Order 204", date: "2027-01-11", amount: 1_20_000 }]);
+    expect(monday.dailySpending).toBe(0);
+    expect(monday.balanceAtEndOfDay).toBe(10_000);
   });
 });

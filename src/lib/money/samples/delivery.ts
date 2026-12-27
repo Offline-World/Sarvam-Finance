@@ -24,12 +24,12 @@ export function deliverySampleState(
       { id: "bike", name: "Bike EMI", direction: "out", amount: 2_900, day: 10, flexibility: "fixed" },
     ],
     habits: [{ id: "fuel-food", name: "Fuel and food", perDay: 420, flexibility: "fixed" }],
-    dated: [2, 9, 16, 23, 30].map((days, week) => ({
+    dated: Array.from({ length: 160 }, (_, week) => ({
       id: `week-${week + 1}`,
       name: `Week ${week + 1} payout`,
       direction: "in" as const,
       amount: week === 0 ? firstWeek : USUAL_WEEK_PAYOUT,
-      date: addDays(today, days),
+      date: addDays(today, 2 + week * 7),
     })),
     reserve: { target: 0, saved: 0 },
     goals: [],

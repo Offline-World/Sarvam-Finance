@@ -7,7 +7,7 @@ import { Select } from "./ui";
 import { useApp } from "./use-app";
 
 const names: Record<Theme, TextKey> = {
-  lime: "themeLime",
+  station: "themeStation",
   midnight: "themeMidnight",
   neon: "themeNeon",
   forest: "themeForest",

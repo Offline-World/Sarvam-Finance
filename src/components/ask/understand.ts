@@ -3,9 +3,13 @@ import { parseMonthPeriod } from "@/documents/normalize";
 import { figureAsked, monthNamed, ON_A_RETURN, TAX_TAKEN, yearNamed } from "@/documents/payslip-figures";
 import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
+import type { DispatchRequest } from "@/lib/money/dispatch-check";
+import type { Picture } from "./answer-picture";
 import { coversPrice, type PurchaseRequest } from "@/lib/money/purchase";
+import type { Dated } from "@/lib/money/types";
 import { paperField } from "../app/payslip";
 import type { PaperField, Turn } from "../app/store";
+import { DAY, isExactly, readDays } from "./named-day";
 
 /**
  * What a question asks for. The answer cards run src/lib/money on it, so no amount comes from a reader.
@@ -22,9 +26,11 @@ export type Understood =
   | { tool: "document"; field: PaperField; paperId?: string; month?: string; year?: string }
   | { tool: "expense"; draft: ExpenseDraft }
   | { tool: "clarify"; about: Clarify; choices: number[] }
-  /** Only words, in the turn's reply. */
-  | { tool: "message" }
-  | { tool: "failed"; code: Failure; canRetry: boolean };
+  /** Only words, in the turn's reply. Keep dispatch inputs for confirmation and follow-ups. */
+  | { tool: "message"; dispatch?: DispatchInputs; picture?: Picture }
+  | { tool: "failed"; code: Failure; canRetry: boolean; transcript?: string };
+
+export type DispatchInputs = DispatchRequest;
 
 export type Failure = "interrupted" | "offline" | "model" | "general" | "tooLong";
 
@@ -44,7 +50,7 @@ export interface ExpenseDraft {
 }
 
 type Clarify =
-  | { missing: "price" }
+  | { missing: "price"; payOn?: ISODate }
   | { missing: "need"; type: BreakType }
   | { missing: "spent"; draft: ExpenseDraft }
   | { missing: "purpose"; amount: number };
@@ -87,9 +93,11 @@ const words = {
   urgent: /repair|urgent|broke|broken|fees?\b|fix my|must pay/,
   treat: /\btrip\b|holiday|vacation|party|treat|concert/,
   spent: /\bspent\b|\bpaid\b|i bought|just bought|खर्च हु|खर्च कि|ఖర్చు అయ|ఖర్చు చేశ/,
-  buy: /\bbuy\b|afford|purchase|get a |खरीद|खरेदी|కొన|కొను|வாங்க|ಖರೀದಿ|വാങ്ങ|কিন|ખરીદ|ਖਰੀਦ|କିଣ/,
+  buy: /\bbuy\b|afford|purchase|get a |ख\u093c?रीद|खरेदी|కొన|(?<![\p{L}\p{M}])కొంట[ేాు]|కొను|வாங்க|ಖರೀದಿ|വാങ്ങ|কিন|ખરીદ|ਖਰੀਦ|କିଣ/u,
   save: /\bsave\b|saving|cut back|cut down|give up|spend less|reduce|बचत|पैसे बचा|పొదుపు|తగ్గించ/,
   goal: /goal|when (will|can) i|reserve|लक्ष्य|లక్ష్య|టార్గెట్/,
+  /** "Will the rent and the EMI be covered?" */
+  bills: /(?:किराय|किस्त|बिल|\bemi\b).{0,30}निकल (?:जाए|पाए)|(?:అద్దె|బిల్లు|\bemi).{0,40}సరిపోతుంద/,
   future: /next month|okay|ok\b|run out|balance|enough|how much can i|free to spend|spare|can i spend|खर्च कर सक|ఖర్చు చేయొచ్చు|ఖర్చు చేయగల|ఖర్చు పెట్టొచ్చు|ठीक|ఇబ్బంది|వచ్చే నెల|अगले महीने/,
 };
 
@@ -98,7 +106,7 @@ export function readExpense(text: string, today: ISODate): Pick<ExpenseDraft, "c
   const categories: [string, RegExp][] = [
     ["eating-out", /dinner|lunch|breakfast|food|restaurant|coffee|tea|snack|swiggy|zomato|खाने|खाना|భోజన|తిండి/],
     ["groceries", /grocer|vegetable|milk|rice|kirana|सब्ज|కూరగాయ/],
-    ["transport", /\bauto\b|cab\b|metro|petrol|\bbus\b|uber|\bola\b|fuel|train/],
+    ["transport", /\bauto\b|cab\b|metro|petrol|\bbus\b|uber|\bola\b|fuel|train|पेट्रोल|పెట్రోల్/],
     ["shopping", /cloth|shirt|shoe|shopping|dress|amazon|flipkart/],
   ];
   const daysAgo = /day before yesterday|परसों|మొన్న/.test(text) ? 2 : /yesterday|कल|నిన్న/.test(text) ? 1 : 0;
@@ -133,16 +141,35 @@ function readAmounts(text: string) {
   };
 }
 
-interface Context {
+/** The day someone wants to buy something. Undefined when they named none, and null when it isn't clear which day they mean. */
+function readPayDay(text: string, plan: Pick<Context, "today" | "dated">): { payOn?: ISODate | null; rest: string } {
+  const { days, rest } = readDays(text, plan);
+  if (!days.length) return { rest: text };
+  // "Can I buy a phone? My rent is due on 3 February" doesn't say when they would buy it.
+  const sentences = rest.split(/[?!।]|(?<!\brs)\.(?!\d)/u);
+  const together = !words.buy.test(rest) || sentences.some((sentence) => sentence.includes(DAY) && words.buy.test(sentence));
+  const [date] = days;
+  const clear = days.length === 1 && date !== null && together && isExactly(rest);
+  return { payOn: !clear ? null : date > plan.today ? date : undefined, rest: rest.replaceAll(DAY, " ") };
+}
+
+export interface Context {
   today: ISODate;
+  /** Payments on a date, which decide the week a weekday belongs to. */
+  dated?: Dated[];
   turns: Turn[];
   mentioned: { id: string; type: "goal" | "bill" | "paper" }[];
 }
 
-export function understand(question: string, { today, turns, mentioned }: Context): Understood {
+export function understand(question: string, { today, dated, turns, mentioned }: Context): Understood {
   const text = normalise(question);
-  const { amount, cheaper, emi } = readAmounts(text);
   const previous = turns.at(-1)?.result;
+  const last = turns.findLast((turn) => turn.result.tool === "purchase" || turn.result.tool === "break")?.result;
+  const askedPrice = previous?.tool === "clarify" && previous.about.missing === "price";
+  const buying = (words.buy.test(text) || askedPrice || last?.tool === "purchase") && !words.spent.test(text);
+  // Read before the amounts, so 2027 or the 15th isn't taken for a price.
+  const { payOn, rest } = buying ? readPayDay(text, { today, dated }) : { rest: text };
+  const { amount, cheaper, emi } = readAmounts(rest);
 
   // An amount on its own answers the question we just asked.
   if (
@@ -151,8 +178,11 @@ export function understand(question: string, { today, turns, mentioned }: Contex
     amount &&
     !words.buy.test(text) &&
     !words.spent.test(text)
-  )
-    return answerClarify(previous.about, amount);
+  ) {
+    const { about } = previous;
+    if (about.missing !== "price") return answerClarify(about, amount);
+    return payOn === null ? { tool: "unknown" } : answerClarify({ ...about, payOn: payOn ?? about.payOn }, amount);
+  }
 
   if (words.paper.test(text) || TAX_TAKEN.test(text) || ON_A_RETURN.test(text) || mentioned.some((item) => item.type === "paper")) {
     const paperId = mentioned.find((item) => item.type === "paper")?.id;
@@ -173,28 +203,31 @@ export function understand(question: string, { today, turns, mentioned }: Contex
       : { tool: "clarify", about: { missing: "spent", draft }, choices: [100, 300, 1_000] };
   }
 
-  const last = turns.findLast((turn) => turn.result.tool === "purchase" || turn.result.tool === "break")?.result;
   const asksEmi = words.emi.test(text);
   if (amount && (words.buy.test(text) || (asksEmi && last?.tool !== "purchase"))) {
+    if (payOn === null) return { tool: "unknown" };
     const cheaperPrice = cheaper && cheaper < amount ? cheaper : undefined;
     // Instalments that don't add up to the price were misread or mistyped, so the person is asked for them.
     const real = emi && coversPrice(emi, amount) ? emi : undefined;
-    return { tool: "purchase", inputs: { price: amount, emi: real, cheaperPrice }, wantsEmi: asksEmi && !real };
+    return { tool: "purchase", inputs: { price: amount, emi: real, cheaperPrice, payOn }, wantsEmi: asksEmi && !real };
   }
 
   const bill = mentioned.find((item) => item.type === "bill");
   if (bill && !amount) return { tool: "bill", itemId: bill.id };
   if (mentioned.some((item) => item.type === "goal") && !amount) return { tool: "goals" };
 
-  if (words.buy.test(text) && !amount)
-    return { tool: "clarify", about: { missing: "price" }, choices: [10_000, 40_000, 1_00_000] };
+  if (words.buy.test(text) && !amount) {
+    if (payOn === null) return { tool: "unknown" };
+    return { tool: "clarify", about: { missing: "price", payOn }, choices: [10_000, 40_000, 1_00_000] };
+  }
   if (words.goal.test(text) && /when|कब|ఎప్పుడు/.test(text) && !amount) return { tool: "goals" };
   if (words.save.test(text)) return { tool: "savings" };
   if (words.goal.test(text) && !amount) return { tool: "goals" };
-  if (words.future.test(text)) return { tool: "forecast" };
+  if (words.future.test(text) || words.bills.test(text)) return { tool: "forecast" };
 
   // "What if it costs 30,000?" changes the last question.
   if (last?.tool === "purchase" && (amount || emi || cheaper)) {
+    if (payOn === null) return { tool: "unknown" };
     const price = amount || last.inputs.price;
     const lower = cheaper || last.inputs.cheaperPrice;
     const nextEmi = emi ?? (amount ? undefined : last.inputs.emi);
@@ -205,6 +238,7 @@ export function understand(question: string, { today, turns, mentioned }: Contex
         price,
         emi: real,
         cheaperPrice: lower && lower < price ? lower : undefined,
+        payOn: payOn ?? last.inputs.payOn,
       },
       wantsEmi: nextEmi !== undefined && !real,
     };
@@ -215,7 +249,7 @@ export function understand(question: string, { today, turns, mentioned }: Contex
 }
 
 export function answerClarify(about: Exclude<Clarify, { missing: "purpose" }>, amount: number): Understood {
-  if (about.missing === "price") return { tool: "purchase", inputs: { price: amount }, wantsEmi: false };
+  if (about.missing === "price") return { tool: "purchase", inputs: { price: amount, payOn: about.payOn }, wantsEmi: false };
   if (about.missing === "need") return { tool: "break", inputs: { type: about.type, amount } };
   return { tool: "expense", draft: { ...about.draft, amount } };
 }

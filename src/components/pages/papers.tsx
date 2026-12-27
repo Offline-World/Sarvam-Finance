@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextKey } from "@/i18n";
 import { ownPaper, readPayslipFile, samplePaper } from "../app/payslip";
-import { PaperReview, SamplePayslip, type OwnFile } from "../app/paper-review";
-import { update, type Paper } from "../app/store";
+import { PaperReview, type OwnFile } from "../app/paper-review";
+import { hideToast, update, updateIn, type BusinessPaper, type Paper } from "../app/store";
 import { Button, FileButton } from "../app/ui";
 import { useApp } from "../app/use-app";
+import { paperNames } from "../dispatch/order";
+import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
+import { BusinessReview } from "./business-review";
+import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
 
@@ -27,45 +31,62 @@ export function PapersPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   /** The paper just looked at, so closing it returns to its button. */
   const [seenId, setSeenId] = useState<string | null>(null);
-  const [reading, setReading] = useState<File | null>(null);
-  const [trouble, setTrouble] = useState<{ file: File; why: Trouble } | null>(null);
+  const [chosenFile, setOpenFile] = useState<FileKind | null>(null);
+  const [reading, setReading] = useState<{ file: File; kind: FileKind } | null>(null);
+  const [trouble, setTrouble] = useState<{ file: File; kind: FileKind; why: Trouble } | null>(null);
   const work = useRef<AbortController | null>(null);
   const files = useFiles();
   if (!view) return null;
   const { app, t } = view;
-  const open = app.papers.find((paper) => paper.id === openId);
-  if (open)
-    return (
-      <PaperReview
-        key={open.id}
-        view={view}
-        paper={open}
-        file={files.of(open.id)}
-        onFile={(file) => files.keep(open.id, file)}
-        onClose={() => {
-          setSeenId(open.id);
-          setOpenId(null);
-        }}
-      />
+  const paperOpen = app.papers.find((paper) => paper.id === openId);
+  const businessOpen = app.businessPapers.find((paper) => paper.id === openId);
+  const open = paperOpen ?? businessOpen;
+  if (open) {
+    const shared = {
+      view,
+      file: files.of(open.id),
+      onFile: (file: File) => files.keep(open.id, file),
+      onClose: () => {
+        setSeenId(open.id);
+        // Its kind can change while it is checked, so it goes back into the right file.
+        setOpenFile(fileOf(open));
+        setOpenId(null);
+      },
+    };
+    return businessOpen ? (
+      <BusinessReview key={open.id} paper={businessOpen} {...shared} />
+    ) : (
+      <PaperReview key={open.id} paper={paperOpen!} {...shared} />
     );
+  }
+  // Another role has other files, so the one that was open there is put back.
+  const openFile = filesFor(app).some(({ kind }) => kind === chosenFile) ? chosenFile : null;
 
-  const add = (paper: Paper, file?: File) => {
+  /** Into the numbers that were open when it began, even if the person has switched since. */
+  const add = (paper: Paper | BusinessPaper, file?: File) => {
     if (file) files.keep(paper.id, file);
-    update((draft) => {
-      draft.papers.unshift(paper);
+    updateIn(app.role, (draft) => {
+      if (isBusinessPaper(paper)) draft.businessPapers.unshift(paper);
+      else draft.papers.unshift(paper);
     });
     setTrouble(null);
     setOpenId(paper.id);
+    // An Undo from before would take this paper away too.
+    hideToast();
   };
-  const read = async (file: File) => {
+  const read = async (file: File, kind: FileKind) => {
     const current = (work.current = new AbortController());
     setTrouble(null);
-    setReading(file);
+    setReading({ file, kind });
     try {
-      const result = await readPayslipFile(file, current.signal);
+      const result = isBusinessFile(kind)
+        ? await readBusinessFile(file, kind, current.signal)
+        : await readPayslipFile(file, current.signal);
       if (current.signal.aborted) return;
-      if (typeof result === "string") setTrouble({ file, why: result });
-      else add(ownPaper(file.name, result), file);
+      if (typeof result === "string") {
+        setTrouble({ file, kind, why: result });
+        setOpenFile(kind);
+      } else add("orderNumber" in result ? businessPaper(result.kind, file.name, result) : ownPaper(file.name, result), file);
     } catch (error) {
       // Stopped by the person. Nothing was added.
       if (!current.signal.aborted) throw error;
@@ -74,80 +95,107 @@ export function PapersPage() {
     }
   };
 
+  /** The person types it in from the file that couldn't be read. */
+  const blank = ({ file, kind }: { file: File; kind: FileKind }) =>
+    isBusinessFile(kind) ? businessPaper(kind, file.name) : { ...ownPaper(file.name), kind: kind === "tax" ? kind : undefined };
+  const inside = papersIn(app, openFile);
+  const business = openFile !== null && isBusinessFile(openFile);
   return (
     <div className="page stack">
       <div className="page-head">
         <h1>{t("papers")}</h1>
-        <p className="lead">{t("papersHelp")}</p>
+        <p className="lead">{t(app.role === "business" ? "bizHelp" : "papersHelp")}</p>
       </div>
-      <div className="columns">
-        <section className="panel is-padded stack tight">
-          <div className="row">
-            <FileButton disabled={reading !== null} onFile={(file) => void read(file)}>
-              {t("ownFile")}
-            </FileButton>
-            {app.mode === "sample" && (
-              <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
-                {t("addSample")}
-              </Button>
-            )}
-          </div>
-          <p className="muted small">{t("fileNote")}</p>
-          <div role="status" className="paper-status">
-            {reading && (
-              <div className="note row between">
-                <span>{t("readingFile", { t: reading.name })}</span>
-                <Button onClick={() => work.current?.abort()}>{t("cancel")}</Button>
-              </div>
-            )}
-            {trouble && (
-              <div className="note row between">
-                <span>
-                  <b>{t(troubles[trouble.why])}</b> {t("readInstead")}
+      <Cupboard
+        view={view}
+        open={openFile}
+        reading={reading?.kind}
+        keepFocus={inside.some(({ id }) => id === seenId)}
+        onOpen={(kind) => {
+          setSeenId(null);
+          setOpenFile(kind);
+        }}
+      >
+        {inside.length === 0 ? (
+          <p>{t("noPapers")}</p>
+        ) : (
+          <ul className="lines">
+            {inside.map((paper) => (
+              <li key={paper.id}>
+                <span className="long-name">
+                  <b>{paper.title}</b>
+                  <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
                 </span>
-                <Button look="main" onClick={() => add(ownPaper(trouble.file.name), trouble.file)}>
-                  {t("typeItIn")}
+                <Button
+                  look={paper.status === "ready" ? "plain" : "main"}
+                  autoFocus={paper.id === seenId}
+                  onClick={() => setOpenId(paper.id)}
+                >
+                  {t(paper.status === "ready" ? "open" : "checkIt")}
                 </Button>
-              </div>
-            )}
-          </div>
-          {app.papers.length === 0 ? (
-            <p>{t("noPapers")}</p>
-          ) : (
-            <ul className="lines">
-              {app.papers.map((paper) => (
-                <li key={paper.id}>
-                  <span className="long-name">
-                    <b>{paper.title}</b>
-                    <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
-                  </span>
-                  <Button
-                    look={paper.status === "ready" ? "plain" : "main"}
-                    autoFocus={paper.id === seenId}
-                    onClick={() => setOpenId(paper.id)}
-                  >
-                    {t(paper.status === "ready" ? "open" : "checkIt")}
-                  </Button>
-                  <Button
-                    aria-label={`${t("delete")}: ${paper.title}`}
-                    onClick={() =>
-                      update((draft) => {
-                        draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
-                      }, t("paperDeleted"))
-                    }
-                  >
-                    {t("delete")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                <Button
+                  aria-label={`${t("delete")}: ${paper.title}`}
+                  onClick={() =>
+                    isBusinessPaper(paper)
+                      ? deleteBusinessPaper(paper.id, t)
+                      : update((draft) => {
+                          draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
+                        }, t("paperDeleted"))
+                  }
+                >
+                  {t("delete")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div role="status" className="paper-status">
+          {reading && (
+            <div className="note row between">
+              <span className="long-name">{t("readingFile", { t: reading.file.name })}</span>
+              <Button onClick={() => work.current?.abort()}>{t("cancel")}</Button>
+            </div>
           )}
-        </section>
-        {app.papers.length === 0 && app.mode === "sample" && <SamplePayslip view={view} />}
-      </div>
+          {trouble?.kind === openFile && trouble && (
+            <div className="note row between">
+              <span>
+                <b>{t(business && trouble.why === "not_payslip" ? "bizNothingRead" : troubles[trouble.why])}</b>{" "}
+                {t(business ? "bizReadInstead" : "readInstead")}
+              </span>
+              <Button
+                look="main"
+                onClick={() => add(blank(trouble), trouble.file)}
+              >
+                {t(business ? "bizTypeIn" : "typeItIn")}
+              </Button>
+            </div>
+          )}
+        </div>
+        <div className="row">
+          <FileButton disabled={reading !== null} onFile={(file) => void read(file, openFile ?? "payslip")}>
+            {t("addPaper")}
+          </FileButton>
+          {app.mode === "sample" && openFile === "payslip" && (
+            <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
+              {t("addSample")}
+            </Button>
+          )}
+          {app.mode === "sample" && business && (
+            <Button
+              disabled={reading !== null}
+              onClick={() => add(sampleBusinessPaper(openFile, t("bizSampleTitle", { p: t(paperNames[openFile]) })))}
+            >
+              {t("bizAddSample")}
+            </Button>
+          )}
+        </div>
+        <p className="muted small">{t("fileNote")}</p>
+      </Cupboard>
     </div>
   );
 }
+
+const isBusinessPaper = (paper: Paper | BusinessPaper): paper is BusinessPaper => isBusinessFile(fileOf(paper));
 
 /** The files chosen on this visit, so a person can compare each one with what was read. They are never stored. */
 function useFiles() {

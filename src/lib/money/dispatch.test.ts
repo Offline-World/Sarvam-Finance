@@ -43,6 +43,11 @@ describe("a shop's Friday", () => {
     expect(mostToPay(shop, "advance", FRIDAY)).toBe(25_000);
     expect(checkDay(withDated(shop, "advance", { amount: 25_000 }), FRIDAY)).toMatchObject({ left: 25_000, short: 0 });
   });
+  it("checks every day from the payment to the chosen date, not just the end date", () => {
+    const paidMonday = withDated(shop, "order-204", { held: false });
+    expect(mostToPay(paidMonday, "advance", "2027-01-12")).toBe(25_000);
+    expect(checkDay(withDated(paidMonday, "advance", { amount: 25_000 }), FRIDAY)).toMatchObject({ left: 25_000, short: 0 });
+  });
 });
 
 describe("a delivery rider's week", () => {

@@ -3,7 +3,7 @@ import type { Language } from "@/i18n";
 import type { MessageKey } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
 import { recordingToText, startRecording, type Recording } from "@/voice/recorder";
-import { VoiceError } from "@/voice/shared";
+import { VoiceError, type ListenResult } from "@/voice/shared";
 
 /** Record a question and write it down. The person can correct the words before sending them. */
 export function useDictation(language: Language) {
@@ -18,7 +18,7 @@ export function useDictation(language: Language) {
   }, []);
   useEffect(() => cancel, [cancel]);
 
-  const start = async (): Promise<string | void> => {
+  const start = async (): Promise<ListenResult | void> => {
     const { signal } = (work.current = new AbortController());
     try {
       setNote(null);
@@ -32,9 +32,9 @@ export function useDictation(language: Language) {
       recording.current = null;
       if (!audio || signal.aborted) return;
       setNote("status.understanding");
-      const { text } = await recordingToText(audio, language, signal);
+      const heard = await recordingToText(audio, language, signal);
       setNote("status.checkText");
-      return text;
+      return heard;
     } catch (error) {
       if (signal.aborted) return;
       if (!(error instanceof VoiceError)) console.error("Dictation failed", error);
@@ -51,7 +51,10 @@ export function useDictation(language: Language) {
     }
   };
 
-  return { start, stop, clear: () => setNote(null), note: note && translate(language, note) };
+  /** How loud the person is right now, from 0 to 1. */
+  const level = useCallback(() => recording.current?.level() ?? 0, []);
+
+  return { start, stop, level, clear: () => setNote(null), stage: note, note: note && translate(language, note) };
 }
 
 async function voiceIsOn(signal: AbortSignal): Promise<boolean> {

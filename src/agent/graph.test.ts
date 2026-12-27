@@ -29,6 +29,13 @@ describe("the agent", () => {
     expect(result).toMatchObject({ role: "tool", tool_call_id: "call-0", content: expect.stringContaining('"perMonth":16000') });
   });
 
+  it("writes rupees with Indian commas, whatever the model wrote", async () => {
+    modelCalls(["get_overview", {}]);
+    modelSays("From ₹130,000 and ₹ 1200000.50 to ₹65,000, ₹1,20,000, ₹500 and ₹5, at 100,000 steps.");
+    const outcome = await ask("₹130000, ₹1200000.50, ₹120000, ₹500, ₹5, 100000?");
+    expect(outcome).toMatchObject({ text: "From ₹1,30,000 and ₹ 12,00,000.50 to ₹65,000, ₹1,20,000, ₹500 and ₹5, at 100,000 steps." });
+  });
+
   it("can use several tools, then another after reading them", async () => {
     modelCalls(["get_goals", { goalId: "laptop" }], ["find_savings", {}]);
     modelCalls(["what_if", { amounts: [{ id: "gym", perMonth: 0 }] }]);
@@ -62,6 +69,28 @@ describe("the agent", () => {
     modelSays("You can spend ₹88,888.");
     expect(await ask("How much can I spend?")).toMatchObject({ kind: "unchecked", runs: [{ tool: "get_cash_flow" }] });
     expect(warn).toHaveBeenCalledTimes(3);
+  });
+
+  it("works out a new amount again instead of repeating an earlier date", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const history = [
+      { text: "₹40,000 ఫోన్ కొనొచ్చా?", reply: "2 మార్చి 2027 వరకు ఆగండి.", tool: { name: "check_purchase", arguments: { price: 40_000 } } },
+      { text: "ల్యాప్‌టాప్ కొనొచ్చా?", reply: "దాని ధర ఎంత?" },
+    ];
+    modelSays('2 మార్చి 2027 వరకు ఆగండి.\n(Shown on screen: check_purchase with {"price":60000})');
+    modelCalls(["check_purchase", { price: 60_000 }]);
+    modelSays("₹60,000 ల్యాప్‌టాప్ కోసం ఆగండి.");
+    const outcome = await ask("₹60,000", { language: "te", history });
+    expect(outcome).toMatchObject({ kind: "answer", text: "₹60,000 ల్యాప్‌టాప్ కోసం ఆగండి.", runs: [{ tool: "check_purchase", inputs: { price: 60_000 } }] });
+    expect(JSON.stringify(sent(0).messages)).not.toContain("Shown on screen");
+  });
+
+  it("doesn't trust an earlier date for a new amount, even after asking again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const history = [{ text: "Can I buy a phone for 40000?", reply: "Wait until 2 March 2027." }];
+    modelSays("Wait until 2 March 2027.");
+    modelSays("Wait until 2 March 2027.");
+    expect(await ask("And one for 60000?", { history })).toEqual({ kind: "unchecked", runs: [] });
   });
 
   it("switches model when Sarvam is busy, with Prism's hint", async () => {

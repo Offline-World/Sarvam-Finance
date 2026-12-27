@@ -1,0 +1,110 @@
+/* The split-flap board. Its colours are the same in every theme. */
+
+.station-board {
+  --board: #161616;
+  --board-muted: #b5b2a5;
+  --flap-plain: #f5f2e8;
+  --flap-in: #6fe08f;
+  --flap-tight: #ffc80a;
+  --flap-held: #ff8064;
+  padding: 16px;
+  border-radius: 4px;
+  background: var(--board);
+  box-shadow: 0 4px 8px #1111111f, 0 16px 32px #11111126;
+  color: var(--flap-plain);
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.board-stack {
+  display: grid;
+}
+
+.board-stack > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* It takes its room from the start, so nothing jumps when it appears. */
+.board-canvas {
+  width: 100%;
+  aspect-ratio: 49 / 13;
+  align-self: center;
+  font-family: var(--display);
+  visibility: hidden;
+}
+
+.station-board[data-mode="drawn"] .board-canvas {
+  visibility: visible;
+}
+
+.board-table {
+  width: 100%;
+  align-self: center;
+  border-collapse: collapse;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.board-table :is(th, td) {
+  height: 48px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #ffffff24;
+  font-weight: 600;
+  text-align: left;
+}
+
+.board-table thead th,
+.board-heads {
+  color: var(--board-muted);
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+.board-table :is(td:nth-child(3), thead th:nth-child(3)) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.board-table tr[data-tone="in"] {
+  color: var(--flap-in);
+}
+
+.board-table tr[data-tone="tight"] {
+  color: var(--flap-tight);
+}
+
+.board-table tr[data-tone="held"] {
+  color: var(--flap-held);
+}
+
+/* Over the four parts of a row on the drawn board. */
+.board-heads {
+  display: grid;
+  grid-template-columns: 15.7% 41.3% 22.1% 1fr;
+  padding-left: 2.1%;
+}
+
+@media (max-width: 659px) {
+  .station-board {
+    padding: 8px;
+  }
+
+  .board-canvas {
+    aspect-ratio: 11 / 8;
+  }
+
+  .board-heads {
+    display: none;
+  }
+
+  .board-table {
+    font-size: 1rem;
+  }
+
+  .board-table :is(th, td) {
+    padding-inline: 4px;
+  }
+}

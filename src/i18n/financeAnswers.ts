@@ -1,4 +1,6 @@
 import type { FinanceFacts } from "../agent/tools";
+import type { Dated } from "../lib/money/types";
+import { dispatchCopy, slowWeekCopy, upcomingCopy } from "./dispatchAnswers";
 import { formatDate, formatMoney } from "./format";
 import type { Language } from "./languages";
 import { translate } from "./translate";
@@ -244,6 +246,15 @@ function fill(pattern: string, values: Record<string, string | number>): string 
   });
 }
 
+/** The payments given, in that order, saying which come in and which are held. */
+export function upcomingAnswer(payments: Pick<Dated, "name" | "direction" | "amount" | "date" | "held">[], language: Language): string {
+  const words = upcomingCopy[language];
+  return payments.map(({ name, direction, amount, date, held }) =>
+    fill(direction === "out" ? words.out : held ? words.held : words.in, {
+      name, amount: formatMoney(amount, language), date: formatDate(date, language, { year: true }),
+    })).join(" ");
+}
+
 /** Render the same validated numbers used on the card. Keep supplied names as data. */
 export function financeAnswer(tool: string, facts: unknown, language: Language): string {
   const text = copy[language];
@@ -308,6 +319,40 @@ export function financeAnswer(tool: string, facts: unknown, language: Language):
     case "draft_expense": {
       const draft = facts as FinanceFacts<"draft_expense">;
       return fill(text.draft, { amount: money(draft.amount), name: draft.category, date: date(draft.date) });
+    }
+    case "check_dispatch": {
+      const check = facts as FinanceFacts<"check_dispatch">;
+      const words = dispatchCopy[language];
+      const now = check.after ?? check.before;
+      const checked = [check.shortEarlier, now].filter((day) => day !== null);
+      if (check.after) parts.push(words.changed);
+      for (const day of checked) {
+        parts.push(fill(words.left, { date: date(day.date), amount: money(day.left) }));
+        parts.push(day.short > 0 ? fill(words.below, { amount: money(day.short) }) : words.above);
+      }
+      for (const day of check.changedDays.filter((one) => one.date >= now.date)) {
+        parts.push(fill(words.endDay, { date: date(day.date), amount: money(day.endBalance) }));
+      }
+      if (checked.some((day) => day.short > 0)) {
+        const lower = check.mostToPayIfOnlyOneIsLowered.filter((item) => item.amount > 0 && item.amount < item.planned);
+        // Each amount only works while the other payment is made in full, so the second is said as "or".
+        lower.slice(0, 2).forEach((item, i) => parts.push(fill(i ? words.orAtMost : words.atMost, { name: item.name, amount: money(item.amount) })));
+      }
+      break;
+    }
+    case "check_slow_week": {
+      const week = facts as FinanceFacts<"check_slow_week">;
+      const words = slowWeekCopy[language];
+      const { slowFirstShort: first, slowTightest: tightest } = week;
+      parts.push(fill(words.payout, { date: date(week.payoutDate), slow: money(week.slowPayout), usual: money(week.usualPayout) }));
+      if (!first) {
+        parts.push(fill(words.safe, { date: date(week.checkedThrough) }));
+        break;
+      }
+      parts.push(fill(words.drops, { date: date(first.date), amount: money(first.left) }));
+      if (tightest.date !== first.date) parts.push(fill(words.tightest, { date: date(tightest.date), amount: money(tightest.left) }));
+      parts.push(fill(words.needed, { amount: money(week.extraNeeded) }));
+      break;
     }
     default:
       throw new Error(`No finance answer for ${tool}`);

@@ -87,7 +87,7 @@ export function FileButton({ look = "main", disabled, onFile, children }: {
   );
 }
 
-/** A very large, light amount. */
+/** A very large amount, in the station lettering. */
 export function BigAmount({ amount, className = "" }: { amount: number; className?: string }) {
   const [sign, digits] = formatMoney(amount).split("₹");
   return (
@@ -108,7 +108,7 @@ export function Select(props: Omit<GlideSelectProps, "size" | "radius">) {
   return (
     <GlideSelect
       size="lg"
-      radius={10}
+      radius={3}
       accentColor="var(--ink)"
       surfaceColor="var(--card)"
       highlightColor="var(--hover)"
@@ -123,7 +123,7 @@ export function Switch(props: Pick<SquishSwitchProps, "checked" | "onChange" | "
     <SquishSwitch
       width={56}
       height={32}
-      radius={10}
+      radius={3}
       trackColor="var(--edge)"
       trackOnColor="var(--ink)"
       thumbColor="var(--card)"

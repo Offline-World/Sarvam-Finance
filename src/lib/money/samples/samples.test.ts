@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addMonths } from "../dates";
 import { checkDay, firstShortDay, mostToPay, withDated } from "../dispatch";
 import { forecast } from "../forecast";
 import { SHOWN_ROLES } from "../roles";
@@ -39,7 +40,8 @@ describe("delivery sample", () => {
     const slow = deliverySampleState(SAMPLE_TODAY, SLOW_WEEK_PAYOUT);
     expect(() => validateMoneyState(usual)).not.toThrow();
     expect(() => validateMoneyState(slow)).not.toThrow();
-    expect(firstShortDay(usual, "2027-01-20")).toBeNull();
+    expect(usual.dated).toHaveLength(160);
+    expect(firstShortDay(usual, addMonths(SAMPLE_TODAY, 12))).toBeNull();
     expect(firstShortDay(slow, "2027-01-20")).toMatchObject({
       date: "2027-01-10",
       left: 0,

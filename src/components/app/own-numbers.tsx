@@ -113,6 +113,19 @@ export function readOwnNumbers(
 
 const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
 
+/** Starting with someone's own numbers. The papers they added stay, and everything made up goes. */
+export function ownApp(app: AppState, core: Core): AppState {
+  return {
+    ...sampleApp(app.role, app.language),
+    mode: "own",
+    edited: true,
+    entries: [],
+    core,
+    papers: app.papers.filter((item) => !item.sample),
+    businessPapers: app.businessPapers.filter((item) => !item.sample),
+  };
+}
+
 export function OwnNumbers({ onClose }: { onClose: () => void }) {
   const view = useApp();
   if (!view) return null;
@@ -173,24 +186,14 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
   const [bills, setBills] = useState(() => usualBills.map((name) => ({ id: newId(), name: t(name) })));
   const [goals, setGoals] = useState(() => [newId()]);
   const paper = confirmedPaper({ ...app, papers: app.papers.filter((item) => !item.sample && item.kind !== "tax") });
-  const changed = app.edited || app.papers.length > 0 || app.turns.length > 0;
+  const changed = app.edited || app.papers.length > 0 || app.businessPapers.length > 0 || app.turns.length > 0;
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const rows = { bills: bills.map(({ id }) => id), goals };
     const read = readOwnNumbers(new FormData(event.currentTarget), rows, { salary: t("ownSalary"), other: t("other") });
     if ("error" in read) return setError(read.error);
-    replaceApp(
-      {
-        ...sampleApp(language),
-        mode: "own",
-        edited: true,
-        entries: [],
-        core: read.core,
-        papers: app.papers.filter((item) => !item.sample),
-      },
-      t("ownDone"),
-    );
+    replaceApp(ownApp(app, read.core), t("ownDone"));
     onClose();
     router.push("/today");
   };

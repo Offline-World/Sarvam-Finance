@@ -1,5 +1,5 @@
 import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
-import { addMonths } from "@/lib/money/dates";
+import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { cashFlowSafety } from "@/lib/money/safety";
 import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
@@ -11,7 +11,7 @@ const DAYS_PER_MONTH = 365 / 12;
 /** The stored numbers plus everything the person has logged and added to their plan. */
 export function moneyState(app: AppState): MoneyState {
   const state = structuredClone(app.core);
-  if (app.mode === "sample") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
+  if (app.mode === "sample" && app.role === "me") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
   for (const cut of app.kept) applyCut(state, cut);
   state.recurring = state.recurring.filter((item) => item.amount >= 1);
   const extra = app.kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0);
@@ -55,6 +55,15 @@ export function monthlyLows(state: MoneyState, days: Day[]): Day[] {
     if (!low || day.low < low.low) lows.set(month, day);
   }
   return [...lows.values()];
+}
+
+/** The largest payment out on a day, from the plan's own items. Today's are already in the balance. */
+export function biggestPayment(state: MoneyState, date: ISODate) {
+  const monthly = state.recurring.filter(
+    ({ day, endsOn }) => !(endsOn && date > endsOn) && monthlyDates(state.today, date, day).at(-1) === date,
+  );
+  const once = (state.dated ?? []).filter((item) => item.date === date && date > state.today);
+  return [...monthly, ...once].filter((item) => item.direction === "out").sort((a, b) => b.amount - a.amount)[0];
 }
 
 export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined {

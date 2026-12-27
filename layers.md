@@ -1,4 +1,4 @@
-# Sarvam Finance: how the five layers fit together
+# PennyFlow: how the five layers fit together
 
 For all four of us. There are five layers, so one person takes two or the team shares one. It says who owns what, what each layer promises the others, and how we avoid breaking each other's work.
 

@@ -1,16 +1,17 @@
 import type { TurnEvent } from "@/agent/events";
 import type { Earlier } from "@/agent/graph";
 import { sampleCategories } from "@/lib/money/sample";
+import type { Change } from "@/lib/money/explain";
 import type { MoneyState } from "@/lib/money/types";
 import { confirmedPaper, confirmedPayslips, paperField } from "../app/payslip";
 import type { AppState, Turn } from "../app/store";
-import { normalise, readExpense, type ExpenseDraft, type Failure, type Reply, type Understood } from "./understand";
+import { normalise, readExpense, type DispatchInputs, type ExpenseDraft, type Failure, type Reply, type Understood } from "./understand";
 
 export const MAX_QUESTION = 1_500;
 const MAX_HISTORY = 4;
 
 export type Stage = Extract<TurnEvent, { type: "status" }>["stage"];
-type CardEvent = Extract<TurnEvent, { type: "card" | "confirm" }>;
+export type CardEvent = Extract<TurnEvent, { type: "card" | "confirm" }>;
 type Answer = Pick<Turn, "result" | "reply">;
 
 interface Question {
@@ -27,8 +28,16 @@ interface Question {
 
 const failed = (code: Failure, canRetry: boolean): Answer => ({ result: { tool: "failed", code, canRetry } });
 
-/** Ask the server. Null means AI isn't available, so the caller can read the question another way. */
-export async function askServer(question: Question, signal: AbortSignal, onStage: (stage: Stage) => void): Promise<Answer | null> {
+/** Why the AI didn't read a question: it is busy or switched off, or the demo's credit is used up. */
+export type NoAi = "unavailable" | "limitReached";
+
+/** Ask the server. When it returns a reason instead of an answer, the caller can read the question another way. */
+export async function askServer(
+  question: Question,
+  signal: AbortSignal,
+  onStage: (stage: Stage) => void,
+  onCard?: (card: CardEvent) => void | Promise<void>,
+): Promise<Answer | NoAi> {
   const { turnId, text, app, state, mentions, before } = question;
   const papers = confirmedPayslips(app);
   const pointedAt = papers.filter(({ id }) => mentions.includes(id));
@@ -43,6 +52,7 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
       language: app.language,
       input: { kind: "text", text },
       state,
+      role: app.role,
       sample: app.mode === "sample",
       // Pointing at a paper means the answer can only come from that one.
       payslips: pointedAt.length > 0 ? pointedAt : papers,
@@ -53,7 +63,7 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
     return null;
   });
   if (!response) return failed("offline", true);
-  if (response.status === 503) return null;
+  if (response.status === 503) return "unavailable";
   if (!response.ok || !response.body) return failed("general", response.status !== 400);
 
   let card: CardEvent | undefined;
@@ -61,13 +71,17 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
   try {
     for await (const event of readEvents(response.body, turnId)) {
       if (event.type === "status") onStage(event.stage);
-      else if (event.type === "card" || event.type === "confirm") card = event;
-      else if (event.type === "clarify")
+      else if (event.type === "card" || event.type === "confirm") {
+        card = event;
+        await onCard?.(event);
+        signal.throwIfAborted();
+      } else if (event.type === "clarify")
         answer = { result: { tool: "message" }, reply: { text: event.text, language: app.language, asks: true } };
       else if (event.type === "text") answer = textAnswer(event, card, question);
       else if (event.type === "error") {
         // Reading the question by matching words beats an error when Sarvam is busy or the credit is used up.
-        return event.code === "calculation_failed" ? failed("general", event.canRetry) : null;
+        if (event.code === "calculation_failed") return failed("general", event.canRetry);
+        return event.code === "budget_reached" ? "limitReached" : "unavailable";
       } else if (event.type === "done") return answer ?? failed("general", true);
     }
   } catch (error) {
@@ -138,6 +152,24 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       if (!field) throw new Error("The payslip answer has no known figure");
       return { tool: "document", field, paperId: documentId };
     }
+    // The written answer, with a picture of the same calculation under it.
+    case "check_dispatch": {
+      const dispatch = inputs as unknown as DispatchInputs;
+      return { tool: "message", ...(dispatch.changes?.length && { dispatch }), picture: { kind: "dispatch", request: dispatch } };
+    }
+    case "check_slow_week":
+      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined } };
+    case "what_if": {
+      // The tool fills in the same two details when the model leaves them out.
+      const { oneOff, newBill, ...rest } = inputs as {
+        oneOff?: Omit<NonNullable<Change["oneOff"]>, "date"> & { date?: string }; newBill?: { amount: number; dayOfMonth?: number };
+      };
+      return { tool: "message", picture: { kind: "whatIf", change: {
+        ...rest,
+        ...(oneOff && { oneOff: { ...oneOff, date: oneOff.date ?? referenceDate } }),
+        ...(newBill && { newBill: { ...newBill, dayOfMonth: newBill.dayOfMonth ?? 1 } }),
+      } } };
+    }
     default:
       throw new Error(`The page has no card for ${tool}`);
   }
@@ -168,6 +200,8 @@ function toolShown(result: Understood, state: MoneyState): Earlier["tool"] {
       return { name: "check_purchase", arguments: { ...result.inputs } };
     case "break":
       return { name: "plan_break", arguments: { type: result.inputs.type, amount: result.inputs.amount, date: state.today } };
+    case "message":
+      return result.dispatch ? { name: "check_dispatch", arguments: { ...result.dispatch } } : undefined;
     case "expense":
       return result.draft.amount > 0 ? { name: "draft_expense", arguments: { ...result.draft } } : undefined;
     default:

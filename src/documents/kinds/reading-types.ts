@@ -1,0 +1,36 @@
+import type { ISODate } from "../../lib/money/dates";
+
+export interface DeliveryProofReading {
+  kind: "delivery_proof";
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  receivedOn: ISODate | null;
+  signed: boolean | null;
+  unsure: ("orderNumber" | "invoiceNumber" | "receivedOn" | "signed")[];
+}
+
+export interface InvoiceReading {
+  kind: "invoice";
+  invoiceNumber: string | null;
+  orderNumber: string | null;
+  buyer: string | null;
+  date: ISODate | null;
+  dueDate: ISODate | null;
+  total: number | null;
+  unsure: ("invoiceNumber" | "orderNumber" | "buyer" | "date" | "dueDate" | "total")[];
+}
+
+export interface PurchaseOrderReading {
+  kind: "purchase_order";
+  orderNumber: string | null;
+  buyer: string | null;
+  date: ISODate | null;
+  total: number | null;
+  daysToPay: number | null;
+  unsure: ("orderNumber" | "buyer" | "date" | "total" | "daysToPay")[];
+}
+
+export type BusinessPaperReading =
+  | DeliveryProofReading
+  | InvoiceReading
+  | PurchaseOrderReading;

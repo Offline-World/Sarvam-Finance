@@ -7,19 +7,34 @@ const MAX_KEPT = 20;
 export interface Playback {
   /** Settles when the answer finishes or is stopped. Rejects with a VoiceError if it can't be played. */
   done: Promise<void>;
+  /** The current playback loudness, from 0 to 1. */
+  level(): number;
   stop(): void;
 }
 
 let player: HTMLAudioElement | null = null;
 let current: Playback | null = null;
+let audioContext: AudioContext | null = null;
+let meter: { analyser: AnalyserNode; samples: Float32Array<ArrayBuffer> } | undefined;
 /** Audio already fetched, so listening again costs nothing. */
 const kept = new Map<string, Blob>();
+
+/** Call this from a tap when the answer to play will only arrive later. */
+export function unlockPlayer(): void {
+  current?.stop();
+  const audio = (player ??= new Audio());
+  prepareMeter(audio);
+  audio.src = SILENCE;
+  audio.play().catch(() => {});
+}
 
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
 export function playAnswer(turnId: string, speech: string): Playback {
   current?.stop();
   const audio = (player ??= new Audio());
   const abort = new AbortController();
+  let answerLoaded = false;
+  prepareMeter(audio);
   audio.src = SILENCE;
   audio.play().catch(() => {});
 
@@ -34,18 +49,51 @@ export function playAnswer(turnId: string, speech: string): Playback {
         audio.onended = () => resolve();
         audio.onerror = () => fail(audio.error);
         audio.src = url;
+        answerLoaded = true;
         audio.play().catch((error) => { if (!abort.signal.aborted) fail(error); });
       });
     } finally {
+      answerLoaded = false;
       URL.revokeObjectURL(url);
     }
   };
   const playback: Playback = {
     done: run().catch((error) => { if (!abort.signal.aborted) throw error; }),
+    level: () => current === playback && answerLoaded && !abort.signal.aborted && !audio.paused && !audio.ended
+      ? readLevel() : 0,
     stop: () => abort.abort(),
   };
   current = playback;
   return playback;
+}
+
+/** Attach to the shared element only once, after the context can pass sound through. */
+function prepareMeter(audio: HTMLAudioElement): void {
+  if (typeof AudioContext === "undefined") return;
+  const warn = (error: unknown) => console.warn("Playback loudness couldn't be measured", error);
+  try {
+    const context = (audioContext ??= new AudioContext());
+    const connect = () => {
+      if (meter || context.state !== "running") return;
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      const samples = new Float32Array(analyser.fftSize);
+      analyser.connect(context.destination);
+      context.createMediaElementSource(audio).connect(analyser);
+      meter = { analyser, samples };
+    };
+    if (context.state === "running") connect();
+    else void context.resume().then(connect).catch(warn);
+  } catch (error) {
+    warn(error);
+  }
+}
+
+function readLevel(): number {
+  if (!meter || audioContext?.state !== "running") return 0;
+  const { analyser, samples } = meter;
+  analyser.getFloatTimeDomainData(samples);
+  return Math.min(1, Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length));
 }
 
 async function fetchAnswer(turnId: string, speech: string, signal: AbortSignal): Promise<Blob> {

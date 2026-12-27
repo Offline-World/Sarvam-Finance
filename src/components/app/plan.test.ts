@@ -1,0 +1,40 @@
+import { expect, it } from "vitest";
+import { forecast } from "@/lib/money/forecast";
+import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
+import { biggestPayment, moneyState } from "./plan";
+import { sampleApp } from "./store";
+
+it("counts Delivery's fuel and food every day", () => {
+  const state = moneyState(sampleApp("delivery"));
+  expect(state.habits).toMatchObject([{ name: "Fuel and food", perDay: 420 }]);
+  expect(forecast(state, { through: "2027-01-31" }).at(-1)).toMatchObject({ date: "2027-01-31", balance: 8_280 });
+});
+
+it("gives Business no empty spending categories", () => {
+  expect(moneyState(sampleApp("business")).habits).toEqual([]);
+});
+
+it("leaves the Me sample as it was, worked out from logged expenses", () => {
+  const app = sampleApp("me");
+  expect(moneyState(app)).toEqual(sampleState(SAMPLE_TODAY));
+  expect(moneyState({ ...app, entries: [] }).habits.map(({ perDay }) => perDay)).toEqual([0, 0, 0, 0]);
+});
+
+it("names the largest payment out on a day, and nothing when nothing is paid", () => {
+  const business = moneyState(sampleApp("business"));
+  expect(biggestPayment(business, "2027-01-08")?.name).toBe("Payroll");
+  // Money coming in isn't a payment.
+  expect(biggestPayment(business, "2027-01-11")).toBeUndefined();
+  // Anything dated today is already in the balance.
+  expect(biggestPayment({ ...business, today: "2027-01-08" }, "2027-01-08")).toBeUndefined();
+
+  const delivery = moneyState(sampleApp("delivery"));
+  expect(biggestPayment(delivery, "2027-01-10")?.name).toBe("Bike EMI");
+  expect(biggestPayment(delivery, "2027-01-11")).toBeUndefined();
+
+  const me = moneyState(sampleApp("me"));
+  // Rent and money to parents fall on the same day.
+  expect(biggestPayment(me, "2027-01-03")?.name).toBe("Rent");
+  // The bike loan's last payment is behind it by then.
+  expect(biggestPayment(me, "2028-03-05")).toBeUndefined();
+});

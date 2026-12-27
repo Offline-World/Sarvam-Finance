@@ -1,0 +1,203 @@
+/* Beside the board: the big figure, its signal, and what to do next. */
+
+/* The figure, with its signal standing beside it. */
+.station-answer {
+  container-type: inline-size;
+}
+
+.station-figure {
+  --signal: 112px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.station-signal {
+  position: relative;
+  flex: none;
+  width: var(--signal);
+  height: calc(var(--signal) * 1.36);
+}
+
+.station-signal canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.station-answer h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: normal;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.station-answer p {
+  max-width: 36ch;
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+
+.station-answer > p:empty {
+  display: none;
+}
+
+.station-answer .station-amount {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  /* As large as its digits allow beside the signal: ₹18,200 and ₹1,35,000 both stay on one line. */
+  font-size: clamp(2.5rem, (100cqi - var(--signal) - 12px) / (var(--digits) * 0.44), 5.5rem);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.station-amount[data-low] {
+  color: var(--bad);
+}
+
+.station-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.station-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 2px solid #111111;
+  border-radius: 2px;
+  background: var(--button);
+  color: var(--on-button);
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.station-button-second {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* The microphone, in the shape of the other buttons, and the main one. */
+.station-actions .home-voice-ring,
+.station-actions .home-voice > .row {
+  width: 100%;
+  border-radius: 2px;
+}
+
+.station-actions .home-voice-mic {
+  flex: 1;
+  justify-content: center;
+  min-height: 56px;
+  border-radius: 2px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+}
+
+.station-actions .home-voice-mic:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.station-actions .home-voice :is(button, textarea) {
+  border-radius: 2px;
+}
+
+.station-actions .home-voice {
+  gap: 8px;
+}
+
+.station-actions .home-voice-models {
+  padding-top: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.station-actions .home-voice:has(form, .home-voice-answer) {
+  margin-bottom: 12px;
+}
+
+/* No empty line under the button until there is something to say. */
+.station-actions .home-voice [role="status"]:empty {
+  display: none;
+}
+
+.station-button:hover {
+  box-shadow: 0 4px 12px #11111133;
+}
+
+.station-button-second:hover {
+  background: #111111;
+  color: #ffc80a;
+  box-shadow: none;
+}
+
+.station-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.station-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+button.station-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.station-example .station-more {
+  margin-top: 0;
+}
+
+.station-answer .station-example-note {
+  color: var(--muted);
+}
+
+.station-more:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Beside the board, the two smaller buttons share a row, so nothing runs past the first screen. */
+@media (min-width: 1000px) {
+  .station-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .station-actions .home-voice,
+  .station-actions .station-button:nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+
+  .station-actions .station-button {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 659px) {
+  .station-figure {
+    --signal: 88px;
+  }
+}

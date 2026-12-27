@@ -118,7 +118,7 @@ interface PurchaseContext {
 }
 
 function longestDelay(option: PurchaseOption): number {
-  return option.goalDelays.reduce((longest, goal) => Math.max(longest, goal.days ?? Infinity), 0);
+  return option.goalDelays.reduce((longest, goal) => Math.max(longest, goal.days ?? 0), 0);
 }
 
 function byRank(a: PurchaseOption, b: PurchaseOption): number {

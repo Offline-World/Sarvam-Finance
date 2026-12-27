@@ -1,0 +1,181 @@
+/* The board keeps its own colours in every theme, like the sign it copies. */
+.dispatch-board {
+  overflow-x: auto;
+  align-self: start;
+  padding: clamp(12px, 1.6vw, 24px);
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--flap-plain);
+  font-family: var(--display);
+  letter-spacing: 0.03em;
+}
+
+.dispatch-board table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dispatch-board thead th {
+  color: var(--board-muted);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.dispatch-board :is(th, td) {
+  padding: 0 clamp(5px, 0.8vw, 14px);
+  text-align: start;
+}
+
+.dispatch-board tbody :is(th, td) {
+  height: 48px;
+  background: var(--flap);
+  font-size: clamp(16px, 1.75vw, 27px);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* Scripts that Khand lacks are set in Anek, which is wider. */
+html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board {
+  letter-spacing: 0;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
+  font-size: clamp(14px, 1.45vw, 22px);
+}
+
+.dispatch-board tbody :is(td:first-child, td:nth-child(3)) {
+  white-space: nowrap;
+}
+
+.dispatch-board [data-status="tooLow"],
+.dispatch-board [data-status="held"],
+.dispatch-board [data-status="missing"] {
+  color: var(--flap-held);
+}
+
+.dispatch-board [data-status="today"],
+.dispatch-board [data-status="clears"] {
+  color: var(--flap-in);
+}
+
+.dispatch-board button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.dispatch-board button:focus-visible {
+  outline: 3px solid var(--flap-tight);
+  outline-offset: 2px;
+}
+
+.dispatch-top {
+  display: grid;
+  gap: 24px clamp(24px, 3vw, 56px);
+}
+
+.dispatch-answer {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+}
+
+.dispatch-answer .big-amount {
+  font-size: clamp(64px, 7vw, 112px);
+}
+
+.dispatch-order {
+  display: grid;
+  gap: 20px clamp(24px, 4vw, 72px);
+}
+
+.dispatch-order h2:focus {
+  outline: none;
+}
+
+.dispatch-order h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.dispatch-order li {
+  flex-wrap: wrap;
+}
+
+.dispatch-order small {
+  display: block;
+  color: var(--muted);
+}
+
+.dispatch-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.dispatch-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.dispatch-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  accent-color: var(--ink);
+}
+
+.buyer-reminder summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.buyer-reminder-body {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+
+.buyer-reminder-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.buyer-reminder-body audio {
+  display: block;
+  max-inline-size: 100%;
+}
+
+@media (max-width: 560px) {
+  .dispatch-order li > :first-child {
+    flex-basis: 100%;
+  }
+
+  .dispatch-order li > .button {
+    margin-inline-start: auto;
+  }
+}
+
+@media (min-width: 1000px) {
+  .dispatch-top {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  }
+
+  .dispatch-order {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+}

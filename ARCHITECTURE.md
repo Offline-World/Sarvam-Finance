@@ -1,6 +1,6 @@
-# Sarvam Finance architecture
+# PennyFlow architecture
 
-Sarvam Finance helps salaried people in India decide what they can spend, whether to wait before buying, and how those choices affect their goals. The app combines a daily balance forecast with a tool-using assistant. The model interprets the question and explains the result. TypeScript calculates the amounts, simulates the choices, and prepares changes for the user to review.
+PennyFlow helps people in India plan around a monthly salary, weekly delivery payouts, or small-business payments. The app combines a daily balance forecast with a tool-using assistant. The model interprets the question and explains the result. TypeScript calculates the amounts, simulates the choices, and prepares changes for the user to review.
 
 [Quick start and demo](README.md) · [Early model benchmarks](becnh/index.html)
 
@@ -8,7 +8,7 @@ Sarvam Finance helps salaried people in India decide what they can spend, whethe
 
 | Layer | Responsibility | Entry points |
 | --- | --- | --- |
-| Frontend | Home demo, Today, Ask, Savings, Papers, Plan, and confirmation controls | [Pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
+| Frontend | Station homepage, Today, Dispatch, Ask, Savings, Papers, Plan, and confirmation controls | [Station homepage](src/components/home/station-hero.tsx), [pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
 | Backend | Next.js Route Handlers for turn streaming, tool inspection, speech, and document reading | [API routes](src/app/api) |
 | Agent | Turn orchestration, model selection, tool calling, and answer checks | [Graph](src/agent/graph.ts), [prompt](src/agent/prompt.ts), [tool catalog](src/agent/tools.ts) |
 | Money engine | Repeatable cash-flow, purchase, emergency, savings, and scenario calculations | [Money library](src/lib/money) |
@@ -27,7 +27,7 @@ flowchart LR
     Agent --> Tools["Validated finance tools"]
     Tools --> Engine
     Tools --> Figures["Confirmed document fields"]
-    API --> Speech["Saaras and Bulbul"]
+    API --> Speech["Saaras, Translate and Bulbul"]
     API --> Extract["Document AI extraction"]
     API --> Meter["Local ledger or hosted Redis"]
     API --> UI
@@ -39,12 +39,13 @@ Every route runs in the same Next.js project. The app can use its sample plan an
 
 | Screen | What it owns |
 | --- | --- |
-| Home | A synthetic purchase example. Changing the purchase date drives the same money simulation used to reason about the balance. The year can render as a lightweight sketch while the Three.js scene loads. |
+| Home | A station board with Me, Delivery, and Business tabs. It shows upcoming cash movements and a sample result for the selected plan, with links into Ask, Today, and Dispatch. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. On the Me sample, **Hear an example** plays a recorded answer without a microphone or live AI. |
 | Today | Safe spending, the lowest balance for each month, the minimum line, a calendar of expected activity, and goal and spending views. |
-| Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. |
+| Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. It can also preview a payment reminder for the buyer. |
+| Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
 | Savings | Proposed cuts and custom ideas, with a preview of monthly savings and goal dates before the user applies them. |
 | Plan | Balance, recurring income and bills, daily spending, savings allocations, goals, and an emergency reserve. |
-| Papers | A sample payslip, document reading or manual entry, review of extracted amounts, and explicit confirmation. |
+| Papers | Payslips, supported income-tax returns, and Business purchase orders, invoices, and delivery proofs. Review and confirm extracted or manually entered fields. |
 
 The browser store holds the plan, turns, confirmed figures, and applied local edits. [The plan layer](src/components/app/plan.ts) turns the browser state into a `MoneyState` snapshot for both Today and Ask. Results are tied to their submitted snapshot. Recorded expenses, salary changes, and applied cuts go through explicit UI actions. There are no payment instructions or bank writes.
 
@@ -60,7 +61,9 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `GET /api/agent/listen` | No request body | Voice capability status |
 | `POST /api/agent/listen` | Multipart audio and language selection | Transcript and detected language, or a typed error |
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
+| `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |
+| `POST /api/documents/business` | Multipart `file` and `kind` for a purchase order, invoice, or delivery proof | Extracted business fields and any fields that need review, or a typed error |
 
 [The turn handler](src/app/api/agent/turn/route.ts) checks the request with Zod. It caps the question at 1,500 characters and accepts up to four earlier turns and twelve confirmed documents. [Money state validation](src/agent/state.ts) checks bounds and [financial invariants](src/lib/money/validate.ts), including valid dates and unique identifiers. The incoming plan is input to the calculation, rather than a source of authority or permissions.
 
@@ -85,7 +88,7 @@ flowchart TD
 
 1. **Build the prompt.** The server supplies language style, the snapshot date, the available tools, the question, recent turns, and an index of the plan’s item names and IDs. Full financial amounts are supplied when tools return the facts the model asked for.
 2. **Choose and run tools.** DeepSeek V4.1 Flash through Token Factory is the primary model. It can request several tools. The graph resolves registered names, parses arguments and runs the tools against the validated snapshot. Tool results return to the model as data. One tool can provide context for a later one.
-3. **Ask for a missing input.** `ask_user` is a control action exposed to the model. It ends the turn with a focused clarification. It is separate from the ten financial tools.
+3. **Ask for a missing input.** The model can use the `ask_user` control action alongside the twelve financial tools. It ends the turn with a focused clarification.
 4. **Switch models when eligible.** A primary timeout, certain provider errors, or an unusable response can switch the turn to Sarvam 105B. Prism can rank candidate tools as a hint. The backup still has to choose from the same registry and obey the same validation.
 5. **Check the written reply.** [The number check](src/agent/numbers.ts) compares recognized numbers against the question, recent history, reference date, and recorded tool runs. It understands Indian digit groupings and common units such as lakh. The graph can request one correction. If the reply still fails, the route can render a deterministic sentence for an eligible card or report a failure.
 6. **Return facts and explanation.** The route emits a card when it can represent the decision faithfully. It sends localized prose and, for a speakable live reply, a signed payload for the speech route.
@@ -110,13 +113,15 @@ A tool definition includes the name, guidance about when to use it, its input co
 | `get_overview` | “Which bill is my biggest?” | Current plan snapshot | Balance, income, bills, recurring amounts, spending, savings and goals |
 | `explain_balance` | “Why does my balance drop in January?” | Optional date or month | Events contributing to the balance at a particular day or month low |
 | `what_if` | “What happens if rent goes up by ₹3,000?” | Proposed changes such as recurring amounts, a bonus, a new bill or missed income | Before-and-after balance and goal projections from a temporary plan |
+| `check_dispatch` | “Can I pay everyone Friday?” | Check date and optional changes to dated payments | Balance and shortfall on that date, earlier shortfalls, held income, and the most that can be paid on each outgoing item |
+| `check_slow_week` | “What if this week is slow?” | Optional reduction in the next payout | Usual and reduced payouts, the tightest day in both cases, the first shortfall, and the buffer needed |
 
 A tool error can report a missing input, an unmatched ID or field, or an unavailable tool. Purchase comparisons do not draw on a goal solely because the model suggests one. The graph checks whether the goal was named or was carried from the relevant previous turn. An emergency preview can show protected funds and permission requirements. User confirmation in the browser is the step that applies a local change.
 
 ## 6. How the money engine calculates
 
 - **State and dates.** `MoneyState` includes spendable balance, minimum balance, recurring inflows and bills, daily spending, the emergency reserve, goal allocations and the monthly savings rule. Goal savings and the reserve are kept separate from spendable balance. Dates are calendar dates, with Asia/Kolkata used when establishing today. The demo uses a fixed, displayed sample date for repeatable comparisons.
-- **Cash flow.** `forecast.ts` projects the daily balance. It models recurring pay and bills, usual spending, savings transfers and scenario payments, and records the daily low. The dashboard and agent both use `safety.ts` to compute headroom against the minimum.
+- **Cash flow.** `forecast.ts` projects the daily balance from recurring pay and bills, dated payments, usual spending, savings transfers, and scenario payments. It leaves held income out until the order is cleared. `safety.ts` computes headroom against the minimum and averages eligible dated income over the next twelve months for monthly figures.
 - **Safety window.** The engine checks an eligible smaller one-time payment over 90 days and can still flag a later dip. Larger payments use the longer forecast. EMI checks cover at least a year and extend to 90 days after the last instalment when necessary. The comparison distinguishes an existing shortfall from one caused or brought forward by the proposed action.
 - **Goals and savings.** `goals.ts` projects reserve funding and allocation to goals. `savings.ts` estimates each flexible item’s monthly savings and how those savings change the goal timeline.
 - **Decisions and explanations.** `purchase.ts` evaluates payment schedules. `breaks.ts` simulates emergency funding and the recovery plan. `explain.ts` breaks down balances into the events that produced them and tests proposed changes on a copy of the plan.
@@ -127,8 +132,9 @@ The UI formats the resulting amounts. It can compare or animate a forecast witho
 
 The language picker carries a shared language code through the browser, the agent request, and the speech routes. `src/i18n` owns screen dictionaries, provider language codes, Indian rupee grouping, dates, fallback sentences, and writing instructions. The Telugu style uses everyday wording, respectful **మీరు**, familiar financial terms such as EMI, and readable amounts such as **₹9,780**. English, Hindi, and Telugu are the initial demo languages. Other languages can have incomplete UI coverage and should be reviewed in context.
 
-1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting.
+1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting. For a purchase, emergency, expense, or Dispatch change asked this way, [the check line](src/components/ask/voice-check-lines.ts) shows the day and amount from the tool’s inputs, and the answer waits for **Yes**. **Change** drops it and returns the words for editing.
 2. **Playback.** The turn route signs the completed answer with a 24-hour lifetime. The browser hands that payload to the speak route when the user requests audio. The server verifies it and sends that answer to Bulbul. A device speech path is also available for supported answers. The app does not persist the recording or MP3.
+3. **Buyer reminder preview.** On Dispatch, [the reminder route](src/app/api/agent/reminder/route.ts) translates a fixed sentence with `sarvam-translate:v1` (English is used as it is), adds the amount and due date in code, and voices it with Bulbul. It is shown and played on the page. Nothing is sent to the buyer.
 
 ## 8. Documents and confirmed data
 
@@ -138,6 +144,8 @@ The language picker carries a shared language code through the browser, the agen
 4. **Answer from confirmed fields.** Ask passes the confirmed structured figures. The tool selects the matching field and month or financial year where applicable. A missing value stays unavailable. Raw document text does not become an instruction to the agent.
 
 The [document library](src/documents) also contains chunking, redaction and embedding helpers for later retrieval work. The integrated demo uses confirmed-field lookup. It does not depend on a hosted vector index, Supabase, or account-backed file storage.
+
+In Business, confirmed purchase orders, invoices, and signed delivery proofs are matched to orders. Once an order has all required papers, its expected payment enters the forecast on its due date. Revising or removing a required paper can put the payment back on hold. [Business paper confirmation](src/components/pages/business-papers.ts) · [Order matching](src/documents/kinds/match-order.ts)
 
 ## 9. Storage, cost and concurrency
 
@@ -149,7 +157,7 @@ The [document library](src/documents) also contains chunking, redaction and embe
 | Hosted paid spend | Shared Redis key `sarvam-spend` |
 | Cached answers | Eligible suggested prompts on an unchanged sample plan, on Vercel, for up to 24 hours |
 
-Hosted spending updates use one atomic Redis operation to check and add to the total. Each paid action reserves before calling Sarvam and settles against the reported usage when available. The project ceiling is ₹50 including GST. The hosted counter must be initialized and reachable. The local file is for a single server process. If reconciliation fails, the reserved cost stays counted.
+Hosted spending updates use one atomic Redis operation to check and add to the total. Each paid action reserves before calling Sarvam and settles against the reported usage when available. The ceiling is ₹300 on the hosted site and ₹75 per laptop, including GST. The price table in `src/agent/live.ts` covers dates through January 31, 2027. The hosted counter must be initialized and reachable. The local file is for a single server process. If reconciliation fails, the reserved cost stays counted.
 
 The cache is for the app’s suggested sample questions with no history or document inputs and a matching canonical sample snapshot. Entries are scoped by deployment, prompt version, locale, date and question. A cache failure can fall through to the normal guarded agent path. There is no server-side personal conversation memory in this design. The browser sends the small amount of conversational history needed for a follow-up.
 

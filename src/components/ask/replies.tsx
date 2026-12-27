@@ -8,6 +8,7 @@ import { VoiceError } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { AnswerPicture } from "./answer-picture";
 import type { PurchaseCard } from "./options";
 import type { Failure } from "./understand";
 
@@ -53,7 +54,7 @@ export function Verdict({ view, title, turn, children }: VerdictProps) {
 function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: Turn; text: string }) {
   const [note, setNote] = useState("");
   const [playing, setPlaying] = useState(false);
-  const playback = useRef<Playback | null>(null);
+  const playback = useRef<Pick<Playback, "done" | "stop"> | null>(null);
   const spoken = turn?.reply?.language ?? language;
   useEffect(() => () => playback.current?.stop(), []);
 
@@ -116,6 +117,7 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
       </p>
       {turn.reply.speech && <Listen key={turn.reply.speech} view={view} turn={turn} text={turn.reply.text} />}
       {turn.reply.asks && <p className="muted">{view.t("orType")}</p>}
+      {turn.result.tool === "message" && turn.result.picture && <AnswerPicture picture={turn.result.picture} turn={turn} view={view} />}
     </div>
   );
 }

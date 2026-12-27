@@ -1,11 +1,14 @@
 import "server-only";
 import { z } from "zod";
+import { checkDispatch } from "./dispatch-tool";
 import { documentFacts, documentInput, samplePayslips, searchPayslips } from "./payslip";
+import { checkSlowWeek } from "./slow-week-tool";
 import { planBreak } from "../lib/money/breaks";
 import { addMonths } from "../lib/money/dates";
 import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from "../lib/money/explain";
 import { forecast, HORIZON_MONTHS, isSafe } from "../lib/money/forecast";
 import { forecastSaving } from "../lib/money/goals";
+import { mostSaving } from "../lib/money/most-saving";
 import { comparePurchase, coversPrice } from "../lib/money/purchase";
 import { cashFlowSafety, monthlyTakeHome } from "../lib/money/safety";
 import { daysLater, monthlySurplus, savingIdeas } from "../lib/money/savings";
@@ -101,6 +104,11 @@ const change = z.strictObject({
   monthsWithoutIncome: z.number().int().min(1).max(HORIZON_MONTHS).optional().describe("Months from now with no income at all."),
 });
 
+/** A rider's or a shop's money comes on dates, not as a monthly amount. With no monthly amount, the whole year is checked. */
+function hasIncome(state: MoneyState): boolean {
+  return monthlyTakeHome(state) > 0 || (state.dated ?? []).some((item) => item.direction === "in" && item.date > state.today);
+}
+
 const tools = {
   plan_break: defineTool({
     description: [
@@ -124,8 +132,8 @@ const tools = {
     }),
     run(state, request) {
       if (request.date !== state.today) return needs("date", `The demo previews breaks paid today (${state.today}).`);
-      if (request.type !== "emergency" && monthlyTakeHome(state) === 0) {
-        return needs("takeHome", "Add a monthly take-home amount to choose a safety window.");
+      if (request.type !== "emergency" && !hasIncome(state)) {
+        return needs("takeHome", "Add a monthly take-home amount or dated income to choose a safety window.");
       }
       const result = planBreak(state, request);
       const planned = forecastSaving(state).goals;
@@ -166,11 +174,11 @@ const tools = {
       modelledObligations: z.string(),
     }),
     run(state) {
-      if (monthlyTakeHome(state) === 0) return needs("takeHome", "Add a monthly take-home amount to calculate safe spending.");
+      if (!hasIncome(state)) return needs("takeHome", "Add a monthly take-home amount or dated income to calculate safe spending.");
       return ok({
         ...cashFlowSafety(state), date: state.today, openingCash: state.balance,
         minimumBalance: state.minimumBalance,
-        modelledObligations: "Recurring bills, usual daily spending and savings. One-off bills are outside this demo forecast.",
+        modelledObligations: "Recurring bills, dated one-off payments, usual daily spending and savings.",
       });
     },
   }),
@@ -210,14 +218,14 @@ const tools = {
   find_savings: defineTool({
     description: [
       "Returns each bill or habit the person said they could cut, largest first, with the money saved per month and how many days sooner each goal would arrive if that money is saved.",
-      "Also returns what is left each month and how much of it isn't going to savings yet.",
-      "Examples: \"Where can I save?\", \"How can I reach my goal faster?\".",
+      "Also returns what is left each month, how much of it isn't going to savings yet, and mostPerMonth: the most that can be saved every month without going below the minimum.",
+      "Examples: \"Where can I save?\", \"How much can I safely save each month?\", \"How can I reach my goal faster?\".",
       "To combine several cuts, or to test an amount the person chose, use what_if.",
     ].join(" "),
     effect: "preview",
     input: emptyInput,
     facts: z.object({
-      monthlySurplus: money, monthlySaving: money, unassigned: money,
+      monthlySurplus: money, monthlySaving: money, unassigned: money, mostPerMonth: money,
       ideas: z.array(z.object({
         cut: z.object({ id, name: z.string(), kind: z.enum(["stop", "reduce"]), savedPerMonth: money }),
         goals: z.array(z.object({ id, name: z.string(), daysSooner: z.number().int().nullable() })),
@@ -226,7 +234,7 @@ const tools = {
     run(state) {
       const surplus = monthlySurplus(state);
       return ok({ monthlySurplus: surplus, monthlySaving: state.monthlySaving,
-        unassigned: surplus - state.monthlySaving, ideas: savingIdeas(state) });
+        unassigned: surplus - state.monthlySaving, mostPerMonth: mostSaving(state), ideas: savingIdeas(state) });
     },
   }),
   check_purchase: defineTool({
@@ -259,7 +267,7 @@ const tools = {
       if (request.emi && !coversPrice(request.emi, request.price)) {
         return needs("emi", "The quoted payments add up to less than the price. Check the upfront payment, number of instalments, and amount per instalment.");
       }
-      if (monthlyTakeHome(state) === 0) return needs("takeHome", "Add a monthly take-home amount to choose a safety window.");
+      if (!hasIncome(state)) return needs("takeHome", "Add a monthly take-home amount or dated income to choose a safety window.");
       if (request.goalId && !state.goals.some((goal) => goal.id === request.goalId)) {
         return { status: "not_found", field: "goalId", message: "No matching savings goal was found." };
       }
@@ -306,7 +314,7 @@ const tools = {
   }),
   get_overview: defineTool({
     description: [
-      "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
+      "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), dated one-off payments (including any held income), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
       "Examples: \"How much is my rent?\", \"When is my salary paid?\", \"Which bill is biggest?\", \"Give me a summary of my finances\", \"What should I fix first?\".",
       "Start here for any question about what they earn, pay, spend or have left. For advice on what to fix, also call find_savings.",
     ].join(" "),
@@ -317,7 +325,7 @@ const tools = {
   }),
   explain_balance: defineTool({
     description: [
-      "Returns the balance on a future date and everything that moves it between today and then: income, each bill, daily spending and money moved to savings.",
+      "Returns the balance on a future date and everything that moves it between today and then: recurring income, each bill, dated one-off payments (datedIn, datedOut, and heldIncome which is not counted), daily spending and money moved to savings.",
       "Lists only what happens up to that day, so a bill that isn't listed comes later and didn't cause the balance.",
       "Give a date, or a month to explain its tightest day. With neither, it explains the tightest day of the next 12 months.",
       "Examples: \"Why does my balance drop in January?\" (month), \"How much will I have on 15 March?\" (date), \"When will money be tightest?\" (neither).",
@@ -360,6 +368,8 @@ const tools = {
       }));
     },
   }),
+  check_dispatch: defineTool(checkDispatch),
+  check_slow_week: defineTool(checkSlowWeek),
 };
 
 export type ToolName = keyof typeof tools;

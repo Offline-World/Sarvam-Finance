@@ -11,6 +11,7 @@ import { confirmedPayslip } from "@/documents/payslip-figures";
 import { noDocument, payslipAnswer } from "@/i18n/agent";
 import { financeAnswer } from "@/i18n/financeAnswers";
 import { LANGUAGES, type Language } from "@/i18n/languages";
+import { SHOWN_ROLES } from "@/lib/money/roles";
 import { signAnswer } from "@/voice/answers";
 
 const MAX_BODY = 200_000;
@@ -21,6 +22,8 @@ const turnRequest = z.strictObject({
   conversationId: z.string().min(1).max(120),
   turnId: z.string().min(1).max(120),
   language: z.enum(LANGUAGES),
+  /** Defaults to "me" for older clients that do not send a role. */
+  role: z.enum(SHOWN_ROLES).optional(),
   input: z.strictObject({ kind: z.literal("text"), text: question }),
   /** The numbers on screen, so an answer here always matches Today. */
   state: z.unknown(),
@@ -43,10 +46,10 @@ function readRequest(text: string) {
 }
 
 /** Tools whose result the page can draw. */
-const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents"]);
+const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents", "check_dispatch", "check_slow_week", "what_if"]);
 
 /** Cards about one decision. They still fit when the model looked something else up as well. */
-const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense"]);
+const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense", "check_dispatch", "check_slow_week", "what_if"]);
 
 /**
  * The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them.
@@ -90,9 +93,9 @@ export async function POST(request: Request) {
       try {
         emit({ type: "status", stage: "understanding" });
         const outcome = await answerOnce({
-          turnId, text: input.text, language, state, payslips: body.payslips, history, signal,
+          turnId, text: input.text, language, state, payslips: body.payslips, history, role: body.role, signal,
           onCalculating: () => emit({ type: "status", stage: "calculating" }),
-        }, runAgent);
+        }, runAgent, body.role ?? "me");
         signal.throwIfAborted();
         if (outcome.kind === "ask") return emit({ type: "clarify", text: outcome.question });
 
@@ -110,12 +113,14 @@ export async function POST(request: Request) {
           const draft = toolCatalog.find(({ name }) => name === tool)?.effect === "draft";
           emit({ type: draft ? "confirm" : "card", tool, inputs, facts, sample, referenceDate: state.today });
         }
-        const text = outcome.kind === "answer" ? outcome.text : card && fixedAnswer(card.tool, card.facts, language);
+        const text = outcome.kind === "answer" ? outcome.text
+          // A change to the plan has no fixed sentence, so without a trusted one the question is asked again.
+          : card && card.tool !== "what_if" && fixedAnswer(card.tool, card.facts, language);
         if (!text) throw new AgentError("The answer had numbers from nowhere.", true);
         emit({ type: "text", text, language, sample, beta, speech: signAnswer({ answer: text, language }) });
       } catch (error) {
         if (signal.aborted) return;
-        if (error instanceof AgentError && error.cause instanceof BudgetError) {
+        if (error instanceof AgentError && error.cause instanceof BudgetError && error.cause.limitReached) {
           console.warn("Turn stopped by the spending limit", { turnId, reason: error.cause.message });
           emit({ type: "error", code: "budget_reached", canRetry: false });
         } else if (error instanceof AgentError) {
