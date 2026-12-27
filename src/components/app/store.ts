@@ -8,6 +8,9 @@ import type { Cut, Entry, MoneyState } from "@/lib/money/types";
 import { validateMoneyState } from "@/lib/money/validate";
 import type { TaxFigure } from "@/documents/payslip-figures";
 import type { Reply, Understood } from "../ask/understand";
+import { isHeld, sampleOrders, type Order } from "../dispatch/orders-stand-in";
+
+export type { Order };
 
 /**
  * Everything the app remembers, kept in this browser only.
@@ -30,6 +33,8 @@ export interface AppState {
   paid: { date: ISODate; amount: number }[];
   ideas: Idea[];
   papers: Paper[];
+  /** Business only: what each buyer ordered, and the papers they pay against. */
+  orders: Order[];
   turns: Turn[];
 }
 
@@ -117,6 +122,7 @@ export function sampleApp(first: ShownRole | Language = "me", second: Language =
     paid: [],
     ideas: [],
     papers: [],
+    orders: role === "business" ? sampleOrders() : [],
     turns: [],
   };
 }
@@ -130,8 +136,10 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "turns"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "turns"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
+  if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
+    throw new Error("an order is incomplete");
   return { ...sampleApp(role, saved.language), ...saved, role };
 }
 
@@ -297,6 +305,23 @@ export function update(change: (draft: AppState) => void, message?: string) {
   }
   save(draft);
   notify();
+}
+
+/** A paper arrived, or turned out to be missing. The order's payment is held or released to match. */
+export function markPaper(
+  orderId: string,
+  kind: Order["papers"][number]["kind"],
+  status: Order["papers"][number]["status"],
+  message: string,
+) {
+  update((draft) => {
+    const order = draft.orders.find(({ id }) => id === orderId);
+    const paper = order?.papers.find((item) => item.kind === kind);
+    if (!order || !paper) throw new Error(`Order ${orderId} has no ${kind}`);
+    paper.status = status;
+    const payment = draft.core.dated?.find(({ id }) => id === order.paymentId);
+    if (payment) payment.held = isHeld(order);
+  }, message);
 }
 
 /** Start again with other numbers. Any that couldn't be read are kept as a copy first. */

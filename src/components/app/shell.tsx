@@ -12,7 +12,10 @@ import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
 import { useApp } from "./use-app";
 
-const pages: (TextKey & IconName)[] = ["today", "ask", "savings", "papers", "plan"];
+type MenuItem = { page: TextKey; icon: IconName };
+const menu: MenuItem[] = (["today", "ask", "savings", "papers", "plan"] as const).map((page) => ({ page, icon: page }));
+/** A shop has people to pay before it has goals to save for. */
+const shopMenu = menu.map((item): MenuItem => (item.page === "savings" ? { page: "dispatch", icon: "calendar" } : item));
 const TOAST_MS = 7_000;
 
 export function LanguagePicker({ align }: { align?: "left" | "right" }) {
@@ -44,7 +47,8 @@ export function Shell({ children }: { children: ReactNode }) {
     document.documentElement.lang = language;
   }, [language]);
 
-  const active = pages.findIndex((page) => path.startsWith(`/${page}`));
+  const pages = view?.app.role === "business" ? shopMenu : menu;
+  const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
   const label = (page: TextKey) => view?.t(page) ?? "";
 
   const numbers = view && (
@@ -62,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="top">
         <Brand />
         <nav className="main-menu" aria-label={view?.t("menu") ?? "Menu"}>
-          {pages.map((page, i) => (
+          {pages.map(({ page }, i) => (
             <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
               {label(page)}
             </Link>
@@ -87,9 +91,9 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </main>
       <nav className="bottom" aria-label={view?.t("menu") ?? "Menu"}>
-        {pages.map((page, i) => (
+        {pages.map(({ page, icon }, i) => (
           <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
-            <Icon name={page} size={22} />
+            <Icon name={icon} size={22} />
             <span>{label(page)}</span>
           </Link>
         ))}
