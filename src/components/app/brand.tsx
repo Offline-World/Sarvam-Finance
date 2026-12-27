@@ -14,7 +14,7 @@ export function Mark({ size = 28 }: { size?: number }) {
 export function Brand() {
   return (
     <Link className="brand" href="/">
-      <Mark /> Sarvam Finance
+      <Mark /> PennyFlow
     </Link>
   );
 }

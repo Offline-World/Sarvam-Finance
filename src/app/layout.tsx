@@ -7,9 +7,9 @@ const description = "See what a purchase or an emergency does to your savings an
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sarvam-finance.vercel.app"),
-  title: { default: "Sarvam Finance: can I buy this?", template: "%s | Sarvam Finance" },
+  title: { default: "PennyFlow: can I buy this?", template: "%s | PennyFlow" },
   description,
-  openGraph: { title: "Can I buy this?", description, siteName: "Sarvam Finance", locale: "en_IN", type: "website" },
+  openGraph: { title: "Can I buy this?", description, siteName: "PennyFlow", locale: "en_IN", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

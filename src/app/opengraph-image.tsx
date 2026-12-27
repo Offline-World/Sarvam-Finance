@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Sarvam Finance: can I buy this?";
+export const alt = "PennyFlow: can I buy this?";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -22,7 +22,7 @@ export default function OpenGraphImage() {
             <path d="M6 23.500h20.100" strokeWidth="2.250" strokeDasharray="0.1 4.900" />
             <path d="M6 8.500c4.500 0 4.500 9.500 9 9.500s5-10 11-10.500" strokeWidth="3.500" />
           </svg>
-          Sarvam Finance
+          PennyFlow
         </div>
         <div style={{ marginTop: 44, fontSize: 132, lineHeight: 1, letterSpacing: -5 }}>Can I buy this?</div>
         <div style={{ marginTop: 28, maxWidth: 620, fontSize: 36, lineHeight: 1.3 }}>See what it does to your savings and goals, before you pay.</div>
