@@ -44,8 +44,8 @@ Every route runs in the same Next.js project. The app can use its sample plan an
 | Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. It can also preview a payment reminder for the buyer. |
 | Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
 | Savings | Proposed cuts and custom ideas, with a preview of monthly savings and goal dates before the user applies them. |
-| Plan | Balance, recurring income and bills, daily spending, savings allocations, goals, and an emergency reserve. |
-| Papers | Payslips, supported income-tax returns, and Business purchase orders, invoices, and delivery proofs. Review and confirm extracted or manually entered fields. |
+| Plan | Up to three ready-made plans to compare and keep, with Undo. Below them: balance, recurring income and bills, daily spending, savings allocations, goals, and an emergency reserve. With a sample open, it can also call the live MCP server. |
+| Papers | Payslips and supported income-tax returns, weekly payout statements for Delivery, and purchase orders, invoices, and delivery proofs for Business. Review and confirm extracted or manually entered fields. |
 
 The browser store holds the plan, turns, confirmed figures, and applied local edits. [The plan layer](src/components/app/plan.ts) turns the browser state into a `MoneyState` snapshot for both Today and Ask. Results are tied to their submitted snapshot. Recorded expenses, salary changes, and applied cuts go through explicit UI actions. There are no payment instructions or bank writes.
 
@@ -63,7 +63,9 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
 | `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |
-| `POST /api/documents/business` | Multipart `file` and `kind` for a purchase order, invoice, or delivery proof | Extracted business fields and any fields that need review, or a typed error |
+| `POST /api/documents/business` | Multipart `file` and `kind` for a purchase order, invoice, delivery proof, or weekly payout statement | Extracted fields and any fields that need review, or a typed error |
+| `POST /api/mcp` | One MCP message. Answers 404 unless `PENNYFLOW_MCP=1` | The tool list, or a result calculated on a sample |
+| `GET /api/mcp/sample` | `plan`: `me`, `delivery` or `business` | The hosted MCP server’s answer to one fixed question about that sample |
 
 [The turn handler](src/app/api/agent/turn/route.ts) checks the request with Zod. It caps the question at 1,500 characters and accepts up to four earlier turns and twelve confirmed documents. [Money state validation](src/agent/state.ts) checks bounds and [financial invariants](src/lib/money/validate.ts), including valid dates and unique identifiers. The incoming plan is input to the calculation, rather than a source of authority or permissions.
 
@@ -93,7 +95,7 @@ flowchart TD
 5. **Check the written reply.** [The number check](src/agent/numbers.ts) compares recognized numbers against the question, recent history, reference date, and recorded tool runs. It understands Indian digit groupings and common units such as lakh. The graph can request one correction. If the reply still fails, the route can render a deterministic sentence for an eligible card or report a failure.
 6. **Return facts and explanation.** The route emits a card when it can represent the decision faithfully. It sends localized prose and, for a speakable live reply, a signed payload for the speech route.
 
-**Bounds.** The graph has a 30-second turn deadline, up to five answered model steps, at most six executed tool calls, one correction, and a ₹2 turn reservation inside the project-wide budget. The final model step disables tool choice. The graph also has a recursion limit. A failed primary request can trigger a single model switch.
+**Bounds.** The graph has a 30-second turn deadline, up to five answered model steps, at most six executed tool calls, one correction, and a ₹2 turn reservation inside the project-wide budget. The reservation doubles when the price table assumes token prices do, from January 1, 2027. The final model step disables tool choice. The graph also has a recursion limit. A failed primary request can trigger a single model switch.
 
 **What the checks cover.** Tool arguments receive runtime checks and structured results get output schemas. Some deterministic summary tools use their TypeScript return type with a custom schema. The reply check detects unsupported numbers and allows certain small counts and roundings. It does not prove that a number has the correct meaning in every sentence. Examples for tests include ambiguous input, amounts the user never supplied, mismatched purchase options, and missing document figures.
 
@@ -110,20 +112,20 @@ A tool definition includes the name, guidance about when to use it, its input co
 | `check_purchase` | “Can I buy this phone?” | Price and optional date, instalments, cheaper price or named goal | Pay-now, wait and applicable alternative options with costs, safety dates, balances and goal delays |
 | `draft_expense` | “I spent ₹320 on dinner yesterday” | Amount, category and date | Draft for explicit confirmation |
 | `search_documents` | “What TDS is shown on my November payslip?” | Query, optional field and optional pay month | Figure and document reference from a confirmed record, or no match |
-| `get_overview` | “Which bill is my biggest?” | Current plan snapshot | Balance, income, bills, recurring amounts, spending, savings and goals |
+| `get_overview` | “Which bill is my biggest?” | Current plan snapshot | Balance, income, bills, recurring amounts, spending, savings and goals. It lists the next eight dated payments and counts the rest |
 | `explain_balance` | “Why does my balance drop in January?” | Optional date or month | Events contributing to the balance at a particular day or month low |
 | `what_if` | “What happens if rent goes up by ₹3,000?” | Proposed changes such as recurring amounts, a bonus, a new bill or missed income | Before-and-after balance and goal projections from a temporary plan |
 | `check_dispatch` | “Can I pay everyone Friday?” | Check date and optional changes to dated payments | Balance and shortfall on that date, earlier shortfalls, held income, and the most that can be paid on each outgoing item |
 | `check_slow_week` | “What if this week is slow?” | Optional reduction in the next payout | Usual and reduced payouts, the tightest day in both cases, the first shortfall, and the buffer needed |
 
-A tool error can report a missing input, an unmatched ID or field, or an unavailable tool. Purchase comparisons do not draw on a goal solely because the model suggests one. The graph checks whether the goal was named or was carried from the relevant previous turn. An emergency preview can show protected funds and permission requirements. User confirmation in the browser is the step that applies a local change.
+A tool error can report a missing input, an unmatched ID or field, or an unavailable tool. Purchase comparisons do not draw on a goal solely because the model suggests one. The graph checks whether the goal was named, by its full name or its telling word, or was carried from the relevant previous turn. When it leaves a goal out, it tells the model. An emergency preview can show protected funds and permission requirements. User confirmation in the browser is the step that applies a local change.
 
 ## 6. How the money engine calculates
 
 - **State and dates.** `MoneyState` includes spendable balance, minimum balance, recurring inflows and bills, daily spending, the emergency reserve, goal allocations and the monthly savings rule. Goal savings and the reserve are kept separate from spendable balance. Dates are calendar dates, with Asia/Kolkata used when establishing today. The demo uses a fixed, displayed sample date for repeatable comparisons.
-- **Cash flow.** `forecast.ts` projects the daily balance from recurring pay and bills, dated payments, usual spending, savings transfers, and scenario payments. It leaves held income out until the order is cleared. `safety.ts` computes headroom against the minimum and averages eligible dated income over the next twelve months for monthly figures.
-- **Safety window.** The engine checks an eligible smaller one-time payment over 90 days and can still flag a later dip. Larger payments use the longer forecast. EMI checks cover at least a year and extend to 90 days after the last instalment when necessary. The comparison distinguishes an existing shortfall from one caused or brought forward by the proposed action.
-- **Goals and savings.** `goals.ts` projects reserve funding and allocation to goals. `savings.ts` estimates each flexible item’s monthly savings and how those savings change the goal timeline.
+- **Cash flow.** `forecast.ts` projects the daily balance from recurring pay and bills, dated payments, usual spending, savings transfers, and scenario payments. It leaves held income out until the order is cleared. `safety.ts` computes headroom against the minimum and averages eligible dated income and dated payments over the next twelve months for monthly figures. A payment on the same day as income is counted first.
+- **Safety window.** The engine checks an eligible smaller one-time payment over 90 days and can still flag a later dip. Larger payments use the longer forecast. EMI checks cover at least a year and extend to 90 days after the last instalment when necessary. An EMI that runs past the last known payout is refused with a reason. The comparison distinguishes an existing shortfall from one caused or brought forward by the proposed action.
+- **Goals and savings.** `goals.ts` projects reserve funding and allocation to goals. `savings.ts` estimates each flexible item’s monthly savings and how those savings change the goal timeline. `most-saving.ts` finds the largest monthly amount that stays safe for 24 months, by halving the range. `plans.ts` and `week-plans.ts` build the ready-made plans, and the preview and the saved plan use the same function.
 - **Decisions and explanations.** `purchase.ts` evaluates payment schedules. `breaks.ts` simulates emergency funding and the recovery plan. `explain.ts` breaks down balances into the events that produced them and tests proposed changes on a copy of the plan.
 
 The UI formats the resulting amounts. It can compare or animate a forecast without making a new model request. Forecasts depend on the inputs and assumptions supplied.
