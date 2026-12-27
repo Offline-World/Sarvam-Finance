@@ -2381,26 +2381,6 @@ body .chat .big-amount {
   }
 }
 
-/* The composer's square icon buttons would squeeze this one, which has words in it. */
-body .composer .buyer-reminder-body .button {
-  display: inline-flex;
-  width: auto;
-  height: auto;
-}
-
-body .composer .buyer-reminder-body .button:hover:not(:disabled) {
-  background: var(--card);
-}
-
-body .buyer-reminder-body select {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius);
-  background: var(--page);
-  color: inherit;
-}
-
 /* React Bits components, fitted to this app: readable sizes, 44px targets, the app's colours */
 
 body .activity-ribbon {
