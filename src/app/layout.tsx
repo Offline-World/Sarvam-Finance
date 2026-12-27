@@ -3,13 +3,13 @@ import { DEFAULT_THEME, themeScript } from "@/components/app/theme-names";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
-const description = "See what a purchase or an emergency does to your savings and goals, before you pay.";
+const description = "See what comes in, what goes out, and how much you can safely save every month. Just ask aloud, in your own language.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sarvam-finance.vercel.app"),
-  title: { default: "PennyFlow: can I buy this?", template: "%s | PennyFlow" },
+  title: { default: "PennyFlow: see where your money goes and save more", template: "%s | PennyFlow" },
   description,
-  openGraph: { title: "Can I buy this?", description, siteName: "PennyFlow", locale: "en_IN", type: "website" },
+  openGraph: { title: "See where your money goes, and save more of it", description, siteName: "PennyFlow", locale: "en_IN", type: "website" },
   twitter: { card: "summary_large_image" },
 };
 
