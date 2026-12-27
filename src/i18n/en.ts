@@ -564,6 +564,7 @@ export const en = {
   toolPayday: "Check a payday",
   toolPaydayDate: "Day to check",
   leftOnDay: "On {d}, {a} is left after everything due.",
+  dayEarlier: "{d} falls {a} below your {m} minimum, before this day.",
   toolLate: "What if {n} is paid on another day?",
   toolLateDate: "The buyer pays on",
   lateHelp: "Due on {d}. Choose a day to see what changes.",
