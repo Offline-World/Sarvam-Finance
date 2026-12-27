@@ -70,12 +70,17 @@ export function HomeVoice({ view, onMoment }: Props) {
 
   const { level } = dictation;
   useEffect(() => {
-    if (phase !== "listening") return;
+    const element = ring.current;
+    if (phase !== "listening" || !element) return;
     let frame = requestAnimationFrame(function follow() {
-      ring.current?.style.setProperty("--level", level().toFixed(2));
+      element.style.setProperty("--level", level().toFixed(2));
       frame = requestAnimationFrame(follow);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      // Otherwise the ring stays as large as the last sound.
+      element.style.removeProperty("--level");
+    };
   }, [phase, level]);
 
   const speak = async () => {
