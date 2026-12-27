@@ -862,14 +862,6 @@ dialog::backdrop {
 
 .mark {
   flex: none;
-  stroke: var(--on-accent);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.mark rect {
-  fill: var(--accent);
-  stroke: none;
 }
 
 .skip {
@@ -909,15 +901,6 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-
-/* The logo's colours swap on the sign, or it would be yellow on yellow. */
-.top .mark {
-  stroke: var(--accent);
-}
-
-.top .mark rect {
-  fill: var(--on-accent);
 }
 
 .top-tools {
