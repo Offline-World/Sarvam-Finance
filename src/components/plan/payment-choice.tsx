@@ -11,8 +11,8 @@ import { dispatchRows } from "../dispatch/rows";
 import { lettersFor } from "./plan-line";
 import { PlanFacts, PlanLayout, usePick } from "./plan-layout";
 
-/** Room at both ends of the line. */
-const DAYS_AROUND = 3;
+/** Room at both ends of the line. More would push payments a day apart into each other. */
+const DAYS_AROUND = 1;
 
 /** Who gets paid on which day. Nothing is saved here: Dispatch is where a change is tried. */
 export function PaymentChoice({ view, found }: { view: AppView; found: PaymentPlans }) {
@@ -38,7 +38,7 @@ export function PaymentChoice({ view, found }: { view: AppView; found: PaymentPl
       id: one.id,
       name: nameOf(one),
       details: [
-        ...(one.pays.length > 0 ? [one.pays.map((pay) => t("planPays", { a: formatMoney(pay.amount), d: dayName(pay.date) })).join(", ")] : []),
+        ...one.pays.map((pay) => t("planPays", { a: formatMoney(pay.amount), d: dayName(pay.date) })),
         ...(one.safe ? [left] : []),
       ],
       trouble: one.safe ? [] : [left],
