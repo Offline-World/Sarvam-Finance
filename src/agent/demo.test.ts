@@ -82,6 +82,7 @@ describe("people without a monthly salary", () => {
     modelSays("Hello.");
     await (await ask("Hi", "en", { role: "business", state: { ...createSampleSnapshot(), ...businessSampleState() } })).text();
     const prompt = vi.mocked(completeWithSarvam).mock.calls[0][0].messages[0].content;
+    expect(prompt).toContain("Thursday is 2027-01-07, Friday is 2027-01-08, Saturday is 2027-01-09, Sunday is 2027-01-10, Monday is 2027-01-11");
     expect(prompt).toContain('{"id":"payroll","name":"Payroll","direction":"out","date":"2027-01-08","weekday":"Friday"}');
     expect(prompt).toContain('"id":"order-204","name":"Order 204","direction":"in","date":"2027-01-11","weekday":"Monday"');
   });

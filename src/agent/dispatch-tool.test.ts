@@ -47,6 +47,10 @@ describe("check_dispatch", () => {
       { id: "payroll", name: "Payroll", planned: 85_000, amount: 70_000 },
     ]);
     // Trying a smaller advance doesn't lower what could be paid.
+    // Thursday alone has room for all of it, but then Friday's payroll would be short.
+    expect(await facts({ date: BUSINESS_ADVANCE_DATE })).toMatchObject({
+      before: { short: 0 }, mostToPay: [{ id: "advance", planned: 40_000, amount: 25_000 }], mostToPayKeepsThrough: friday,
+    });
     expect((await facts({ date: friday, changes: [{ id: "advance", amount: 10_000 }] })).mostToPay[0].amount).toBe(25_000);
   });
 

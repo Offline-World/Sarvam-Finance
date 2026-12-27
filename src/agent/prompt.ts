@@ -1,11 +1,11 @@
 import "server-only";
 import { replyStyle } from "../i18n/agent";
 import type { Language } from "../i18n/languages";
-import { addMonths, type ISODate } from "../lib/money/dates";
+import { addDays, addMonths, type ISODate } from "../lib/money/dates";
 import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
 
-export const PROMPT_VERSION = "agent-7";
+export const PROMPT_VERSION = "agent-8";
 
 const SYSTEM_PROMPT = `You are the money assistant inside PennyFlow, an app for individuals, delivery workers and small businesses in India. You help one person understand and plan their money, using tools that calculate from the numbers they entered.
 
@@ -44,6 +44,15 @@ const ROLE_NOTES: Record<Role, string> = {
 
 const weekday = (date: ISODate) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
 
+/** The model often picks the wrong week for "Friday", so the week of the next dated payment is written out for it. */
+function weekdays({ today, dated = [] }: MoneyState): string {
+  const next = dated.map(({ date }) => date).filter((date) => date > today).sort()[0];
+  if (!next) return "";
+  const days = Array.from({ length: 7 }, (_, i) => addDays(next, i)).map((date) => `${weekday(date)} is ${date}`);
+  return `In a question about paying or being paid, a weekday means the week of the next payment: ${days.join(", ")}. Always say the date in the answer.
+`;
+}
+
 /** The person's bills, dated payments and goals by name and ID, without amounts, so those still come from a tool. */
 function planIndex({ today, recurring, dated = [], habits, goals }: MoneyState): string {
   const names = (items: { id: string; name: string }[]) => items.map(({ id, name }) => ({ id, name }));
@@ -64,6 +73,5 @@ export function systemPrompt(state: MoneyState, language: Language, role: Role =
 
 ROLE: ${ROLE_NOTES[role]}
 TODAY is ${state.today}. A day or month without a year means the next one after today, which can be in ${Number(state.today.slice(0, 4)) + 1}.
-When a question about paying or being paid names a weekday, first look for a payment in datedPayments on that weekday and use its date, even if that isn't the next such day. If there is none, use that weekday nearest to the payment they mean. Always say the date in the answer.
-IDs to use in tool inputs: ${planIndex(state)}`;
+${weekdays(state)}IDs to use in tool inputs: ${planIndex(state)}`;
 }
