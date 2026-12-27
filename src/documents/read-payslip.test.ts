@@ -92,7 +92,7 @@ it.each([
 it("sends nothing when AI is off or the limit is near", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   const { reserve } = await import("@/agent/live");
-  await reserve(49);
+  await reserve(74);
   expect(await send(await pdf(1))).toEqual({ status: 503, body: { code: "unavailable" } });
   vi.stubEnv("SARVAM_DEMO_LIVE", "");
   expect((await send(await pdf(1))).status).toBe(503);
