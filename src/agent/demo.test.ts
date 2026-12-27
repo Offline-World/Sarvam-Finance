@@ -184,4 +184,10 @@ describe("Ask route", () => {
     writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":74}');
     expect(await eventIn(await ask("How much can I spend?"), "error")).toMatchObject({ code: "budget_reached", canRetry: false });
   });
+
+  it("doesn't claim the limit was reached when the total can't be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    writeFileSync(process.env.SARVAM_LEDGER!, "{}");
+    expect(await eventIn(await ask("How much can I spend?"), "error")).toMatchObject({ code: "model_unavailable", canRetry: false });
+  });
 });
