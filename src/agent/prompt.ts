@@ -1,9 +1,10 @@
 import "server-only";
 import { replyStyle } from "../i18n/agent";
 import type { Language } from "../i18n/languages";
-import { addDays, addMonths, type ISODate } from "../lib/money/dates";
+import { addMonths, type ISODate } from "../lib/money/dates";
 import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
+import { paymentWeek } from "../lib/money/weekdays";
 
 export const PROMPT_VERSION = "agent-8";
 
@@ -45,10 +46,9 @@ const ROLE_NOTES: Record<Role, string> = {
 const weekday = (date: ISODate) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { weekday: "long", timeZone: "UTC" });
 
 /** The model often picks the wrong week for "Friday", so the week of the next dated payment is written out for it. */
-function weekdays({ today, dated = [] }: MoneyState): string {
-  const next = dated.map(({ date }) => date).filter((date) => date > today).sort()[0];
-  if (!next) return "";
-  const days = Array.from({ length: 7 }, (_, i) => addDays(next, i)).map((date) => `${weekday(date)} is ${date}`);
+function weekdays(state: MoneyState): string {
+  const days = paymentWeek(state).map((date) => `${weekday(date)} is ${date}`);
+  if (!days.length) return "";
   return `In a question about paying or being paid, a weekday means the week of the next payment: ${days.join(", ")}. Always say the date in the answer.
 `;
 }

@@ -4,7 +4,8 @@ import { newId, getApp, update, updateIn, type Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
 import type { Mention } from "./mentions";
 import { askServer, type CardEvent, type Stage } from "./live";
-import { understand, type Understood } from "./understand";
+import { answerInWords } from "./plan-question";
+import type { Understood } from "./understand";
 import { voiceCheckLines } from "./voice-check-lines";
 
 const stages: Stage[] = ["understanding", "calculating"];
@@ -65,7 +66,7 @@ export function useAsk(view: AppView, items: Mention[]) {
       if (answered === "limitReached") setOverLimit((ids) => new Set(ids).add(id));
       const change: Partial<Turn> = typeof answered === "object"
         ? { ...answered, readBy: "ai" }
-        : { result: readWords(question, mentions, before), readBy: "words" };
+        : { ...readWords(question, mentions, before), readBy: "words" };
       if (change.result?.tool === "failed" && transcript !== undefined) change.result.transcript = transcript;
       updateIn(app.role, (draft) => {
         const turn = draft.turns.find((item) => item.id === id);
@@ -82,13 +83,13 @@ export function useAsk(view: AppView, items: Mention[]) {
   };
 
   const readWords = (question: string, mentions: string[], turns: Turn[]) =>
-    understand(question, { today: state.today, turns, mentioned: items.filter((item) => mentions.includes(item.id)) });
+    answerInWords(question, { state, language: view.language, turns, mentioned: items.filter((item) => mentions.includes(item.id)) });
 
   /** `given` is the answer to a button, which needs no reading. Gives the question's ID once it has an answer. */
   const ask = async (question: string, mentions: string[], given?: Understood, transcript?: string): Promise<string | undefined> => {
     if (request.current) return;
     const id = newId();
-    const read = given ?? readWords(question, mentions, []);
+    const read = given ?? readWords(question, mentions, []).result;
     // The agent has no tool for one bill, so a tagged bill is always shown from here.
     const local = given || read.tool === "bill" ? read : undefined;
     update((draft) => {

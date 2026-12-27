@@ -1,5 +1,6 @@
 import "server-only";
 import { isDeepStrictEqual } from "node:util";
+import { LANGUAGES } from "../i18n/languages";
 import { sampleQuestions } from "../i18n/questions";
 import type { Role } from "../lib/money/roles";
 import { sampleState } from "../lib/money/sample";
@@ -8,7 +9,7 @@ import { PROMPT_VERSION } from "./prompt";
 import { redis } from "./redis";
 
 const KEEP_SECONDS = 24 * 60 * 60;
-const suggested = new Set(Object.values(sampleQuestions).flat());
+const suggested = new Set(LANGUAGES.flatMap((language) => sampleQuestions("me", language)));
 
 /**
  * Where the answer to this question is kept, if it may be.

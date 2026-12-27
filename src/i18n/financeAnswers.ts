@@ -1,5 +1,5 @@
 import type { FinanceFacts } from "../agent/tools";
-import { dispatchCopy } from "./dispatchAnswers";
+import { dispatchCopy, slowWeekCopy } from "./dispatchAnswers";
 import { formatDate, formatMoney } from "./format";
 import type { Language } from "./languages";
 import { translate } from "./translate";
@@ -327,6 +327,20 @@ export function financeAnswer(tool: string, facts: unknown, language: Language):
         const lower = check.mostToPay.filter((item) => item.amount > 0 && item.amount < item.planned);
         for (const item of lower.slice(0, 2)) parts.push(fill(words.atMost, { name: item.name, amount: money(item.amount) }));
       }
+      break;
+    }
+    case "check_slow_week": {
+      const week = facts as FinanceFacts<"check_slow_week">;
+      const words = slowWeekCopy[language];
+      const { slowFirstShort: first, slowTightest: tightest } = week;
+      parts.push(fill(words.payout, { date: date(week.payoutDate), slow: money(week.slowPayout), usual: money(week.usualPayout) }));
+      if (!first) {
+        parts.push(fill(words.safe, { date: date(week.checkedThrough) }));
+        break;
+      }
+      parts.push(fill(words.drops, { date: date(first.date), amount: money(first.left) }));
+      if (tightest.date !== first.date) parts.push(fill(words.tightest, { date: date(tightest.date), amount: money(tightest.left) }));
+      parts.push(fill(words.needed, { amount: money(week.extraNeeded) }));
       break;
     }
     default:
