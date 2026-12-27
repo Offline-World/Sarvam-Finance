@@ -1,45 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { isLanguage, type Language } from "@/i18n/languages";
+import type { Language } from "@/i18n/languages";
 import { translate } from "@/i18n/translate";
-import type { Dated } from "@/lib/money/types";
+import type { Order } from "@/lib/money/orders";
 import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
 import { Button } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { reminderFor } from "./rows";
 
-export function BuyerReminderPreview({ view }: { view: AppView }) {
-  const [selected, setSelected] = useState("");
-  const { app, state, t } = view;
-  const orders = app.orders.flatMap((order) => {
-    const payment = state.dated?.find(({ id, direction, amount }) => id === order.paymentId && direction === "in" && amount > 0);
-    return payment && isLanguage(order.buyerLanguage) ? [{ order, payment }] : [];
-  });
-  const chosen = orders.find(({ order }) => order.id === selected) ?? orders[0];
-  if (!chosen) return null;
-  const { order, payment } = chosen;
+/** A payment reminder for one order's buyer, in their language. Nothing is sent, or made before the button is pressed. */
+export function BuyerReminderPreview({ view, order }: { view: AppView; order: Order }) {
+  const reminder = reminderFor(order, view.state);
+  if (!reminder) return null;
 
   return (
     <details className="buyer-reminder">
-      <summary>{t("reminderPreview")}</summary>
+      <summary>{view.t("reminderPreview")}</summary>
       <div className="buyer-reminder-body">
-        {orders.length > 1 && (
-          <label>
-            {t("reminderOrder")}{" "}
-            <select value={order.id} onChange={(event) => setSelected(event.target.value)}>
-              {orders.map(({ order: item }) => <option key={item.id} value={item.id}>{item.buyer} · {item.id}</option>)}
-            </select>
-          </label>
-        )}
-        {orders.length === 1 && <p className="small">{order.buyer}</p>}
-        <Preview
-          key={JSON.stringify([order.id, payment.amount, payment.date, order.buyerLanguage])}
-          view={view} payment={payment} language={order.buyerLanguage}
-        />
+        <Preview key={JSON.stringify([order.id, reminder])} view={view} {...reminder} />
       </div>
     </details>
   );
 }
 
-function Preview({ view, payment, language }: { view: AppView; payment: Dated; language: Language }) {
+function Preview({ view, amount, dueDate, language }: { view: AppView; amount: number; dueDate: string; language: Language }) {
   const [preview, setPreview] = useState<{ text: string; audio: string }>();
   const [error, setError] = useState<VoiceErrorCode>();
   const [busy, setBusy] = useState(false);
@@ -56,7 +39,7 @@ function Preview({ view, payment, language }: { view: AppView; payment: Dated; l
     try {
       const response = await fetch("/api/agent/reminder", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal,
-        body: JSON.stringify({ amount: payment.amount, dueDate: payment.date, language }),
+        body: JSON.stringify({ amount, dueDate, language }),
       }).catch((cause) => { throw new VoiceError("offline", true, { cause }); });
       if (!response.ok) {
         if (response.status === 503) throw new VoiceError("unavailable", false);

@@ -4,6 +4,7 @@ import type { Dated } from "@/lib/money/types";
 import { markPaper, type Order } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { BuyerReminderPreview } from "./buyer-reminder-preview";
 
 export const paperNames: Record<Order["papers"][number]["kind"], TextKey> = {
   purchase_order: "paperPurchaseOrder",
@@ -12,12 +13,13 @@ export const paperNames: Record<Order["papers"][number]["kind"], TextKey> = {
 };
 
 /** One order: what it brings in, its papers, and which one is missing. */
-export function OrderPanel({ view: { t, longDate }, order, payment, heading }: {
+export function OrderPanel({ view, order, payment, heading }: {
   view: AppView;
   order: Order;
   payment: Dated;
   heading: Ref<HTMLHeadingElement>;
 }) {
+  const { t, longDate } = view;
   const missing = order.papers.filter(({ status }) => status === "missing");
   return (
     <section className="panel is-padded dispatch-order">
@@ -34,6 +36,7 @@ export function OrderPanel({ view: { t, longDate }, order, payment, heading }: {
           ))}
           {missing.length === 0 && <p>{t("orderReady")}</p>}
         </div>
+        <BuyerReminderPreview view={view} order={order} />
       </div>
       <ul className="lines">
         {order.papers.map(({ kind, status, owner }) => {

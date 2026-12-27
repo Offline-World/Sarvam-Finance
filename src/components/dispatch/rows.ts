@@ -1,4 +1,5 @@
 import type { Order } from "../app/store";
+import { isLanguage } from "@/i18n/languages";
 import { checkUntil } from "./check";
 import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { forecast, isBelowMinimum } from "@/lib/money/forecast";
@@ -62,4 +63,12 @@ export function usualPayday(state: MoneyState): ISODate | undefined {
     .map(({ date }) => date)
     .sort()
     .at(-1);
+}
+
+/** What to remind an order's buyer about: money still to come in under this plan. Null when there is none. */
+export function reminderFor({ paymentId, buyerLanguage }: Order, state: MoneyState) {
+  const payment = state.dated?.find(({ id }) => id === paymentId);
+  // Anything dated today or earlier is already in the balance, so it has been paid.
+  if (!payment || payment.direction !== "in" || payment.amount <= 0 || payment.date <= state.today) return null;
+  return isLanguage(buyerLanguage) ? { amount: payment.amount, dueDate: payment.date, language: buyerLanguage } : null;
 }

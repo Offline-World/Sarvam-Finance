@@ -125,6 +125,28 @@
   accent-color: var(--ink);
 }
 
+.buyer-reminder summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.buyer-reminder-body {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+
+.buyer-reminder-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.buyer-reminder-body audio {
+  display: block;
+  max-inline-size: 100%;
+}
+
 @media (max-width: 560px) {
   .dispatch-order li > :first-child {
     flex-basis: 100%;

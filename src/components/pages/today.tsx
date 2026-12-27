@@ -110,7 +110,11 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
             <p className="error">{t("tightestUnsafe", { m: minimum, d: date(unsafe.date) })}</p>
             <p>
               {t("planUnsafeHelp")} <Link href="/plan">{t("openPlan")}</Link>{" "}
-              <Link href="/savings">{t("openSavings")}</Link>
+              {view.app.role === "business" ? (
+                <Link href="/dispatch">{t("bizSeeOrder")}</Link>
+              ) : (
+                <Link href="/savings">{t("openSavings")}</Link>
+              )}
             </p>
           </div>
         ) : (
