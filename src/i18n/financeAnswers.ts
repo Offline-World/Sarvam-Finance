@@ -1,5 +1,6 @@
 import type { FinanceFacts } from "../agent/tools";
-import { dispatchCopy, slowWeekCopy } from "./dispatchAnswers";
+import type { Dated } from "../lib/money/types";
+import { dispatchCopy, slowWeekCopy, upcomingCopy } from "./dispatchAnswers";
 import { formatDate, formatMoney } from "./format";
 import type { Language } from "./languages";
 import { translate } from "./translate";
@@ -245,6 +246,15 @@ function fill(pattern: string, values: Record<string, string | number>): string 
   });
 }
 
+/** The payments given, in that order, saying which come in and which are held. */
+export function upcomingAnswer(payments: Pick<Dated, "name" | "direction" | "amount" | "date" | "held">[], language: Language): string {
+  const words = upcomingCopy[language];
+  return payments.map(({ name, direction, amount, date, held }) =>
+    fill(direction === "out" ? words.out : held ? words.held : words.in, {
+      name, amount: formatMoney(amount, language), date: formatDate(date, language, { year: true }),
+    })).join(" ");
+}
+
 /** Render the same validated numbers used on the card. Keep supplied names as data. */
 export function financeAnswer(tool: string, facts: unknown, language: Language): string {
   const text = copy[language];
@@ -324,8 +334,9 @@ export function financeAnswer(tool: string, facts: unknown, language: Language):
         parts.push(fill(words.endDay, { date: date(day.date), amount: money(day.endBalance) }));
       }
       if (checked.some((day) => day.short > 0)) {
-        const lower = check.mostToPay.filter((item) => item.amount > 0 && item.amount < item.planned);
-        for (const item of lower.slice(0, 2)) parts.push(fill(words.atMost, { name: item.name, amount: money(item.amount) }));
+        const lower = check.mostToPayIfOnlyOneIsLowered.filter((item) => item.amount > 0 && item.amount < item.planned);
+        // Each amount only works while the other payment is made in full, so the second is said as "or".
+        lower.slice(0, 2).forEach((item, i) => parts.push(fill(i ? words.orAtMost : words.atMost, { name: item.name, amount: money(item.amount) })));
       }
       break;
     }

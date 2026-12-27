@@ -286,6 +286,7 @@ export const te: Partial<Record<TextKey, string>> = {
   themeLight: "లేత",
   themeDark: "ముదురు",
   themeLime: "ఐవరీ, లైమ్",
+  themeStation: "స్టేషన్ పసుపు",
   themeMidnight: "నలుపు, బంగారం",
   themeNeon: "నలుపు, లైమ్",
   themeForest: "ఆకుపచ్చ, బంతి",
@@ -695,4 +696,16 @@ export const te: Partial<Record<TextKey, string>> = {
   voiceCheckOrder: "ఆర్డర్ {n}",
   voiceCheckPays: "{d} రోజు డబ్బు వస్తుంది",
   voiceCheckPayOn: "{d} రోజు కడతారు",
+
+  // Step 14: pictures in Ask, and the graph on Today
+  picPlanned: "ప్లాన్ ప్రకారం",
+  picChanged: "ఆ మార్పుతో",
+  picUsual: "మామూలు వారం",
+  picSlow: "పని తక్కువ ఉన్న వారం",
+  picAtMost: "{a} వరకే",
+  picOr: "లేదా",
+  picEachMonth: "ప్రతి నెలా మిగిలేది",
+  picTightest: "డబ్బు బాగా తక్కువ ఉండే రోజు",
+  picNeeds: "ఇంకో {a} ఉంటే సురక్షితంగా ఉంటారు",
+  todayGraph: "ప్రతి నెలా మీ అతి తక్కువ బ్యాలెన్స్",
 };

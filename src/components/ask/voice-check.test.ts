@@ -61,7 +61,7 @@ it("keeps the dispatch input and releases the same streamed answer only after Ye
   approval.resolve();
   await response;
   expect(obtained).toHaveBeenCalledWith({
-    result: { tool: "message", dispatch: payment.inputs },
+    result: { tool: "message", dispatch: payment.inputs, picture: { kind: "dispatch", request: payment.inputs } },
     reply: { text: expect.stringContaining("₹99,999"), language: "en", speech: "signed" },
   });
   expect(fetch).toHaveBeenCalledTimes(1);

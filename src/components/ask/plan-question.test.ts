@@ -35,7 +35,7 @@ describe("the shop's questions without AI", () => {
     ["te", "శుక్రవారం అందరికీ డబ్బు ఇవ్వగలనా?"], ["te", "శుక్రవారం అందరికీ జీతం ఇవ్వొచ్చా?"],
   ] as const)("%s: %s leaves ₹10,000, which is ₹15,000 short", async (language, question) => {
     const { result, reply } = ask("business", language, question);
-    expect(result).toEqual({ tool: "message" });
+    expect(result).toEqual({ tool: "message", picture: { kind: "dispatch", request: { date: friday } } });
     expect(reply).toEqual({ text: await fromTool("business", language, "check_dispatch", { date: friday }), language });
     for (const figure of ["8", "2027", "₹10,000", "₹15,000"]) expect(reply!.text).toContain(figure);
   });
@@ -47,7 +47,7 @@ describe("the shop's questions without AI", () => {
     ["te", "కస్టమర్ సోమవారం కడితే, జీతాలు ఇవ్వగలనా?"], ["te", "సోమవారం కస్టమర్ డబ్బు ఇస్తే శుక్రవారం అందరికీ ఇవ్వగలనా?"],
   ] as const)("%s: %s changes nothing for Friday", async (language, question) => {
     const { result, reply } = ask("business", language, question);
-    expect(result).toEqual({ tool: "message", dispatch: buyerPays("2027-01-11") });
+    expect(result).toEqual({ tool: "message", dispatch: buyerPays("2027-01-11"), picture: { kind: "dispatch", request: buyerPays("2027-01-11") } });
     expect(reply!.text).toBe(await fromTool("business", language, "check_dispatch", buyerPays("2027-01-11")));
     for (const figure of ["₹10,000", "₹15,000", "₹1,30,000"]) expect(reply!.text).toContain(figure);
   });
@@ -58,7 +58,7 @@ describe("the shop's questions without AI", () => {
     ["te", "కస్టమర్ గురువారం కడితే?"], ["te", "కొనుగోలుదారు జనవరి 7న డబ్బు ఇస్తే?"],
   ] as const)("%s: %s leaves ₹1,30,000", async (language, question) => {
     const { result, reply } = ask("business", language, question);
-    expect(result).toEqual({ tool: "message", dispatch: buyerPays("2027-01-07") });
+    expect(result).toEqual({ tool: "message", dispatch: buyerPays("2027-01-07"), picture: { kind: "dispatch", request: buyerPays("2027-01-07") } });
     expect(reply!.text).toBe(await fromTool("business", language, "check_dispatch", buyerPays("2027-01-07")));
     expect(reply!.text).toContain("₹1,30,000");
     expect(reply!.text).not.toContain("₹15,000");
@@ -74,6 +74,52 @@ describe("the shop's questions without AI", () => {
   });
 });
 
+describe("what payments are coming up, without AI", () => {
+  it.each([
+    ["en", "What payments are coming up?"], ["en", "Which payments do I have coming up?"], ["en", "What are my next payments?"],
+    ["hi", "आगे कौन-कौन से पेमेंट हैं?"], ["hi", "आने वाले पेमेंट कौन से हैं?"],
+    ["te", "త్వరలో ఏ పేమెంట్లు ఉన్నాయి?"], ["te", "రాబోయే పేమెంట్లు ఏవి?"],
+  ] as const)("%s: %s lists all three in date order", (language, question) => {
+    const { result, reply } = ask("business", language, question);
+    expect(result).toEqual({ tool: "message" });
+    const at = ["Supplier advance", "₹40,000", "Payroll", "₹85,000", "Order 204", "₹1,20,000"].map((part) => reply!.text.indexOf(part));
+    expect(at).not.toContain(-1);
+    expect(["Supplier advance", "Payroll", "Order 204"].map((name) => reply!.text.indexOf(name))).toEqual([at[0], at[2], at[4]].toSorted((a, b) => a - b));
+  });
+
+  it("says which come in and which is on hold", () => {
+    const text = (state: MoneyState) => ask("business", "en", "What payments are coming up?", [], state).reply?.text;
+    expect(text(shop)).toBe("Supplier advance: ₹40,000 goes out on 7 January 2027. Payroll: ₹85,000 goes out on 8 January 2027. Order 204: ₹1,20,000 is due to come in on 11 January 2027, but it’s still on hold.");
+    expect(text({ ...shop, dated: shop.dated!.map((item) => ({ ...item, held: false })) })).toContain("Order 204: ₹1,20,000 comes in on 11 January 2027.");
+    expect(text({ ...shop, dated: [] })).toBeUndefined();
+  });
+
+  it("counts monthly bills, skips what is past or ended, and stops at four", () => {
+    const bill = { direction: "out" as const, amount: 9_000, day: 5, flexibility: "fixed" as const };
+    const state: MoneyState = {
+      ...shop,
+      dated: [...shop.dated!, { id: "old", name: "Old order", direction: "in", amount: 1, date: shop.today }],
+      recurring: [{ ...bill, id: "rent", name: "Shop rent" }, { ...bill, id: "loan", name: "Loan", endsOn: shop.today }],
+    };
+    const { text } = ask("business", "en", "What payments are coming up?", [], state).reply!;
+    expect(text.match(/^[^:]+|(?<=\d{4}\. )[^:]+/g)).toEqual(["Shop rent", "Supplier advance", "Payroll", "Order 204"]);
+  });
+
+  it("has a sentence of each kind in every language", () => {
+    for (const language of LANGUAGES) {
+      const { text } = ask("business", language, "What payments are coming up?", [], { ...shop, dated: [...shop.dated!, { ...shop.dated![2], id: "order-205", name: "Order 205", held: false }] }).reply!;
+      for (const part of ["₹40,000", "₹85,000", "Order 204: ", "Order 205: "]) expect(text).toContain(part);
+      expect(text).not.toMatch(/undefined|[{}?]|\uFFFD/);
+    }
+  });
+
+  it.each([
+    "What payments are coming up Friday?", "What payments are not coming up?", "What payments are coming up next week?", "What is the balance for my next payment?",
+    "What happens to my next payment?", "What is my biggest upcoming payment?", "Can I pay my next payment?", "When is my next payment?",
+    "आगे सबसे ज़्यादा पेमेंट कौन सा है?", "आगे कौन से पेमेंट नहीं हैं?", "త్వరలో ఏ పేమెంట్లు లేవు?",
+  ])("isn't answered for: %s", (question) => expect(ask("business", "en", question).reply).toBeUndefined());
+});
+
 describe("the rider's slow week without AI", () => {
   it.each([
     ["en", "What if this week is slow?"], ["en", "What if I have a slow week?"], ["en", "What happens if work is slow this week?"],
@@ -81,7 +127,7 @@ describe("the rider's slow week without AI", () => {
     ["te", "ఈ వారం పని తగ్గితే?"], ["te", "ఈ వారం ఆర్డర్లు తక్కువ వస్తే?"],
   ] as const)("%s: %s drops below on 10 January and reaches -₹420 on 11 January", async (language, question) => {
     const { result, reply } = ask("delivery", language, question);
-    expect(result).toEqual({ tool: "message" });
+    expect(result).toEqual({ tool: "message", picture: { kind: "slowWeek" } });
     expect(reply!.text).toBe(await fromTool("delivery", language, "check_slow_week", {}));
     for (const figure of ["₹5,200", "₹3,700", "₹0", "10", "-₹420", "11", "₹1,420"]) expect(reply!.text).toContain(figure);
   });
@@ -187,11 +233,11 @@ describe("near misses", () => {
   });
 });
 
-/** What each suggested question gets with AI off, in the order they are shown. "none" is a known gap: nothing written fits yet. */
+/** What each suggested question gets with AI off, in the order they are shown. */
 const expected = {
   me: ["purchase", "break", "savings", "forecast", "expense", "document"],
   delivery: ["-₹420", "purchase", "forecast", "₹1,080", "forecast", "expense"],
-  business: ["₹10,000", "₹1,30,000", "₹25,000", "₹1,30,000", "₹1,20,000", "none"],
+  business: ["₹10,000", "₹1,30,000", "₹25,000", "₹1,30,000", "₹1,20,000", "₹85,000"],
 } satisfies Record<ShownRole, string[]>;
 
 describe.each(["en", "hi", "te"] as const)("suggested questions without AI in %s", (language) => {

@@ -8,6 +8,7 @@ import { VoiceError } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { AnswerPicture } from "./answer-picture";
 import type { PurchaseCard } from "./options";
 import type { Failure } from "./understand";
 
@@ -116,6 +117,7 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
       </p>
       {turn.reply.speech && <Listen key={turn.reply.speech} view={view} turn={turn} text={turn.reply.text} />}
       {turn.reply.asks && <p className="muted">{view.t("orType")}</p>}
+      {turn.result.tool === "message" && turn.result.picture && <AnswerPicture picture={turn.result.picture} turn={turn} view={view} />}
     </div>
   );
 }

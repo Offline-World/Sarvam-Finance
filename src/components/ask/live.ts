@@ -1,6 +1,7 @@
 import type { TurnEvent } from "@/agent/events";
 import type { Earlier } from "@/agent/graph";
 import { sampleCategories } from "@/lib/money/sample";
+import type { Change } from "@/lib/money/explain";
 import type { MoneyState } from "@/lib/money/types";
 import { confirmedPaper, confirmedPayslips, paperField } from "../app/payslip";
 import type { AppState, Turn } from "../app/store";
@@ -151,10 +152,23 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       if (!field) throw new Error("The payslip answer has no known figure");
       return { tool: "document", field, paperId: documentId };
     }
-    // No card to draw yet, so the written answer is shown.
+    // The written answer, with a picture of the same calculation under it.
     case "check_dispatch": {
       const dispatch = inputs as unknown as DispatchInputs;
-      return dispatch.changes?.length ? { tool: "message", dispatch } : { tool: "message" };
+      return { tool: "message", ...(dispatch.changes?.length && { dispatch }), picture: { kind: "dispatch", request: dispatch } };
+    }
+    case "check_slow_week":
+      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined } };
+    case "what_if": {
+      // The tool fills in the same two details when the model leaves them out.
+      const { oneOff, newBill, ...rest } = inputs as {
+        oneOff?: Omit<NonNullable<Change["oneOff"]>, "date"> & { date?: string }; newBill?: { amount: number; dayOfMonth?: number };
+      };
+      return { tool: "message", picture: { kind: "whatIf", change: {
+        ...rest,
+        ...(oneOff && { oneOff: { ...oneOff, date: oneOff.date ?? referenceDate } }),
+        ...(newBill && { newBill: { ...newBill, dayOfMonth: newBill.dayOfMonth ?? 1 } }),
+      } } };
     }
     default:
       throw new Error(`The page has no card for ${tool}`);

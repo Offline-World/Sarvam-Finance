@@ -46,10 +46,10 @@ function readRequest(text: string) {
 }
 
 /** Tools whose result the page can draw. */
-const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents", "check_dispatch"]);
+const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents", "check_dispatch", "check_slow_week", "what_if"]);
 
 /** Cards about one decision. They still fit when the model looked something else up as well. */
-const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense", "check_dispatch"]);
+const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense", "check_dispatch", "check_slow_week", "what_if"]);
 
 /**
  * The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them.
@@ -113,7 +113,9 @@ export async function POST(request: Request) {
           const draft = toolCatalog.find(({ name }) => name === tool)?.effect === "draft";
           emit({ type: draft ? "confirm" : "card", tool, inputs, facts, sample, referenceDate: state.today });
         }
-        const text = outcome.kind === "answer" ? outcome.text : card && fixedAnswer(card.tool, card.facts, language);
+        const text = outcome.kind === "answer" ? outcome.text
+          // A change to the plan has no fixed sentence, so without a trusted one the question is asked again.
+          : card && card.tool !== "what_if" && fixedAnswer(card.tool, card.facts, language);
         if (!text) throw new AgentError("The answer had numbers from nowhere.", true);
         emit({ type: "text", text, language, sample, beta, speech: signAnswer({ answer: text, language }) });
       } catch (error) {

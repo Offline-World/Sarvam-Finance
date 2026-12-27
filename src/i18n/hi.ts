@@ -286,6 +286,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   themeLight: "हल्का",
   themeDark: "गहरा",
   themeLime: "आइवरी और लाइम",
+  themeStation: "स्टेशन पीला",
   themeMidnight: "काला और सुनहरा",
   themeNeon: "काला और लाइम",
   themeForest: "हरा और गेंदा",
@@ -695,4 +696,16 @@ export const hi: Partial<Record<TextKey, string>> = {
   voiceCheckOrder: "ऑर्डर {n}",
   voiceCheckPays: "{d} को पैसे आएँगे",
   voiceCheckPayOn: "{d} को देंगे",
+
+  // Step 14: pictures in Ask, and the graph on Today
+  picPlanned: "प्लान के हिसाब से",
+  picChanged: "उस बदलाव के साथ",
+  picUsual: "आम हफ़्ता",
+  picSlow: "कम काम वाला हफ़्ता",
+  picAtMost: "ज़्यादा से ज़्यादा {a}",
+  picOr: "या",
+  picEachMonth: "हर महीने बचता है",
+  picTightest: "सबसे तंग दिन",
+  picNeeds: "{a} और हों तो आप सुरक्षित रहेंगे",
+  todayGraph: "हर महीने आपका सबसे कम बैलेंस",
 };

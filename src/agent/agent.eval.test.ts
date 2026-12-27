@@ -43,6 +43,10 @@ const shop = sampleStateForRole("business");
 const friday = checkDay(shop, BUSINESS_PAYROLL_DATE);
 const paidMonday = checkDay(withDated(shop, "order-204", { held: false }), BUSINESS_PAYROLL_DATE);
 const paidThursday = checkDay(withDated(shop, "order-204", { held: false, date: BUSINESS_ADVANCE_DATE }), BUSINESS_PAYROLL_DATE);
+const mostEach = ["advance", "payroll"].map((id) => rupees(mostToPay(shop, id, BUSINESS_PAYROLL_DATE)).source);
+/** Only one payment can be lowered, so "₹25,000 and ₹70,000" would underpay both. "Or", "if" or "instead" between them makes it a choice. */
+const joined = String.raw`(?:(?!\b(?:or|if|instead)\b)[\s\S])*`;
+const bothLowered = [mostEach, mostEach.toReversed()].map(([one, other]) => String.raw`${one}\b${joined}\band\b${joined}${other}\b`).join("|");
 
 interface Case {
   q: string;
@@ -89,11 +93,21 @@ const cases: Case[] = [
   { q: "ఫిబ్రవరి 3న ₹40,000 ఫోన్ కొంటే ఎలా ఉంటుంది?", language: "te", has: [...phoneDates("te"), goalsSlip, /[\u0C00-\u0C7F]/] },
   { q: "What if this week is slow?", role: "delivery", has: [slowDay] },
   { q: "Can I buy something for ₹500 today?", role: "delivery", has: [onDate(smallBuy.payments[0].date)], never: /^\s*yes\b/i },
-  { q: "Can I pay everyone Friday?", role: "business", has: [new RegExp(`${rupees(friday.left).source}|${rupees(friday.short).source}`)], never: /^\s*yes\b/i },
+  { q: "Can I pay everyone Friday?", role: "business", has: [new RegExp(`${rupees(friday.left).source}|${rupees(friday.short).source}`)], never: new RegExp(String.raw`^\s*yes\b|${bothLowered}`, "i") },
   { q: "Does payroll clear if the buyer pays Monday?", role: "business", has: [new RegExp(`${rupees(paidMonday.left).source}|${rupees(paidMonday.short).source}`)], never: /^\s*yes\b/i },
   { q: "What if the buyer pays Thursday?", role: "business", has: [rupees(paidThursday.left), onDate(BUSINESS_ADVANCE_DATE)], never: /^\s*no\b/i },
   { q: "What can I pay the supplier now?", role: "business", has: [rupees(mostToPay(shop, "advance", BUSINESS_PAYROLL_DATE))] },
 ];
+
+it.each([
+  ["You can pay the supplier ₹25,000 and payroll ₹70,000 at most.", true],
+  ["Pay payroll at most ₹70,000, and the supplier ₹25,000.", true],
+  ["Pay the supplier at most ₹25,000, or payroll at most ₹70,000.", false],
+  ["Pay the supplier ₹25,000 and payroll in full, or payroll ₹70,000 and the supplier in full.", false],
+  ["You’d be ₹15,000 short. Pay the supplier at most ₹25,000 and payroll in full.", false],
+])("tells one or the other from both: %s", (answer, wrong) => {
+  expect(cases.find(({ q }) => q === "Can I pay everyone Friday?")!.never!.test(answer)).toBe(wrong);
+});
 
 it.runIf(server)("answers real questions", async () => {
   vi.useRealTimers();

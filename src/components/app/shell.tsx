@@ -9,6 +9,7 @@ import { Horizon } from "./horizon";
 import { OwnNumbers } from "./own-numbers";
 import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { ThemePicker } from "./theme";
+import { THEME_MENU } from "./theme-names";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
 import { useApp } from "./use-app";
@@ -82,7 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="top-tools">
           {numbers}
           <LanguagePicker align="right" />
-          <ThemePicker />
+          {THEME_MENU && <ThemePicker />}
         </div>
       </header>
       <main id="content">
