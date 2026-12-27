@@ -1,0 +1,97 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { BUSINESS_ADVANCE_DATE, BUSINESS_ORDER_DATE, BUSINESS_PAYROLL_DATE } from "@/lib/money/samples";
+import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
+import { forecast } from "@/lib/money/forecast";
+import { moneyState } from "../app/plan";
+import { dispatchRows, usualPayday } from "./rows";
+
+const SHOP = "sarvam-finance:business";
+let saved: Map<string, string>;
+beforeEach(() => {
+  saved = new Map([["sarvam-finance-role", "business"]]);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => saved.get(key) ?? null,
+    setItem: (key: string, value: string) => void saved.set(key, value),
+  });
+});
+const open = () => {
+  vi.resetModules();
+  return import("../app/store");
+};
+type Store = Awaited<ReturnType<typeof open>>;
+const board = (store: Store, state = moneyState(store.getApp())) =>
+  dispatchRows(state, store.getApp().orders, BUSINESS_PAYROLL_DATE).map(({ id, date, amount, status }) => [id, date, amount, status]);
+
+it("shows payroll too low and order 204 held by its delivery proof", async () => {
+  const store = await open();
+  expect(usualPayday(moneyState(store.getApp()))).toBe(BUSINESS_PAYROLL_DATE);
+  expect(board(store)).toEqual([
+    ["bank", "2026-12-26", 1_35_000, "today"],
+    ["advance", "2027-01-07", -40_000, "onTime"],
+    ["payroll", "2027-01-08", -85_000, "tooLow"],
+    ["order-204", "2027-01-11", 1_20_000, "held"],
+    ["order-204-delivery_proof", undefined, undefined, "missing"],
+  ]);
+});
+
+it("answers the plan's four questions without changing the saved numbers", async () => {
+  const store = await open();
+  const before = structuredClone(store.getApp());
+  const state = moneyState(store.getApp());
+  expect(checkDay(state, BUSINESS_PAYROLL_DATE)).toMatchObject({ left: 10_000, short: 15_000 });
+
+  const monday = withDated(state, "order-204", { held: false, date: BUSINESS_ORDER_DATE });
+  expect(checkDay(monday, BUSINESS_PAYROLL_DATE)).toMatchObject({ left: 10_000, short: 15_000 });
+  expect(forecast(monday, { through: BUSINESS_ORDER_DATE }).at(-1)!.balance).toBe(1_30_000);
+
+  const thursday = withDated(state, "order-204", { held: false, date: BUSINESS_ADVANCE_DATE });
+  expect(checkDay(thursday, BUSINESS_PAYROLL_DATE)).toMatchObject({ left: 1_30_000, short: 0 });
+  expect(board(store, thursday)).toContainEqual(["payroll", "2027-01-08", -85_000, "clears"]);
+
+  expect(mostToPay(state, "advance", BUSINESS_PAYROLL_DATE)).toBe(25_000);
+  const less = withDated(state, "advance", { amount: 25_000 });
+  expect(board(store, less)).toContainEqual(["payroll", "2027-01-08", -85_000, "clears"]);
+  expect(store.getApp()).toEqual(before);
+  expect(saved.has(SHOP)).toBe(false);
+});
+
+it("releases order 204 when the delivery proof arrives, saves it, and can undo it", async () => {
+  const store = await open();
+  store.markPaper("204", "delivery_proof", "have", "Saved");
+  const rows = board(store);
+  expect(rows).toContainEqual(["order-204", "2027-01-11", 1_20_000, "onTime"]);
+  // Monday's money can't pay Friday's wages.
+  expect(rows).toContainEqual(["payroll", "2027-01-08", -85_000, "tooLow"]);
+  expect(rows).toHaveLength(4);
+
+  const reloaded = await open();
+  expect(board(reloaded)).toEqual(rows);
+  reloaded.markPaper("204", "invoice", "missing", "Saved");
+  expect(board(reloaded)).toContainEqual(["order-204-invoice", undefined, undefined, "missing"]);
+  reloaded.undo();
+  expect(board(reloaded)).toEqual(rows);
+
+  store.undo();
+  expect(board(store)).toContainEqual(["order-204", "2027-01-11", 1_20_000, "held"]);
+  expect(JSON.parse(saved.get(SHOP)!).core.dated[2].held).toBe(true);
+});
+
+it("opens business numbers saved before orders existed, and refuses a broken order", async () => {
+  const { orders, ...old } = (await open()).sampleApp("business");
+  saved.set(SHOP, JSON.stringify({ ...old, edited: true, core: { ...old.core, balance: 1_40_000 } }));
+  const store = await open();
+  expect(store.getStorageTrouble()).toBeNull();
+  expect(store.getApp()).toMatchObject({ core: { balance: 1_40_000 }, orders });
+
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  saved.set(SHOP, JSON.stringify({ ...old, orders: [{ id: "204" }] }));
+  expect((await open()).getStorageTrouble()).toBe("numbers");
+});
+
+it("keeps orders out of the other roles, and shows monthly bills too", async () => {
+  const store = await open();
+  expect([store.sampleApp("me").orders, store.sampleApp("delivery").orders]).toEqual([[], []]);
+  const state = moneyState(store.getApp());
+  const rent = { id: "rent", name: "Rent", direction: "out", amount: 5_000, day: 5, flexibility: "fixed" } as const;
+  expect(board(store, { ...state, recurring: [rent] })[1]).toEqual(["rent-2027-01-05", "2027-01-05", -5_000, "onTime"]);
+});
