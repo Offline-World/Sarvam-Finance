@@ -115,7 +115,7 @@ export async function POST(request: Request) {
         emit({ type: "text", text, language, sample, beta, speech: signAnswer({ answer: text, language }) });
       } catch (error) {
         if (signal.aborted) return;
-        if (error instanceof AgentError && error.cause instanceof BudgetError) {
+        if (error instanceof AgentError && error.cause instanceof BudgetError && error.cause.limitReached) {
           console.warn("Turn stopped by the spending limit", { turnId, reason: error.cause.message });
           emit({ type: "error", code: "budget_reached", canRetry: false });
         } else if (error instanceof AgentError) {
