@@ -100,10 +100,13 @@ function Plan({ view }: { view: AppView }) {
               <span>{t("savingDay")}</span>
               <b>{core.savingDay}</b>
             </li>
-            <li>
-              <span>{t("surplus")}</span>
-              <b>{formatMoney(monthlySurplus(state))}</b>
-            </li>
+            {/* A shop with only dated payments has no usual month. */}
+            {(core.recurring.length > 0 || core.habits.length > 0) && (
+              <li>
+                <span>{t("surplus")}</span>
+                <b>{formatMoney(monthlySurplus(state))}</b>
+              </li>
+            )}
           </ul>
         </Part>
         <Part

@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { whatIf } from "./explain";
 import { forecast, lowestPoint } from "./forecast";
 import { mostSaving } from "./most-saving";
+import { understand } from "../../components/ask/understand";
 import { outlastsPay } from "./purchase";
 import { SAMPLE_TODAY, sampleState } from "./sample";
 import { sampleStateForRole } from "./samples";
@@ -58,4 +59,10 @@ it("tries a bounded number of cuts, however many bills could stop", () => {
 
 it("keeps the sample's own forecast as it was", () => {
   expect(lowestPoint(forecast(rider)).low).toBe(1_080);
+});
+
+it("asks for a shorter EMI when a typed one runs past the rider's pay", () => {
+  const read = (months: number) => understand(`Can I buy a 40,000 phone on an EMI of 1,800 for ${months} months?`, { ...rider, turns: [], mentioned: [] });
+  expect(read(36)).toMatchObject({ tool: "purchase", inputs: { emi: undefined }, wantsEmi: true });
+  expect(read(24)).toMatchObject({ tool: "purchase", inputs: { emi: { months: 24, perMonth: 1_800 } }, wantsEmi: false });
 });
