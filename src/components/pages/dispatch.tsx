@@ -3,13 +3,13 @@
 import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/i18n";
 import { addDays, addMonths, type ISODate } from "@/lib/money/dates";
-import { checkDay, withDated } from "@/lib/money/dispatch";
+import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
 import { forecast } from "@/lib/money/forecast";
 import { switchRole } from "../app/store";
 import { BigAmount, Button, Field, Safety } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { DispatchBoard } from "../dispatch/board";
-import { checkUntil, mostUntil } from "../dispatch/check";
+import { checkUntil } from "../dispatch/check";
 import { OrderPanel } from "../dispatch/order";
 import { dispatchRows, usualPayday } from "../dispatch/rows";
 import "../dispatch/dispatch.css";
@@ -63,7 +63,7 @@ function Dispatch({ view }: { view: AppView }) {
   const { trial, now, day, answer, most, atMost, paidDay } = useMemo(() => {
     const paid = paidOn && payment ? withDated(state, payment.id, { held: false, date: paidOn }) : state;
     const tried = supplier && paying !== null ? withDated(paid, supplier.id, { amount: paying }) : paid;
-    const top = supplier ? mostUntil(paid, supplier.id, payday) : 0;
+    const top = supplier ? mostToPay(paid, supplier.id, payday) : 0;
     return {
       trial: tried,
       now: checkDay(state, payday),
