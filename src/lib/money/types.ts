@@ -49,12 +49,25 @@ export interface Goal {
   share: number;
 }
 
+/** Money due once, on a known date: a customer's payment, a supplier's advance, a week's delivery earnings. */
+export interface Dated {
+  id: string;
+  name: string;
+  direction: "in" | "out";
+  amount: number;
+  date: ISODate;
+  /** Something is stopping it, such as a missing paper. Held income isn't counted until that is fixed. */
+  held?: boolean;
+}
+
 export interface MoneyState {
   today: ISODate;
   /** Spendable balance after everything dated today or earlier. */
   balance: number;
   minimumBalance: number;
   recurring: Recurring[];
+  /** Missing in numbers saved before this existed. */
+  dated?: Dated[];
   habits: Habit[];
   reserve: { target: number; saved: number };
   goals: Goal[];
