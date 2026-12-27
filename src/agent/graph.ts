@@ -269,9 +269,12 @@ function readJson(text: string): Record<string, unknown> | undefined {
   }
 }
 
-/** The page shows plain text, and models add markdown out of habit. */
+const indian = new Intl.NumberFormat("en-IN");
+
+/** The page shows plain text, and models add markdown and write ₹130,000 for ₹1,30,000 out of habit. */
 function tidy(text: string): string {
-  return text.replace(/\*\*|__|`|^#+ /gm, "").replace(/^\s*[-*•] /gm, "").replace(/\n{2,}/g, "\n").trim();
+  return text.replace(/(₹\s?)(\d[\d,]*\d)/g, (_, sign: string, digits: string) => sign + indian.format(Number(digits.replaceAll(",", ""))))
+    .replace(/\*\*|__|`|^#+ /gm, "").replace(/^\s*[-*•] /gm, "").replace(/\n{2,}/g, "\n").trim();
 }
 
 function canSwitch(error: unknown): boolean {

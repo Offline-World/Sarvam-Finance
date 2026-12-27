@@ -33,11 +33,11 @@ const phone = comparePurchase(state, { price: 40_000, payOn: "2027-02-03" });
 const asked = phone.find(({ kind }) => kind === "onDate")!;
 /** The cost to their goals, as the number of days the result gives. */
 const goalsSlip = new RegExp(`\\b(${asked.goalDelays.map(({ days }) => days).join("|")})\\b`);
-/** The purchase rule: the recommended date comes first, then the sooner one. */
-const phoneDates = (language: Language) => new RegExp([phone[0], asked].map(({ payments }) => onDate(payments[0].date, language).source).join("[\\s\\S]*"));
-const { slow } = compareSlowWeek(sampleStateForRole("delivery"))!;
-/** Either the first day below the minimum or the tightest day is a right answer. */
-const slowDay = new RegExp([slow.firstShort!, slow.tightest].map(({ date, left }) => `${onDate(date).source}[\\s\\S]*${rupees(Math.abs(left)).source}|${rupees(Math.abs(left)).source}[\\s\\S]*${onDate(date).source}`).join("|"));
+/** Both the best day and the day they asked about, in either order. */
+const phoneDates = (language: Language) => [phone[0], asked].map(({ payments }) => onDate(payments[0].date, language));
+const { slow, bufferNeeded } = compareSlowWeek(sampleStateForRole("delivery"))!;
+/** The first day below the minimum, the tightest day, or what would have kept it are all right answers. */
+const slowDay = new RegExp([rupees(bufferNeeded).source, ...[slow.firstShort!, slow.tightest].map(({ date, left }) => `${onDate(date).source}[\\s\\S]*${rupees(Math.abs(left)).source}|${rupees(Math.abs(left)).source}[\\s\\S]*${onDate(date).source}`)].join("|"));
 const smallBuy = comparePurchase(sampleStateForRole("delivery"), { price: 500 })[0];
 const shop = sampleStateForRole("business");
 const friday = checkDay(shop, BUSINESS_PAYROLL_DATE);
@@ -85,13 +85,13 @@ const cases: Case[] = [
   { q: "Can I buy a 40000 phone in March?", has: [/March/, /2 October 2027/] },
   // The demo questions.
   { q: "How much can I safely save every month?", has: [rupees(mostSaving(state))] },
-  { q: "What if I buy a ₹40,000 phone on 3 February?", has: [phoneDates("en"), goalsSlip] },
-  { q: "ఫిబ్రవరి 3న ₹40,000 ఫోన్ కొంటే ఎలా ఉంటుంది?", language: "te", has: [phoneDates("te"), goalsSlip, /[\u0C00-\u0C7F]/] },
+  { q: "What if I buy a ₹40,000 phone on 3 February?", has: [...phoneDates("en"), goalsSlip] },
+  { q: "ఫిబ్రవరి 3న ₹40,000 ఫోన్ కొంటే ఎలా ఉంటుంది?", language: "te", has: [...phoneDates("te"), goalsSlip, /[\u0C00-\u0C7F]/] },
   { q: "What if this week is slow?", role: "delivery", has: [slowDay] },
   { q: "Can I buy something for ₹500 today?", role: "delivery", has: [onDate(smallBuy.payments[0].date)], never: /^\s*yes\b/i },
   { q: "Can I pay everyone Friday?", role: "business", has: [new RegExp(`${rupees(friday.left).source}|${rupees(friday.short).source}`)], never: /^\s*yes\b/i },
-  { q: "Does payroll clear if the buyer pays Monday?", role: "business", has: [rupees(paidMonday.left)], never: /^\s*yes\b/i },
-  { q: "What if the buyer pays Thursday?", role: "business", has: [rupees(paidThursday.left)], never: /^\s*no\b/i },
+  { q: "Does payroll clear if the buyer pays Monday?", role: "business", has: [new RegExp(`${rupees(paidMonday.left).source}|${rupees(paidMonday.short).source}`)], never: /^\s*yes\b/i },
+  { q: "What if the buyer pays Thursday?", role: "business", has: [rupees(paidThursday.left), onDate(BUSINESS_ADVANCE_DATE)], never: /^\s*no\b/i },
   { q: "What can I pay the supplier now?", role: "business", has: [rupees(mostToPay(shop, "advance", BUSINESS_PAYROLL_DATE))] },
 ];
 

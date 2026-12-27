@@ -27,6 +27,7 @@ const facts = z.object({
   changedDays: z.array(z.object({ date, endBalance: money })),
   held: z.array(z.object({ id, name: z.string(), amount: money })),
   mostToPay: z.array(z.object({ id, name: z.string(), planned: money, amount: money })),
+  mostToPayKeepsThrough: date,
 });
 
 type Answer =
@@ -68,6 +69,10 @@ function run(state: MoneyState, { date: day, changes = [] }: z.output<typeof inp
   const days = [...new Set(moved.map((item) => item.date))].sort();
   const balances = days.length ? forecast(changed, { through: days.at(-1) }) : [];
 
+  // Paying the supplier in full on Thursday looks fine until payroll on Friday, so the later payments count too.
+  const outgoing = (changed.dated ?? []).filter((item) => item.direction === "out" && item.date > state.today);
+  const keepsThrough = outgoing.reduce((latest, item) => (item.date > latest ? item.date : latest), day);
+
   return {
     status: "ok",
     facts: {
@@ -77,14 +82,15 @@ function run(state: MoneyState, { date: day, changes = [] }: z.output<typeof inp
       changedDays: days.map((date) => ({ date, endBalance: balances.find((one) => one.date === date)!.balance })),
       held: (state.dated ?? []).filter((item) => item.held && item.direction === "in")
         .map(({ id, name, amount }) => ({ id, name, amount })),
-      mostToPay: (changed.dated ?? [])
-        .filter((item) => item.direction === "out" && item.date > state.today && item.date <= day)
+      mostToPay: outgoing
+        .filter((item) => item.date <= day)
         .sort((a, b) => a.date.localeCompare(b.date))
         .map(({ id, name }) => {
           // The most it can be is worked out against its planned amount, not a smaller one being tried.
           const planned = state.dated!.find((item) => item.id === id)!.amount;
-          return { id, name, planned, amount: mostToPay(withDated(changed, id, { amount: planned }), id, day) };
+          return { id, name, planned, amount: mostToPay(withDated(changed, id, { amount: planned }), id, keepsThrough) };
         }),
+      mostToPayKeepsThrough: keepsThrough,
     },
   };
 }
@@ -93,7 +99,7 @@ export const checkDispatch = {
   description: [
     "Checks whether the dated payments due by a day, such as staff pay, can be made while keeping the minimum balance, also when a payment comes later, changes or stops being held.",
     "Returns before (the plan as it is) and after (with the changes, or null): left is the money after everything due that day and before anything that comes in, short is how far below the minimum that is.",
-    "Also returns shortEarlier (an earlier day that already drops below), changedDays (the balance at the end of each changed payment's day), held money that isn't counted, and mostToPay: for each payment going out, the most it can be if only that one is lowered.",
+    "Also returns shortEarlier (an earlier day that already drops below), changedDays (the balance at the end of each changed payment's day), held money that isn't counted, and mostToPay: for each payment going out, the most it can be if only that one is lowered, so that every payment through mostToPayKeepsThrough can still be made. Never say more than this can be paid, even if one day alone looks clear.",
     "Examples: \"Can I pay everyone Friday?\", \"What if the buyer pays Monday?\" (that payment's new date and released true), \"What can I pay the supplier now?\" (date is payday).",
     "Send days like \"Monday\" or \"Friday\" as YYYY-MM-DD. If you don't know the payday, call get_overview first.",
     "Not for buying something (check_purchase), for why a balance changes (explain_balance), or for monthly bills and income (what_if).",
