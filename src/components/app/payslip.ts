@@ -119,7 +119,7 @@ export function sumsDiffer(fields: Paper["fields"], kind: Paper["kind"]): boolea
 const MAX_SIDE = 2400;
 
 /** Phone photos are often too big to send, so those are made smaller first. */
-async function fitToSend(file: File): Promise<Blob> {
+export async function fitToSend(file: File): Promise<Blob> {
   if (file.size <= MAX_FILE_BYTES || !file.type.startsWith("image/")) return file;
   const image = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
