@@ -710,8 +710,20 @@ dialog::backdrop {
   }
 }
 
+/* Big enough to see the grain, without making the header taller. */
 .mark {
   flex: none;
+  width: 56px;
+  height: 56px;
+  margin-block: -4px;
+}
+
+@media (max-width: 480px) {
+  .mark {
+    width: 48px;
+    height: 48px;
+    margin-block: -2px;
+  }
 }
 
 .skip {
