@@ -7,7 +7,7 @@ export const contentType = "image/png";
 const INK = "#111111";
 const YELLOW = "#FFC80A";
 
-/** The preview shown when a link is shared: the logo's balance line, drawn as the page's graph. */
+/** The preview shown when a link is shared: a balance line, drawn as the page's graph. */
 export default function OpenGraphImage() {
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", background: "#EEECE6", color: INK }}>
@@ -17,10 +17,26 @@ export default function OpenGraphImage() {
       </svg>
       <div style={{ display: "flex", flexDirection: "column", padding: "64px 80px" }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 40 }}>
-          <svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke={INK} strokeLinecap="round" style={{ marginRight: 20 }}>
-            <rect width="32" height="32" rx="9" fill={YELLOW} stroke="none" />
-            <path d="M6 23.500h20.100" strokeWidth="2.250" strokeDasharray="0.1 4.900" />
-            <path d="M6 8.500c4.500 0 4.500 9.500 9 9.500s5-10 11-10.500" strokeWidth="3.500" />
+          <svg width="64" height="64" viewBox="0 0 100 100" style={{ marginRight: 20 }}>
+            <defs>
+              <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="#f7d774" />
+                <stop offset=".5" stopColor="#d9a62e" />
+                <stop offset="1" stopColor="#9a6a10" />
+              </linearGradient>
+              <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="#fff" />
+                <stop offset=".5" stopColor="#eef0f1" />
+                <stop offset="1" stopColor="#c3c8cb" />
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="50" r="48.500" fill="url(#ring)" stroke="#5d3d06" strokeWidth="3" />
+            <circle cx="50" cy="50" r="36" fill="url(#face)" stroke="#5d3d06" strokeWidth="2" />
+            <path
+              transform="matrix(.0772 0 0 -.0772 27.700 76)"
+              d="M518 565H363Q388 537 400 504H518V395H410Q399 324 353.5 280Q308 236 230 223L421 0H237L60 219V334H147Q240 334 260 395H60V504H254Q224 565 144 565H60V674H518Z"
+              fill="#2c3136"
+            />
           </svg>
           PennyFlow
         </div>

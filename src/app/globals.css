@@ -47,7 +47,8 @@
 :root {
   --panel: var(--card);
   --panel-line: color-mix(in srgb, var(--ink) 16%, transparent);
-  --horizon: var(--floor);
+  /* Lighter than the floor, so status words stay readable on it. */
+  --horizon: color-mix(in srgb, var(--floor) 80%, var(--page));
 }
 
 /* The split-flap board looks the same in every theme. */
@@ -466,6 +467,13 @@
 /* Anek is wider than Khand, so its words need less height for the same button. */
 html:not(:lang(en), :lang(hi), :lang(mr)) {
   --button-text: 1.0625rem;
+}
+
+@media (max-width: 380px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .button {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 .button:hover:not(:disabled) {
@@ -936,7 +944,7 @@ dialog::backdrop {
   text-decoration: none;
 }
 
-.main-menu a:hover {
+.main-menu a:not([aria-current]):hover {
   background: var(--accent-soft);
 }
 
@@ -945,6 +953,13 @@ dialog::backdrop {
   background: var(--on-accent);
   color: var(--accent);
   animation: flap-turn 0.4s ease-out;
+}
+
+/* Without its colours, a line says which page is open. */
+@media (forced-colors: active) {
+  .main-menu [aria-current] {
+    text-decoration: underline;
+  }
 }
 
 @keyframes flap-turn {
@@ -1161,6 +1176,22 @@ dialog::backdrop {
 
   .toasts {
     bottom: 32px;
+  }
+}
+
+/* On a small laptop the longest menus, such as Tamil, need every pixel. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) :is(.top, .top-tools) {
+    gap: 8px;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .main-menu {
+    margin-inline-start: 8px;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .main-menu a {
+    padding-inline: 7px;
+    font-size: 1rem;
   }
 }
 
@@ -1386,7 +1417,7 @@ dialog::backdrop {
 }
 
 .option:hover {
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 4%, var(--soft));
 }
 
 .option[aria-pressed="true"] {
@@ -2288,6 +2319,26 @@ body .chat .big-amount {
   font-size: clamp(3.5rem, 2.6rem + 3.4vw, 5.5rem);
 }
 
+/* The composer's square icon buttons would squeeze this one, which has words in it. */
+body .composer .buyer-reminder-body .button {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+}
+
+body .composer .buyer-reminder-body .button:hover:not(:disabled) {
+  background: var(--card);
+}
+
+body .buyer-reminder-body select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--page);
+  color: inherit;
+}
+
 /* React Bits components, fitted to this app: readable sizes, 44px targets, the app's colours */
 
 body .activity-ribbon {
@@ -2370,6 +2421,10 @@ body .top-tools .glide-select__trigger {
   background: none;
   color: var(--focus);
   --gs-text: var(--focus);
+}
+
+body .top-tools .glide-select__trigger:not(:disabled):hover {
+  background: var(--accent-soft);
 }
 
 body .context-meter {

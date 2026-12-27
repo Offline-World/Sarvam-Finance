@@ -86,7 +86,12 @@ export function Cupboard({
                     <b>{t(name)}</b>{" "}
                     <span>{inside.length > 0 ? t("fileInside", { n: String(inside.length) }) : t("fileEmpty")}</span>
                   </span>{" "}
-                  {slip && <span className="file-slip">{slip}</span>}
+                  {slip && (
+                    // A new one when the file goes back on the shelf too, so the turn is seen.
+                    <span key={open === kind ? "open" : slip} className="file-slip">
+                      {slip}
+                    </span>
+                  )}
                 </button>
               </motion.li>
             );
