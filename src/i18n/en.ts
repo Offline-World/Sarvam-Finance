@@ -695,6 +695,18 @@ export const en = {
   voiceCheckOrder: "Order {n}",
   voiceCheckPays: "Pays {d}",
   voiceCheckPayOn: "Pay {d}",
+
+  // Step 14: pictures in Ask, and the graph on Today
+  picPlanned: "As planned",
+  picChanged: "With that change",
+  picUsual: "Usual week",
+  picSlow: "Slow week",
+  picAtMost: "At most {a}",
+  picOr: "or",
+  picEachMonth: "Left each month",
+  picTightest: "Tightest day",
+  picNeeds: "{a} more would keep you safe",
+  todayGraph: "Your lowest balance each month",
 } as const;
 
 export type TextKey = keyof typeof en;

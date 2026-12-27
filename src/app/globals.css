@@ -1239,6 +1239,19 @@ dialog::backdrop {
   margin-top: 16px;
 }
 
+/* What the graph under it shows. */
+.overview-graph {
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+/* A label with a payment's name is long, so it leans with its point and stays inside the graph. */
+.overview .year .activity-ribbon__stamp {
+  left: var(--ac-x);
+  max-width: 100%;
+  transform: translateX(calc(-1 * var(--ac-x)));
+}
+
 @media (min-width: 900px) {
   .overview {
     display: grid;
@@ -1249,6 +1262,12 @@ dialog::backdrop {
 
   .overview > .year {
     grid-column: 1 / -1;
+  }
+
+  /* On the right, clear of the words that may reach down over the graph. */
+  .overview-graph {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .overview-meter {

@@ -1,11 +1,13 @@
 import { formatDate, formatMoney, translate, type Language } from "@/i18n";
-import { financeAnswer } from "@/i18n/financeAnswers";
-import type { ISODate } from "@/lib/money/dates";
+import { financeAnswer, upcomingAnswer } from "@/i18n/financeAnswers";
+import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check";
 import { explainBalance } from "@/lib/money/explain";
+import { HORIZON_MONTHS } from "@/lib/money/forecast";
 import { slowWeekCheck } from "@/lib/money/slow-week-check";
 import type { Dated, MoneyState } from "@/lib/money/types";
 import type { Turn } from "../app/store";
+import type { Picture } from "./answer-picture";
 import { DAY, plain, readDays } from "./named-day";
 import { normalise, understand, type Context } from "./understand";
 
@@ -100,12 +102,45 @@ const backwards = new RegExp([
   String.raw`सप्लायर(?! को(?![\p{L}\p{M}]))`,
 ].join("|"), "u");
 
+const split = (text: string): string[] => text.match(/[^\s?!.,;:।"“”-]+/gu) ?? [];
+
 /** What each word of the question means, or undefined when one of them isn't known here. */
 function readWords(rest: string): Meaning[][] | undefined {
   if (backwards.test(rest)) return;
   const text = rest.replace(/['’]s(?!\p{L})/gu, "").replace(/['’]/g, "").replace(/\bhow much\b/g, "howmuch");
-  const words = (text.match(/[^\s?!.,;:।"“”-]+/gu) ?? []).map((word) => known.find(({ pattern }) => pattern.test(word))?.meanings);
+  const words = split(text).map((word) => known.find(({ pattern }) => pattern.test(word))?.meanings);
   return words.length && words.every((word) => word !== undefined) ? words : undefined;
+}
+
+/**
+ * "What payments are coming up?" has its own short list, with the same rule. Words that add nothing to the other questions
+ * change this one: "the balance for my next payment", "आगे सबसे ज़्यादा पेमेंट".
+ */
+const comingUp = {
+  payment: "payment|payments|पेमेंट|भुगतान|పేమెంట్|పేమెంట్లు|చెల్లింపులు",
+  soon: "comingup|upcoming|next|आगे|आने|अगला|अगले|త్వరలో|రాబోయే|తర్వాతి",
+  which: "what|which|कौन|कौनसा|कौनसे|ఏ|ఏవి|ఏమిటి|ఏంటి",
+  filler: "are|is|the|my|our|do|i|we|have|से|सा|वाला|वाले|मेरा|मेरे|हमारे|है|हैं|నా|మా|ఉంది|ఉన్నాయి",
+};
+const comingUpWords = Object.values(comingUp).map((words) => new RegExp(`^(?:${plain(words)})$`, "u"));
+
+function asksWhatIsComingUp(rest: string): boolean {
+  const words = split(rest.replace(/\bcoming up\b/g, "comingup"));
+  const [payment, soon, which] = comingUpWords;
+  return words.every((word) => comingUpWords.some((pattern) => pattern.test(word)))
+    && [payment, soon, which].every((pattern) => words.some((word) => pattern.test(word)));
+}
+
+const MOST_LISTED = 4;
+
+/** The next payments in and out. Anything dated today or earlier is already in the balance, as in the forecast. */
+function nextPayments({ today, recurring, dated = [] }: MoneyState): Omit<Dated, "id">[] {
+  const last = addMonths(today, HORIZON_MONTHS);
+  const monthly = recurring.flatMap(({ name, direction, amount, day, endsOn }) =>
+    monthlyDates(today, endsOn && endsOn < last ? endsOn : last, day).map((date) => ({ name, direction, amount, date })));
+  return [...dated.filter(({ date }) => date > today), ...monthly]
+    .toSorted((a, b) => a.date.localeCompare(b.date))
+    .slice(0, MOST_LISTED);
 }
 
 /** "Does payroll clear | if the buyer pays Monday" and "కస్టమర్ సోమవారం కడితే | జీతాలు ఇవ్వగలనా". */
@@ -180,16 +215,23 @@ type Answer = Pick<Turn, "result" | "reply">;
 /** Undefined when it isn't one of these questions, or the plan doesn't say enough. */
 function answerPlanQuestion(question: string, state: MoneyState, language: Language): Answer | undefined {
   const { days, rest } = readDays(normalise(question), state);
+  const answer = (text: string, picture?: Picture, dispatch?: DispatchRequest) => ({
+    result: { tool: "message" as const, ...(dispatch && { dispatch }), ...(picture && { picture }) }, reply: { text, language },
+  });
+
+  // "What payments are coming up?"
+  if (asksWhatIsComingUp(rest)) {
+    const payments = nextPayments(state);
+    return payments.length ? answer(upcomingAnswer(payments, language)) : undefined;
+  }
+
   const words = readWords(rest);
   if (!words) return;
-  const answer = (text: string, dispatch?: DispatchRequest) => ({
-    result: { tool: "message" as const, ...(dispatch && { dispatch }) }, reply: { text, language },
-  });
 
   // "What if this week is slow?"
   if (has(words, "slow", "week") && only(words, "slow", "week", "work", "if", "then", "what", "ask") && clausesOf(words).some((clause) => has(clause, "slow") && isCondition(clause))) {
     const week = slowWeekCheck(state);
-    return week ? answer(financeAnswer("check_slow_week", week, language)) : undefined;
+    return week ? answer(financeAnswer("check_slow_week", week, language), { kind: "slowWeek" }) : undefined;
   }
 
   // "When will money be tightest?"
@@ -211,8 +253,9 @@ function answerPlanQuestion(question: string, state: MoneyState, language: Langu
   const check = dispatchCheck(state, asked.request);
   if (check.status !== "ok") return;
   const { facts } = check;
-  const mostToPay = asked.most ? facts.mostToPay.filter(({ id }) => id === asked.most) : facts.mostToPay;
-  return answer(financeAnswer("check_dispatch", { ...facts, mostToPay }, language), asked.request.changes && asked.request);
+  const most = facts.mostToPayIfOnlyOneIsLowered.filter(({ id }) => !asked.most || id === asked.most);
+  return answer(financeAnswer("check_dispatch", { ...facts, mostToPayIfOnlyOneIsLowered: most }, language),
+    { kind: "dispatch", request: asked.request }, asked.request.changes && asked.request);
 }
 
 /** The answer to a question that AI didn't read: a written one where there is no card, otherwise the card that fits. */

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as postTurn } from "../app/api/agent/turn/route";
 import { toCard } from "../components/ask/live";
+import { dispatchCopy } from "../i18n/dispatchAnswers";
 import { financeAnswer } from "../i18n/financeAnswers";
 import { LANGUAGES } from "../i18n/languages";
 import { BUSINESS_ADVANCE_DATE, BUSINESS_ORDER_DATE, BUSINESS_PAYROLL_DATE, businessSampleState } from "../lib/money/samples";
@@ -41,17 +42,18 @@ describe("check_dispatch", () => {
   });
 
   it("finds ₹25,000 as the most to pay the supplier", async () => {
-    const { mostToPay } = await facts({ date: friday });
-    expect(mostToPay).toEqual([
-      { id: "advance", name: "Supplier advance", planned: 40_000, amount: 25_000 },
-      { id: "payroll", name: "Payroll", planned: 85_000, amount: 70_000 },
+    // One or the other: each amount says which payment still goes out whole.
+    const { mostToPayIfOnlyOneIsLowered } = await facts({ date: friday });
+    expect(mostToPayIfOnlyOneIsLowered).toEqual([
+      { id: "advance", name: "Supplier advance", planned: 40_000, amount: 25_000, whilePayingInFull: [{ name: "Payroll", amount: 85_000 }] },
+      { id: "payroll", name: "Payroll", planned: 85_000, amount: 70_000, whilePayingInFull: [{ name: "Supplier advance", amount: 40_000 }] },
     ]);
     // Trying a smaller advance doesn't lower what could be paid.
     // Thursday alone has room for all of it, but then Friday's payroll would be short.
     expect(await facts({ date: BUSINESS_ADVANCE_DATE })).toMatchObject({
-      before: { short: 0 }, mostToPay: [{ id: "advance", planned: 40_000, amount: 25_000 }], mostToPayKeepsThrough: friday,
+      before: { short: 0 }, mostToPayIfOnlyOneIsLowered: [{ id: "advance", planned: 40_000, amount: 25_000 }], mostToPayKeepsThrough: friday,
     });
-    expect((await facts({ date: friday, changes: [{ id: "advance", amount: 10_000 }] })).mostToPay[0].amount).toBe(25_000);
+    expect((await facts({ date: friday, changes: [{ id: "advance", amount: 10_000 }] })).mostToPayIfOnlyOneIsLowered[0].amount).toBe(25_000);
   });
 
   it("doesn't hide a short day before the one asked about", async () => {
@@ -84,6 +86,20 @@ describe("check_dispatch", () => {
   });
 });
 
+describe("two payments that could be lowered", () => {
+  it("are said as one or the other in every language", async () => {
+    const check = await facts({ date: friday });
+    for (const language of LANGUAGES) {
+      const { atMost, orAtMost } = dispatchCopy[language];
+      const answer = financeAnswer("check_dispatch", check, language);
+      const said = (words: string, name: string, amount: string) => words.replace("{name}", name).replace("{amount}", amount);
+      expect(answer.endsWith(`${said(atMost, "Supplier advance", "₹25,000")} ${said(orAtMost, "Payroll", "₹70,000")}`)).toBe(true);
+    }
+    expect(financeAnswer("check_dispatch", check, "en")).toBe(
+      "On 8 January 2027 you’d have ₹10,000 left. That’s ₹15,000 below your minimum. To keep your minimum by changing only Supplier advance, pay at most ₹25,000. Or change only Payroll instead, and pay at most ₹70,000.");
+  });
+});
+
 describe("check_dispatch in Ask", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -108,6 +124,6 @@ describe("check_dispatch in Ask", () => {
     const card = JSON.parse(/event: card\ndata: (.+)/.exec(body)![1]);
     expect(card).toMatchObject({ tool: "check_dispatch", facts: { before: { left: 10_000, short: 15_000 } } });
     expect(body).toContain("₹15,000 below your minimum");
-    expect(toCard(card, "Can I pay everyone Friday?")).toEqual({ tool: "message" });
+    expect(toCard(card, "Can I pay everyone Friday?")).toMatchObject({ tool: "message" });
   });
 });

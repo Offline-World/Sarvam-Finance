@@ -1,5 +1,5 @@
 import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
-import { addMonths } from "@/lib/money/dates";
+import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { cashFlowSafety } from "@/lib/money/safety";
 import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
@@ -55,6 +55,15 @@ export function monthlyLows(state: MoneyState, days: Day[]): Day[] {
     if (!low || day.low < low.low) lows.set(month, day);
   }
   return [...lows.values()];
+}
+
+/** The largest payment out on a day, from the plan's own items. Today's are already in the balance. */
+export function biggestPayment(state: MoneyState, date: ISODate) {
+  const monthly = state.recurring.filter(
+    ({ day, endsOn }) => !(endsOn && date > endsOn) && monthlyDates(state.today, date, day).at(-1) === date,
+  );
+  const once = (state.dated ?? []).filter((item) => item.date === date && date > state.today);
+  return [...monthly, ...once].filter((item) => item.direction === "out").sort((a, b) => b.amount - a.amount)[0];
 }
 
 export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined {

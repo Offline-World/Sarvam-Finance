@@ -5,7 +5,7 @@ import { formatMoney } from "@/i18n";
 import type { Day } from "@/lib/money/forecast";
 import type { MoneyState } from "@/lib/money/types";
 import ActivityRibbon from "../reactbits/ActivityRibbon";
-import { monthlyLows } from "./plan";
+import { biggestPayment, monthlyLows } from "./plan";
 import type { AppView } from "./use-app";
 
 interface Props {
@@ -15,24 +15,31 @@ interface Props {
   height?: number;
   /** Share one scale between charts the person is comparing. */
   domain?: { low: number; high: number };
+  /** Name what is paid on the lowest day. Only right when `days` hold nothing beyond the plan's own items. */
+  namePayment?: boolean;
 }
 
 /**
  * The tightest balance of each month for the next year, across the full width of the page.
  * Monthly lows are what "safe" is judged on, and they hide the jump on every payday. Starts on the lowest.
  */
-export function BalanceChart({ view: { t, date }, state, days, height = 260, domain }: Props) {
+export function BalanceChart({ view: { t, date }, state, days, height = 260, domain, namePayment }: Props) {
   const months = useMemo(() => monthlyLows(state, days), [state, days]);
+  const lowest = months.reduce((low, day, i) => (day.low < months[low].low ? i : low), 0);
   const data = useMemo(
     () =>
-      months.map((day) => ({
-        label: date(day.date, { day: "numeric", month: "short" }),
-        short: date(day.date, { month: "short" }),
-        value: Math.floor(day.low),
-      })),
-    [months, date],
+      months.map((day, i) => {
+        const label = date(day.date, { day: "numeric", month: "short" });
+        // Only the lowest point is explained, so the graph stays calm.
+        const paid = namePayment && i === lowest ? biggestPayment(state, day.date) : undefined;
+        return {
+          label: paid ? `${label} · ${paid.name}` : label,
+          short: date(day.date, { month: "short" }),
+          value: Math.floor(day.low),
+        };
+      }),
+    [months, date, state, namePayment, lowest],
   );
-  const lowest = months.reduce((low, day, i) => (day.low < months[low].low ? i : low), 0);
   const [picked, setPicked] = useState<{ months: Day[]; index: number } | null>(null);
   const index = picked?.months === months ? picked.index : lowest;
   const low = domain?.low ?? Math.min(0, ...data.map((point) => point.value));
