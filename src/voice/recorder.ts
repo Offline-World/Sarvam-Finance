@@ -5,6 +5,8 @@ import { isSilent } from "./silence";
 export interface Recording {
   /** The audio once recording stops, or null if it was cancelled. */
   done: Promise<Blob | null>;
+  /** How loud the person is right now, from 0 to 1. */
+  level(): number;
   stop(): void;
   cancel(): void;
 }
@@ -17,7 +19,11 @@ export async function startRecording(): Promise<Recording> {
     .getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
     .catch((cause) => { throw new VoiceError("microphoneBlocked", true, { cause }); });
 
-  const release = () => stream.getTracks().forEach((track) => track.stop());
+  const { level, close } = listenToLevel(stream);
+  const release = () => {
+    close();
+    stream.getTracks().forEach((track) => track.stop());
+  };
   try {
     // Chrome, Edge, Firefox and Android record WebM. Older iPhones only record MP4.
     const mimeType = ["audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
@@ -36,10 +42,30 @@ export async function startRecording(): Promise<Recording> {
       };
     });
     recorder.start();
-    return { done, stop, cancel: () => { cancelled = true; stop(); } };
+    return { done, level, stop, cancel: () => { cancelled = true; stop(); } };
   } catch (cause) {
     release();
     throw new VoiceError("general", true, { cause });
+  }
+}
+
+/** Only for showing that the microphone hears something. Recording works without it. */
+function listenToLevel(stream: MediaStream): { level: () => number; close: () => void } {
+  try {
+    const audio = new AudioContext();
+    const analyser = new AnalyserNode(audio, { fftSize: 512 });
+    audio.createMediaStreamSource(stream).connect(analyser);
+    const wave = new Float32Array(analyser.fftSize);
+    return {
+      level() {
+        analyser.getFloatTimeDomainData(wave);
+        return Math.min(1, Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length) * 6);
+      },
+      close: () => void audio.close(),
+    };
+  } catch (error) {
+    console.warn("The microphone's loudness can't be shown", error);
+    return { level: () => 0, close: () => {} };
   }
 }
 

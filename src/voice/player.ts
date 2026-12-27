@@ -15,6 +15,14 @@ let current: Playback | null = null;
 /** Audio already fetched, so listening again costs nothing. */
 const kept = new Map<string, Blob>();
 
+/** Call this from a tap when the answer to play will only arrive later. */
+export function unlockPlayer(): void {
+  current?.stop();
+  const audio = (player ??= new Audio());
+  audio.src = SILENCE;
+  audio.play().catch(() => {});
+}
+
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
 export function playAnswer(turnId: string, speech: string): Playback {
   current?.stop();

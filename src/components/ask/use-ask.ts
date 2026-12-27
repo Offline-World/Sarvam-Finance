@@ -48,8 +48,8 @@ export function useAsk({ state }: AppView, items: Mention[]) {
   const readWords = (question: string, mentions: string[], turns: Turn[]) =>
     understand(question, { today: state.today, turns, mentioned: items.filter((item) => mentions.includes(item.id)) });
 
-  /** `given` is the answer to a button, which needs no reading. */
-  const ask = (question: string, mentions: string[], given?: Understood) => {
+  /** `given` is the answer to a button, which needs no reading. Gives the question's ID once it has an answer. */
+  const ask = async (question: string, mentions: string[], given?: Understood): Promise<string | undefined> => {
     if (request.current) return;
     const id = newId();
     const read = given ?? readWords(question, mentions, []);
@@ -60,15 +60,17 @@ export function useAsk({ state }: AppView, items: Mention[]) {
       const result = local ?? { tool: "failed", code: "interrupted", canRetry: true };
       draft.turns.push({ id, question, mentions, state, result });
     });
-    if (!local) void answer(id, question, mentions);
+    if (!local) await answer(id, question, mentions);
+    return id;
   };
 
-  const retry = ({ id, question, mentions }: Turn) => {
+  const retry = async ({ id, question, mentions }: Turn): Promise<string | undefined> => {
     if (request.current) return;
     update((draft) => {
       Object.assign(draft.turns.find((turn) => turn.id === id)!, { state, reply: undefined, readBy: undefined });
     });
-    void answer(id, question, mentions);
+    await answer(id, question, mentions);
+    return id;
   };
 
   const reached = working ? stages.slice(0, stages.indexOf(working.stage) + 1) : [];

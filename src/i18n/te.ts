@@ -573,4 +573,10 @@ export const te: Partial<Record<TextKey, string>> = {
   yearSafe: "{d} రోజు {p} కడితే, మీ బ్యాలెన్స్ ఎప్పుడూ మినిమమ్ {m} కంటే తగ్గదు.",
   yearDrag: "ఫోన్‌ను ఏ రోజుకైనా జరపండి",
   yearLegend: "ఒక్కో నాణెం {c}. కింది నేల అంటే మినిమమ్ బ్యాలెన్స్ {m}.",
+
+  // Step 4
+  voiceAsk: "మాట్లాడి అడగండి",
+  voiceAgain: "ఇంకోటి అడగండి",
+  voiceAnswerIn: "జవాబు {x}లో కావాలి",
+  voiceDetails: "పూర్తి వివరాలు చూడండి",
 };

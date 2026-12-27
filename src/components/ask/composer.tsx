@@ -115,10 +115,10 @@ export function Composer({ view: { t, language }, items, placeholder, busy, onSe
     show(null);
     if (listening) return dictation.stop();
     setListening(true);
-    const text = await dictation.start();
+    const heard = await dictation.start();
     if (!here.current) return;
     setListening(false);
-    if (text) setDraft((typed) => (typed.trim() ? `${typed.trimEnd()} ${text}` : text));
+    if (heard) setDraft((typed) => (typed.trim() ? `${typed.trimEnd()} ${heard.text}` : heard.text));
     input.current?.focus();
   };
 

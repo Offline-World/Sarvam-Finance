@@ -573,4 +573,10 @@ export const hi: Partial<Record<TextKey, string>> = {
   yearSafe: "{d} को {p} देने पर बैलेंस कभी मिनिमम {m} से नीचे नहीं जाएगा।",
   yearDrag: "फ़ोन को किसी भी दिन पर ले जाएँ",
   yearLegend: "हर सिक्का {c} का है। फ़र्श यानी मिनिमम बैलेंस {m}।",
+
+  // Step 4
+  voiceAsk: "बोलकर पूछें",
+  voiceAgain: "कुछ और पूछें",
+  voiceAnswerIn: "जवाब {x} में चाहिए",
+  voiceDetails: "पूरी जानकारी देखें",
 };
