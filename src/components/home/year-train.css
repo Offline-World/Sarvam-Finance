@@ -1,10 +1,12 @@
 /* The line through the year. One unit of the 3D picture is always the same share of its height, so the
-   train's width can be written here too, and the slider's handle can be exactly as wide. */
+   widths in it can be written here too: the slider's handle is exactly as wide as the train. */
 
 .year-train {
   --height: 104px;
   /* One coach. */
-  --train: calc(var(--height) * 1.876);
+  --train: calc(var(--height) * 1.832);
+  /* The place of the last sign, which the train stops in front of. */
+  --end: calc(var(--height) * 0.2836);
   container-type: inline-size;
 }
 
@@ -38,8 +40,13 @@
   height: 100%;
 }
 
+.year-train-line input {
+  width: calc(100% - var(--end));
+}
+
 .year-train input {
   margin: 0;
+  border: 0;
   border-radius: 2px;
   background: none;
   appearance: none;
@@ -53,6 +60,11 @@
 }
 
 .year-train input:focus-visible {
+  outline: none;
+}
+
+/* Round the whole line, not only the part that the handle moves in. */
+.year-train-line:has(input:focus-visible) {
   outline: 3px solid #ffc80a;
   outline-offset: 3px;
 }
@@ -80,33 +92,47 @@
 .year-train-line[data-plain] input::-webkit-slider-thumb {
   height: 48px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #161616 calc(100% - 88px), #b3260e 0 calc(100% - 12px), #ffc80a 0);
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0);
 }
 
 .year-train-line[data-plain] input::-moz-range-thumb {
   height: 48px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #161616 calc(100% - 88px), #b3260e 0 calc(100% - 12px), #ffc80a 0);
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0);
 }
 
-.year-train-months {
+.trust .year-train-months {
+  display: block;
   position: relative;
   height: 1.75rem;
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
 }
 
-/* Where the middle of the train is on that day. */
+/* Where the nose of the train is on that day, under the mast that stands there. */
 .trust .year-train-months li {
+  display: block;
   position: absolute;
-  left: calc(var(--train) / 2 + var(--at) * (100% - var(--train)));
+  left: calc(var(--train) + var(--at) * (100% - var(--train) - var(--end)));
   padding: 0;
   border: 0;
-  color: var(--muted);
-  font-size: 0.875rem;
+  color: #d9d5c7;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.5;
   translate: -50%;
   white-space: nowrap;
+}
+
+/* The last stop, under its sign. */
+.trust .year-train-months li:last-child {
+  right: 0;
+  left: auto;
+  color: #ffc80a;
+  font-weight: 600;
+  translate: none;
 }
 
 .trust .year-train-months li::before {
@@ -153,13 +179,46 @@
   /* Room for two coaches. */
   .year-train-line,
   .year-train-months {
-    --train: calc(var(--height) * 2.753);
+    --train: calc(var(--height) * 2.587);
   }
 }
 
-@container (max-width: 623px) {
-  /* Every other month, so the names don't touch. */
-  .year-train-months li:nth-child(even) {
+@container (max-width: 998px) {
+  /* Every third month, so the names don't touch. The masts do the same. */
+  .trust .year-train-months li:not(:nth-child(3n + 1), :last-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 479px) {
+  /* From one edge of a phone to the other, which gives the train further to go. */
+  .year-train-line,
+  .trust .year-train-months {
+    margin-inline: calc(-1 * var(--side));
+    border-radius: 0;
+  }
+
+  .year-train-line:has(input:focus-visible) {
+    outline-offset: -3px;
+  }
+
+  .trust .year-train-months li {
+    font-size: 1rem;
+  }
+
+  .trust .year-train-months li:last-child {
+    right: 4px;
+  }
+
+  /* Month names too long for four in a row: the first month and the last stop only. */
+  .trust .year-train-months:lang(ta, ml, kn, or, bn, gu, pa) li:not(:first-child, :last-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  /* No room for four in any language. */
+  .trust .year-train-months li:not(:first-child, :last-child) {
     display: none;
   }
 }

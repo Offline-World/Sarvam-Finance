@@ -25,29 +25,33 @@ interface Props {
 /** Moving a week at a time reaches the last stop exactly. A test checks that it does. */
 export const TRAIN_STEP = 7;
 
-/** The first day of each month on the way, and how far along the line it is. */
+/** A month that begins this close to the last stop gets no mast of its own: the sign there stands for it. */
+const NEAR_THE_END = 14;
+
+/** The first day of each month on the way, how far along the line it is, and then the month of the last stop. */
 function stops(today: ISODate, days: number, language: Language) {
+  const stop = (day: number) => {
+    const month = monthName(Number(addDays(today, day).slice(5, 7)), language);
+    return { name: language === "en" ? month.slice(0, 3) : month, at: day / days };
+  };
   const firsts: { name: string; at: number }[] = [];
-  for (let day = 1; day <= days; day++) {
-    const date = addDays(today, day);
-    if (!date.endsWith("-01")) continue;
-    const month = monthName(Number(date.slice(5, 7)), language);
-    firsts.push({ name: language === "en" ? month.slice(0, 3) : month, at: day / days });
-  }
-  return firsts;
+  for (let day = 1; day <= days - NEAR_THE_END; day++) if (addDays(today, day).endsWith("-01")) firsts.push(stop(day));
+  return [...firsts, stop(days)];
 }
 
 /**
  * The day they would buy the phone, as a train on a line through the year. Under the train is an ordinary slider,
  * which does all the work: it is what a finger, a mouse, the arrow keys and a screen reader move. Its handle is as
- * wide as the train and travels exactly as far, so the two never drift apart.
+ * wide as the train and travels exactly as far, so the two never drift apart. The nose of the train is at the chosen day.
  */
 export function YearTrain({ t, language, today, last, value, onChange, low }: Props) {
   const days = daysBetween(today, last);
   const date = formatDate(addDays(today, value), language);
   const months = useMemo(() => stops(today, days, language), [today, days, language]);
   const { box, asset, failed } = useAsset(
-    async (canvas, still) => (await import("../station/assets/train")).createTrain({ canvas, still }),
+    async (canvas, still) => (await import("../station/assets/train")).createTrain({
+      canvas, still, months: months.slice(0, -1).map(({ at }) => at), day: Number(last.slice(8)),
+    }),
     (train) => train.progress(value / days),
   );
   useEffect(() => asset.current?.progress(value / days), [asset, value, days]);

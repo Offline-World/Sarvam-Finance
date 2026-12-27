@@ -1,5 +1,5 @@
 import {
-  DirectionalLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer,
+  DirectionalLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer, type Camera,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { SUN_AT } from "./light";
@@ -19,7 +19,10 @@ interface Scenery {
 
 interface Options {
   canvas: HTMLCanvasElement;
-  fov: number;
+  /** The lens, in degrees. Not needed by a scene that brings its own `view`. */
+  fov?: number;
+  /** A camera of the scene's own, in place of the usual one. The scene then sets it up in `layout`. */
+  view?: Camera;
   /** How strongly the room lights the materials. */
   room: number;
   /** Strength of the one direct light: warm, from the upper left, like the key light on the coins. */
@@ -27,7 +30,7 @@ interface Options {
   shadows?: boolean;
 }
 
-export function createStage({ canvas, fov, room, sun: strength, shadows = false }: Options) {
+export function createStage({ canvas, fov, view, room, sun: strength, shadows = false }: Options) {
   // Throws when the browser has no WebGL. The page catches it and shows its fallback.
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = NeutralToneMapping;
@@ -58,7 +61,7 @@ export function createStage({ canvas, fov, room, sun: strength, shadows = false 
     const seconds = Math.min(0.033, Math.max(0, now - last) / 1000);
     last = now;
     const more = scenery!.update(seconds);
-    renderer.render(scene, camera);
+    renderer.render(scene, view ?? camera);
     frame = onScreen && more ? requestAnimationFrame(tick) : 0;
   };
   /** Something changed. Draws again until the scenery says it has settled. */
@@ -78,7 +81,7 @@ export function createStage({ canvas, fov, room, sun: strength, shadows = false 
     scenery.layout(camera.aspect);
     camera.updateProjectionMatrix();
     scenery.update(0);
-    renderer.render(scene, camera);
+    renderer.render(scene, view ?? camera);
     wake();
   };
   const resized = new ResizeObserver(resize);
@@ -91,7 +94,7 @@ export function createStage({ canvas, fov, room, sun: strength, shadows = false 
 
   // A phone can take the picture's memory away and give it back. Nothing else would draw it again.
   const restored = () => {
-    if (scenery) renderer.render(scene, camera);
+    if (scenery) renderer.render(scene, view ?? camera);
   };
   canvas.addEventListener("webglcontextrestored", restored);
 
