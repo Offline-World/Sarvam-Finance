@@ -11,7 +11,7 @@ const DAYS_PER_MONTH = 365 / 12;
 /** The stored numbers plus everything the person has logged and added to their plan. */
 export function moneyState(app: AppState): MoneyState {
   const state = structuredClone(app.core);
-  if (app.mode === "sample") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
+  if (app.mode === "sample" && app.role === "me") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
   for (const cut of app.kept) applyCut(state, cut);
   state.recurring = state.recurring.filter((item) => item.amount >= 1);
   const extra = app.kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0);

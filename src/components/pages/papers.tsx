@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TextKey } from "@/i18n";
 import { ownPaper, readPayslipFile, samplePaper } from "../app/payslip";
 import { PaperReview, type OwnFile } from "../app/paper-review";
-import { update, type Paper } from "../app/store";
+import { update, updateIn, type Paper } from "../app/store";
 import { Button, FileButton } from "../app/ui";
 import { useApp } from "../app/use-app";
 import { Cupboard, fileOf, type FileKind } from "./cupboard";
@@ -53,9 +53,10 @@ export function PapersPage() {
       />
     );
 
+  /** Into the numbers that were open when it began, even if the person has switched since. */
   const add = (paper: Paper, file?: File) => {
     if (file) files.keep(paper.id, file);
-    update((draft) => {
+    updateIn(app.role, (draft) => {
       draft.papers.unshift(paper);
     });
     setTrouble(null);

@@ -6,13 +6,16 @@ import { useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
 import { Horizon } from "./horizon";
 import { OwnNumbers } from "./own-numbers";
-import { hideToast, undo, update, useToast } from "./store";
+import { hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { ThemePicker } from "./theme";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
 import { useApp } from "./use-app";
 
-const pages: (TextKey & IconName)[] = ["today", "ask", "savings", "papers", "plan"];
+type MenuItem = { page: TextKey; icon: IconName };
+const menu: MenuItem[] = (["today", "ask", "savings", "papers", "plan"] as const).map((page) => ({ page, icon: page }));
+/** A shop has people to pay before it has goals to save for. */
+const shopMenu = menu.map((item): MenuItem => (item.page === "savings" ? { page: "dispatch", icon: "calendar" } : item));
 const TOAST_MS = 7_000;
 
 export function LanguagePicker({ align }: { align?: "left" | "right" }) {
@@ -44,7 +47,8 @@ export function Shell({ children }: { children: ReactNode }) {
     document.documentElement.lang = language;
   }, [language]);
 
-  const active = pages.findIndex((page) => path.startsWith(`/${page}`));
+  const pages = view?.app.role === "business" ? shopMenu : menu;
+  const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
   const label = (page: TextKey) => view?.t(page) ?? "";
 
   const numbers = view && (
@@ -62,7 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="top">
         <Brand />
         <nav className="main-menu" aria-label={view?.t("menu") ?? "Menu"}>
-          {pages.map((page, i) => (
+          {pages.map(({ page }, i) => (
             <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
               {label(page)}
             </Link>
@@ -76,6 +80,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="content">
         {!view && <Loading />}
+        <StorageNotice />
         {children}
         {path !== "/ask" && (
           <footer className="page-links">
@@ -86,15 +91,34 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </main>
       <nav className="bottom" aria-label={view?.t("menu") ?? "Menu"}>
-        {pages.map((page, i) => (
+        {pages.map(({ page, icon }, i) => (
           <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
-            <Icon name={page} size={22} />
+            <Icon name={icon} size={22} />
             <span>{label(page)}</span>
           </Link>
         ))}
       </nav>
       {editing && <OwnNumbers onClose={() => setEditing(false)} />}
       <Toasts />
+    </div>
+  );
+}
+
+/** Says when something saved in this browser couldn't be used. Nothing is replaced until the person presses the button. */
+export function StorageNotice() {
+  const view = useApp();
+  const trouble = useStorageTrouble();
+  if (!view || !trouble) return null;
+  const { t, app, language } = view;
+  const lost = trouble === "numbers";
+  return (
+    <div className="note row between" role="alert">
+      <span>{t(lost ? "savedUnreadable" : "roleUnknown")}</span>
+      <Button
+        onClick={() => (lost ? replaceApp(sampleApp(app.role, language), t("sampleBack")) : switchRole(app.role))}
+      >
+        {t(lost ? "keepCopyRestart" : "roleKeep")}
+      </Button>
     </div>
   );
 }

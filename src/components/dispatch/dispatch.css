@@ -1,0 +1,146 @@
+/* The board keeps its own colours in every theme, like the sign it copies. */
+.dispatch-board {
+  overflow: hidden;
+  align-self: start;
+  padding: clamp(12px, 1.6vw, 24px);
+  border-radius: 6px;
+  background: #161616;
+  color: #f5f2e8;
+}
+
+.dispatch-board table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dispatch-board thead th {
+  color: #b5b2a5;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.dispatch-board :is(th, td) {
+  padding: 0 clamp(5px, 0.8vw, 14px);
+  text-align: start;
+}
+
+.dispatch-board tbody :is(th, td) {
+  height: 48px;
+  background: linear-gradient(#2c2c2a 50%, #232321 0);
+  font-size: clamp(14px, 1.45vw, 22px);
+  font-weight: 700;
+}
+
+.dispatch-board tbody :is(td:first-child, td:nth-child(3)) {
+  white-space: nowrap;
+}
+
+.dispatch-board [data-status="tooLow"],
+.dispatch-board [data-status="held"],
+.dispatch-board [data-status="missing"] {
+  color: #ff8064;
+}
+
+.dispatch-board [data-status="today"],
+.dispatch-board [data-status="clears"] {
+  color: #6fe08f;
+}
+
+.dispatch-board button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.dispatch-board button:focus-visible {
+  outline: 3px solid #ffc80a;
+  outline-offset: 2px;
+}
+
+.dispatch-top {
+  display: grid;
+  gap: 24px clamp(24px, 3vw, 56px);
+}
+
+.dispatch-answer {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  justify-items: start;
+}
+
+.dispatch-answer .big-amount {
+  font-size: clamp(56px, 6vw, 96px);
+}
+
+.dispatch-order {
+  display: grid;
+  gap: 20px clamp(24px, 4vw, 72px);
+}
+
+.dispatch-order h2:focus {
+  outline: none;
+}
+
+.dispatch-order h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.dispatch-order li {
+  flex-wrap: wrap;
+}
+
+.dispatch-order small {
+  display: block;
+  color: var(--muted);
+}
+
+.dispatch-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
+
+.dispatch-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.dispatch-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  accent-color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .dispatch-order li > :first-child {
+    flex-basis: 100%;
+  }
+
+  .dispatch-order li > .button {
+    margin-inline-start: auto;
+  }
+}
+
+@media (min-width: 1000px) {
+  .dispatch-top {
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  }
+
+  .dispatch-order {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+}
