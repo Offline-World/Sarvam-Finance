@@ -7,7 +7,7 @@ import { validateMoneyState } from "../lib/money/validate";
 const MAX_ROWS = 100;
 const MAX_DATED_ROWS = 160;
 const MAX_TEXT = 100;
-const MAX_AMOUNT = 1e12;
+export const MAX_AMOUNT = 1e12;
 
 /** The numbers the browser is showing, checked before anything is worked out from them. Nothing is kept. */
 export function readMoneyState(value: unknown): MoneyState {

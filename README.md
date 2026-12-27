@@ -60,6 +60,48 @@ LangGraph lets the model look up information, run validated tools, and compare s
 - Papers supports Document AI extraction from PDF, JPEG, or PNG files up to three pages and 4 MB, plus manual entry. The app keeps confirmed figures in the browser. Raw files are sent for extraction and the app does not persist them. Account-backed storage and cross-device sync are future work.
 - Forecasts use the bills and spending entered in the plan. They are estimates for comparing decisions. The forecast approach builds on [buy-wait](https://github.com/bolishettyrahul/buy-wait).
 
+## Connect an AI agent (MCP)
+
+PennyFlow has a small [MCP](https://modelcontextprotocol.io) server at `/api/mcp`, so an AI agent can put questions to the money engine. **It works only on the made-up samples.** It can't read or keep anyone's plan, and it never pays, moves or sends money. It has no sign-in and calls no AI.
+
+It offers ten read-only tools. Each takes `plan`: `me`, `delivery` or `business`. The expense draft and the document search aren't offered.
+
+### Switch it on
+
+It is off, and answers 404, unless `PENNYFLOW_MCP=1`. Set that in `.env.local` and restart, or in the hosting environment and redeploy. Then, with the local app running:
+
+```bash
+curl http://localhost:3000/api/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_dispatch","arguments":{"plan":"business","date":"2027-01-08"}}}'
+```
+
+In the reply, `result.structuredContent.facts.before` shows `"left":10000` and `"short":15000`.
+
+It speaks Streamable HTTP, MCP 2026-07-28 as well as 2025-11-25 and 2025-06-18. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
+
+### Add it to a Sarvam agent
+
+These steps follow Sarvam's [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) and [quickstart](https://docs.sarvam.ai/managed-agents/quickstart) pages. **We haven't run them: this server has not been connected to or reviewed by Sarvam.** You need a Sarvam API key, `curl`, `jq`, and the server published at an `https://` address with the switch on.
+
+```bash
+BASE=https://chat.sarvamclaw.sarvam.ai
+H=(-H "Authorization: Bearer $SARVAM_API_KEY" -H "X-Panja-Origin: managed_agents" -H "Content-Type: application/json")
+
+AGENT_ID=$(curl -s -X POST "$BASE/v2/agents" "${H[@]}" \
+  -d '{"name": "pennyflow-demo", "instructions": "Answer money questions using the PennyFlow tools. The plans are made-up samples. Say so."}' | jq -r .id)
+
+MCP_ID=$(curl -s -X POST "$BASE/v2/apps" "${H[@]}" \
+  -d '{"name": "pennyflow-sample", "serverUrl": "https://YOUR-SITE/api/mcp", "auth": {"type": "none"}}' | jq -r .id)
+
+# Sarvam reviews each new server and may refuse this until the review passes.
+curl -X POST "$BASE/v1/agents/$AGENT_ID/apps/$MCP_ID" "${H[@]}"
+
+curl -X POST "$BASE/v2/agents/$AGENT_ID/versions" "${H[@]}" -d '{"note": "Add PennyFlow"}'
+curl -X POST "$BASE/v2/agents/$AGENT_ID/deploy" "${H[@]}" -d '{"version": 1}'
+```
+
 ## Checks
 
 ```bash
