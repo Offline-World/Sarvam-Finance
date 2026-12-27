@@ -147,7 +147,7 @@ export function whatIf(state: MoneyState, change: Change) {
     const saving = forecastSaving(plan);
     const moved = (from: ISODate | null, to: ISODate | null) => ({ plannedDate: from, newDate: to, daysSooner: daysLater(to, from) });
     return {
-      emergencyReserve: moved(planned.reserveFullOn, saving.reserveFullOn),
+      emergencyReserve: { ...plan.reserve, ...moved(planned.reserveFullOn, saving.reserveFullOn) },
       goals: saving.goals.map((goal, i) => ({ id: goal.id, name: goal.name, ...moved(planned.goals[i].reachedOn, goal.reachedOn), wantedBy: state.goals[i].wantedBy, missingOnWantedDate: goal.shortBy })),
     };
   };
