@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatMoney, translate } from "@/i18n";
-import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
-import { PHONE_PRICE, yearAfterPhone } from "../home/board-rows";
+import { translate } from "@/i18n";
 import { Reveal } from "../home/reveal";
 import { HeroStory } from "../home/hero-story";
 import { Trust } from "../home/trust";
@@ -13,12 +11,6 @@ import { OwnNumbers } from "../app/own-numbers";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
 import { StationHero } from "../home/station-hero";
-
-/** The trust story always shows the made-up person, so its picture and its sentence can't disagree. */
-const SAMPLE = sampleState(SAMPLE_TODAY);
-const YEAR = yearAfterPhone(SAMPLE);
-const LOW = YEAR.map((low) => low < SAMPLE.minimumBalance);
-const DAYS_SHORT = LOW.filter(Boolean).length;
 
 export function HomePage() {
   const view = useApp();
@@ -43,7 +35,7 @@ export function HomePage() {
 
         <StationHero view={view} t={t} onOwn={() => setEditing(true)} />
 
-        <Trust t={t} low={LOW} caption={t("trustScene", { days: DAYS_SHORT, price: formatMoney(PHONE_PRICE) })} />
+        <Trust t={t} language={language} />
       </main>
       <footer className="home-foot">
         <p>{t("footer")}</p>

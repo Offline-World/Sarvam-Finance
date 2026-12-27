@@ -1,9 +1,13 @@
 "use client";
 
 import { useInView } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { TextKey } from "@/i18n";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { formatMoney, type Language, type TextKey } from "@/i18n";
+import { addDays } from "@/lib/money/dates";
+import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
 import type { AppView } from "../app/use-app";
+import { phoneBestDay, yearAfterPhone } from "./board-rows";
+import { YearTrain } from "./year-train";
 import "./trust.css";
 
 const POINTS: [TextKey, TextKey][] = [
@@ -16,15 +20,18 @@ const POINTS: [TextKey, TextKey][] = [
 /** The year is checked once a visit. Coming back to the page shows it already done. */
 let checked = false;
 
-interface Props {
-  t: AppView["t"];
-  /** Whether each day of the year ahead goes below the minimum. */
-  low: boolean[];
-  caption: string;
-}
+/** Always the made-up salaried person, so the picture and its words can't disagree. */
+const SAMPLE = sampleState(SAMPLE_TODAY);
+const BEST_DAY = phoneBestDay(SAMPLE);
 
 /** A year checked a day at a time, one tile for each, and the four reasons the figure can be trusted. */
-export function Trust({ t, low, caption }: Props) {
+export function Trust({ t, language }: { t: AppView["t"]; language: Language }) {
+  /** How many days from today they would buy the phone. Null until the train has been moved. */
+  const [wait, setWait] = useState<number | null>(null);
+  const low = useMemo(
+    () => yearAfterPhone(SAMPLE, addDays(SAMPLE_TODAY, wait ?? 0)).map((balance) => balance < SAMPLE.minimumBalance),
+    [wait],
+  );
   const year = useRef<HTMLDivElement>(null);
   const seen = useInView(year, { once: true, amount: 0.4 });
   const [before] = useState(checked);
@@ -36,7 +43,11 @@ export function Trust({ t, low, caption }: Props) {
       <h2>{t("trustTitle")}</h2>
       <div className="trust-body">
         <figure>
-          <div ref={year} className="trust-year" data-seen={seen || before || undefined} aria-hidden="true">
+          <YearTrain
+            t={t} language={language} today={SAMPLE_TODAY} last={BEST_DAY}
+            value={wait ?? 0} onChange={setWait} low={low.filter(Boolean).length}
+          />
+          <div ref={year} className="trust-year" data-seen={seen || before || undefined} data-moved={wait !== null || undefined} aria-hidden="true">
             {low.map((below, day) => (
               <i key={day} data-low={below || undefined} style={{ "--after": `${day * 4}ms` } as CSSProperties} />
             ))}
@@ -45,7 +56,7 @@ export function Trust({ t, low, caption }: Props) {
             <span data-key="ok">{t("trustOk")}</span>
             <span data-key="low">{t("trustLow")}</span>
           </p>
-          <figcaption>{caption}</figcaption>
+          <figcaption>{t("trainScene", { saving: formatMoney(SAMPLE.monthlySaving) })}</figcaption>
         </figure>
         <ol>
           {POINTS.map(([title, text]) => (

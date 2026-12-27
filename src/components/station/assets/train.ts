@@ -7,7 +7,8 @@ import type { ScrollAsset } from "./types";
 
 /**
  * A small train that runs left to right along a straight track, to mark a place on a chart.
- * The middle of the train goes from half a train in from the left edge to half a train in from the right.
+ * The middle of the train goes from half a train in from the left edge to half a train in from the right, like the
+ * handle of a slider. `year-train.css` has the same widths, for the slider's handle.
  */
 
 const LOCO = 3;
@@ -101,13 +102,11 @@ export function createTrain({ canvas, still }: { canvas: HTMLCanvasElement; stil
 
   let travel = { from: 0, to: 0, length: LOCO };
   const layout = (aspect: number) => {
-    const narrow = aspect < 1.3;
-    const pulled = narrow ? 1 : 2;
+    const pulled = aspect < 6 ? 1 : 2;
     coaches.forEach((car, i) => (car.visible = i < pulled));
     const length = LOCO + pulled * (COACH + LINK);
-    const span = narrow ? 12 : 30;
-    // A very thin strip still shows the whole height of the train.
-    const width = Math.max(span, 3.4 * aspect);
+    // Always the whole height of the train, so it is as large as the strip allows.
+    const width = 3.4 * aspect;
     travel = { from: -width / 2 + length / 2 + 0.2, to: width / 2 - length / 2 - 0.2, length };
     const far = width / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect);
     camera.position.set(0, 1.05 + far * 0.16, far);

@@ -1,0 +1,165 @@
+/* The line through the year. One unit of the 3D picture is always the same share of its height, so the
+   train's width can be written here too, and the slider's handle can be exactly as wide. */
+
+.year-train {
+  --height: 104px;
+  /* One coach. */
+  --train: calc(var(--height) * 1.876);
+  container-type: inline-size;
+}
+
+.year-train label {
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.year-train label span {
+  color: #ffc80a;
+}
+
+/* Light, because the coaches are black. */
+.year-train-line {
+  position: relative;
+  height: var(--height);
+  border-radius: 2px;
+  background: #eeece6;
+}
+
+.year-train-picture,
+.year-train-picture canvas,
+.year-train input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.year-train input {
+  margin: 0;
+  border-radius: 2px;
+  background: none;
+  appearance: none;
+  cursor: grab;
+  /* Sideways moves the train. Up and down still scrolls the page. */
+  touch-action: pan-y;
+}
+
+.year-train input:active {
+  cursor: grabbing;
+}
+
+.year-train input:focus-visible {
+  outline: 3px solid #ffc80a;
+  outline-offset: 3px;
+}
+
+.year-train input::-webkit-slider-thumb {
+  width: var(--train);
+  height: var(--height);
+  border: 0;
+  background: none;
+  appearance: none;
+}
+
+.year-train input::-moz-range-thumb {
+  width: var(--train);
+  height: var(--height);
+  border: 0;
+  background: none;
+}
+
+/* Without 3D, the handle itself is the train. */
+.year-train-line[data-plain] {
+  background: linear-gradient(transparent calc(50% - 2px), #55534c 0 calc(50% + 2px), transparent 0) #eeece6;
+}
+
+.year-train-line[data-plain] input::-webkit-slider-thumb {
+  height: 48px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #b3260e 0 calc(100% - 12px), #ffc80a 0);
+}
+
+.year-train-line[data-plain] input::-moz-range-thumb {
+  height: 48px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #b3260e 0 calc(100% - 12px), #ffc80a 0);
+}
+
+.year-train-months {
+  position: relative;
+  height: 1.75rem;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Where the middle of the train is on that day. */
+.trust .year-train-months li {
+  position: absolute;
+  left: calc(var(--train) / 2 + var(--at) * (100% - var(--train)));
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  translate: -50%;
+  white-space: nowrap;
+}
+
+.trust .year-train-months li::before {
+  display: none;
+}
+
+.year-train-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 32px;
+  margin-top: 8px;
+  font-family: var(--display);
+}
+
+.year-train-result p {
+  margin: 0;
+}
+
+.year-train-date {
+  font-size: clamp(2rem, 1rem + 2.5vw, 3rem);
+  font-weight: 700;
+}
+
+.year-train-days {
+  color: #6fe08f;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.year-train-days[data-low] {
+  color: #ff8064;
+}
+
+.year-train-days b {
+  font-size: clamp(4rem, 2rem + 5vw, 7rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@container (min-width: 624px) {
+  /* Room for two coaches. */
+  .year-train-line,
+  .year-train-months {
+    --train: calc(var(--height) * 2.753);
+  }
+}
+
+@container (max-width: 623px) {
+  /* Every other month, so the names don't touch. */
+  .year-train-months li:nth-child(even) {
+    display: none;
+  }
+}

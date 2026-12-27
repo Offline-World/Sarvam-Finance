@@ -25,6 +25,7 @@
 }
 
 .trust-year {
+  margin-top: 16px;
   display: grid;
   /* A row is a little over seven weeks, so the whole year is one wide band. */
   grid-template-columns: repeat(53, 1fr);
@@ -49,6 +50,11 @@
   content: "";
   transform: rotateX(90deg);
   transition: transform 140ms cubic-bezier(0.5, 0, 1, 1) var(--after);
+}
+
+/* While the train is being moved, the days keep up with it. */
+.trust-year[data-moved] i::after {
+  transition: transform 140ms cubic-bezier(0.5, 0, 1, 1), background-color 140ms linear;
 }
 
 .trust-year i[data-low]::after {
