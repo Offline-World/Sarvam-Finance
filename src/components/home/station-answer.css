@@ -157,6 +157,24 @@
   text-underline-offset: 4px;
 }
 
+button.station-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.station-example .station-more {
+  margin-top: 0;
+}
+
+.station-answer .station-example-note {
+  color: var(--muted);
+}
+
 .station-more:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;

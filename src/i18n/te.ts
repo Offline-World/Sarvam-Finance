@@ -609,6 +609,8 @@ export const te: Partial<Record<TextKey, string>> = {
   homeFridayNote: "మీ మినిమమ్ కంటే {short} తక్కువ. కస్టమర్ నుంచి రావాల్సిన {held} పేమెంట్ ఇంకా ఆగి ఉంది.",
   homeAskAloud: "ఇలా అయితే?",
   homeSeeYear: "ఏడాది లెక్క చూడండి",
+  hearExample: "ఒక ఉదాహరణ వినండి",
+  hearExampleNote: "ముందే రికార్డ్ చేసిన ఉదాహరణ",
   homeOpenDispatch: "శుక్రవారం డిస్పాచ్ తెరవండి",
   homeTightNote: "మీ లెక్క ప్రకారం ఆ రోజు {date}.",
   storyOneTitle: "రోజూ రూపాయో రెండో అందరూ ఖర్చు చేస్తారు.",
