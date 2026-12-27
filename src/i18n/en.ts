@@ -574,6 +574,12 @@ export const en = {
   mostToPay: "Pay up to {a}, and you still have your {m} minimum on {d}.",
   mostNothing: "Even paying nothing leaves less than {m} on {d}.",
   tryAmount: "Try {a}",
+
+  // Today's balance, asked again when own numbers are from an earlier day
+  balanceAsk: "What’s your bank balance today?",
+  balanceWas: "It was {a} on {d}. Every answer starts from this number, so we need today’s.",
+  balanceSavings: "If you’ve moved money into savings since then, change your reserve and goals too.",
+  errBalance: "Enter your balance as a number. 0 or below 0 is fine.",
 } as const;
 
 export type TextKey = keyof typeof en;

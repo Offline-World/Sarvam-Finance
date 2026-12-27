@@ -11,7 +11,6 @@ import { DayDetail, MonthDays, MonthPicker, MonthSpending, MonthTotals } from ".
 import { calendarMonth } from "../app/calendar-month";
 import { GoalList } from "../app/goal-list";
 import { firstUnsafeDay, monthlyLows, spendingRoom } from "../app/plan";
-import { todayInIndia } from "../app/store";
 import { BigAmount, Section } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import ContextMeter from "../reactbits/ContextMeter";
@@ -51,16 +50,10 @@ function Today({ view }: { view: AppView }) {
 
   return (
     <div className="page">
-      {app.mode === "sample" ? (
+      {app.mode === "sample" && (
         <p className="muted small">
           {t("sampleAsOf", { d: date(state.today, { day: "numeric", month: "long", year: "numeric" }) })}
         </p>
-      ) : (
-        state.today !== todayInIndia() && (
-          <p className="note">
-            {t("oldBalance", { d: date(state.today) })} <Link href="/plan">{t("openPlan")}</Link>
-          </p>
-        )
       )}
       <Overview view={view} days={days} />
       <div className="month-room">

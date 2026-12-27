@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
+import { BalanceQuestion, useToday } from "./balance-question";
 import { Horizon } from "./horizon";
 import { OwnNumbers } from "./own-numbers";
-import { hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
+import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { ThemePicker } from "./theme";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
@@ -17,6 +18,10 @@ const menu: MenuItem[] = (["today", "ask", "savings", "papers", "plan"] as const
 /** A shop has people to pay before it has goals to save for. */
 const shopMenu = menu.map((item): MenuItem => (item.page === "savings" ? { page: "dispatch", icon: "calendar" } : item));
 const TOAST_MS = 7_000;
+
+/** These pages work everything out from today's balance. Plan and Papers stay open, to change numbers or look things up. */
+const needsBalance = (path: string, role: string) =>
+  ["/today", "/ask", "/savings"].some((page) => path.startsWith(page)) || (role === "business" && path.startsWith("/dispatch"));
 
 export function LanguagePicker({ align }: { align?: "left" | "right" }) {
   const view = useApp();
@@ -41,12 +46,14 @@ export function LanguagePicker({ align }: { align?: "left" | "right" }) {
 export function Shell({ children }: { children: ReactNode }) {
   const view = useApp();
   const path = usePathname();
+  const today = useToday();
   const [editing, setEditing] = useState(false);
   const language = view?.language ?? "en";
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
+  const asks = view && today && balanceIsOld(view.app, today) && needsBalance(path, view.app.role);
   const pages = view?.app.role === "business" ? shopMenu : menu;
   const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
   const label = (page: TextKey) => view?.t(page) ?? "";
@@ -81,7 +88,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main id="content">
         {!view && <Loading />}
         <StorageNotice />
-        {children}
+        {asks ? <BalanceQuestion key={view.app.role} view={view} today={today} /> : children}
         {path !== "/ask" && (
           <footer className="page-links">
             {numbers}

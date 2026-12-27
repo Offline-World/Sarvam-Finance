@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { TextKey } from "@/i18n";
 import { addMonths } from "@/lib/money/dates";
 import type { Flexibility, Goal, Habit, Recurring } from "@/lib/money/types";
-import { lastDay, newId, update, type AppState } from "./store";
+import { lastDay, newId, setBalance, update, type AppState } from "./store";
 import { Button, Dialog, Field, readNumber, Select } from "./ui";
 import type { AppView } from "./use-app";
 
@@ -103,8 +103,8 @@ function NowEditor({ view, onClose }: EditorProps) {
     if (!isDay(savingDay)) return { error: "errDay" };
     return {
       change: (draft) => {
-        // A balance someone saves is true as of now, so their forecast starts from today. The sample keeps its date.
-        Object.assign(draft.core, { balance, monthlySaving, savingDay, today: lastDay(draft) });
+        setBalance(draft, balance);
+        Object.assign(draft.core, { monthlySaving, savingDay });
       },
     };
   };
