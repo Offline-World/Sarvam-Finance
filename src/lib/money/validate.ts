@@ -30,6 +30,20 @@ export function validateMoneyState(value: unknown): asserts value is MoneyState 
     if (item.endsOn !== undefined) checkDate(item.endsOn, `${path}.endsOn`);
   });
 
+  if (state.dated !== undefined) {
+    const datedIds = new Map<string, string>();
+    list(state.dated, "dated").forEach((row, index) => {
+      const path = `dated[${index}]`;
+      const item = record(row, path);
+      checkId(item.id, `${path}.id`, datedIds);
+      checkName(item.name, `${path}.name`);
+      if (item.direction !== "in" && item.direction !== "out") invalid(`${path}.direction`, 'must be "in" or "out"');
+      checkAmount(item.amount, `${path}.amount`);
+      checkDate(item.date, `${path}.date`);
+      if (item.held !== undefined && typeof item.held !== "boolean") invalid(`${path}.held`, "must be true or false");
+    });
+  }
+
   list(state.habits, "habits").forEach((row, index) => {
     const path = `habits[${index}]`;
     const item = record(row, path);

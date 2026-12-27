@@ -48,6 +48,11 @@ export function forecast(state: MoneyState, options: ForecastOptions = {}): Day[
     const dates = monthlyDates(state.today, until, item.day);
     for (const date of item.direction === "in" ? dates.slice(monthsWithoutIncome) : dates) target[daysBetween(state.today, date)] += amount;
   }
+  for (const { direction, date, amount, held } of state.dated ?? []) {
+    // Anything dated today or earlier is already in the balance.
+    if (date <= state.today || date > end || (held && direction === "in")) continue;
+    (direction === "in" ? income : spending)[daysBetween(state.today, date)] += amount;
+  }
   const perDay = state.habits.reduce(
     (sum, habit) => sum + remaining(habit.perDay, habit.minPerDay, cutById.get(habit.id)), 0);
   for (let i = 1; i < length; i++) spending[i] += perDay;
