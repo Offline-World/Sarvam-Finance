@@ -7,6 +7,7 @@ import type { TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import type { AppView } from "../app/use-app";
 import type { Mention } from "./mentions";
+import { BuyerReminderPreview } from "./buyer-reminder-preview";
 import { useDictation } from "./use-dictation";
 
 const icons = { goal: Target02Icon, bill: Calendar03Icon, paper: File02Icon };
@@ -38,7 +39,8 @@ interface Props {
 }
 
 /** Where a question is typed, spoken, or pointed at something. "+" and "@" open the same list. */
-export function Composer({ view: { t, language }, items, placeholder, busy, onSend, onStop, onAddPaper }: Props) {
+export function Composer({ view, items, placeholder, busy, onSend, onStop, onAddPaper }: Props) {
+  const { t, language, app } = view;
   const [draft, setDraft] = useState(unsent.text);
   const [menu, setMenu] = useState<"plus" | "typed" | null>(null);
   const [query, setQuery] = useState("");
@@ -231,6 +233,7 @@ export function Composer({ view: { t, language }, items, placeholder, busy, onSe
       <p className="muted small" role="status">
         {dictation.note}
       </p>
+      {app.role === "business" && <BuyerReminderPreview view={view} />}
     </div>
   );
 }

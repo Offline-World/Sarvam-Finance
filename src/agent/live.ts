@@ -32,6 +32,8 @@ const PRICES_ASSUMED_THROUGH = "2027-01-31";
 const SPEECH_TO_TEXT_PER_MINUTE = 0.49;
 /** Document AI, Extract in basic mode. Read from docs.sarvam.ai on 26 December 2026. */
 const READING_PER_PAGE = 1;
+/** Pay-as-you-go, before GST. https://www.sarvam.ai/api-pricing */
+const TRANSLATION_PER_1000 = 2;
 const TEXT_TO_SPEECH_PER_1000 = { "bulbul:v4-flash": 2, "bulbul:v3": 3 };
 
 /** The next request could pass the limit, or its cost can't be known. */
@@ -65,6 +67,10 @@ export function speakingCost(model: string, characters: number): number {
   const price = TEXT_TO_SPEECH_PER_1000[model as keyof typeof TEXT_TO_SPEECH_PER_1000];
   if (!price) throw new BudgetError(`No price is recorded for ${model}`);
   return (characters / 1_000) * price * GST;
+}
+
+export function translationCost(characters: number): number {
+  return (characters / 1_000) * TRANSLATION_PER_1000 * GST;
 }
 
 export function readingCost(pages: number): number {

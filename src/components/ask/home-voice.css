@@ -33,6 +33,32 @@
   cursor: default;
 }
 
+.home-voice-models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  border-block-start: 1px solid var(--edge);
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.home-voice-models li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.home-voice-models [aria-current] > :last-child {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .home-voice-check {
   display: grid;
   gap: 10px;

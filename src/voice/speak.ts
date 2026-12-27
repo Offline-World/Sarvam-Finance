@@ -31,7 +31,8 @@ const VOICES: Record<Language, Voice> = {
 };
 
 /** Read an answer aloud. Returns MP3 audio. */
-export async function speak(answer: string, language: Language): Promise<Uint8Array<ArrayBuffer>> {
+export async function speak(answer: string, language: Language, signal?: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
+  signal?.throwIfAborted();
   const apiSubscriptionKey = process.env.SARVAM_API_KEY?.trim();
   if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
   const text = spokenText(answer, language).trim();
@@ -41,10 +42,12 @@ export async function speak(answer: string, language: Language): Promise<Uint8Ar
   const settle = await reserve(cost * MAX_ATTEMPTS);
   const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const startedAt = performance.now();
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const abortSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
     const reply = await client.textToSpeech.convert(
       { text, language_code: toSarvamCode(language, "standard"), ...VOICES[language], output_audio_codec: "mp3" },
-      { abortSignal: AbortSignal.timeout(TIMEOUT_MS) });
+      { abortSignal });
     await settle(cost);
     const audio = Buffer.from(reply.audios?.[0] ?? "", "base64");
     if (audio.length === 0) throw new Error("Sarvam returned no audio.");
