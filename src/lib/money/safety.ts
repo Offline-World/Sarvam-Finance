@@ -28,10 +28,16 @@ interface SafetyWindow {
 }
 
 export function monthlyTakeHome(state: MoneyState): number {
-  return state.recurring.reduce((total, item) => {
+  const recurring = state.recurring.reduce((total, item) => {
     if (item.direction !== "in" || (item.endsOn && item.endsOn <= state.today)) return total;
     return total + item.amount;
   }, 0);
+  const through = annualEnd(state.today);
+  const dated = (state.dated ?? []).reduce((total, item) => {
+    if (item.direction !== "in" || item.held || item.date <= state.today || item.date > through) return total;
+    return total + item.amount;
+  }, 0);
+  return recurring + Math.round(dated / HORIZON_MONTHS);
 }
 
 export function annualEnd(startsOn: ISODate): ISODate {

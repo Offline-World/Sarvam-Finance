@@ -105,6 +105,16 @@ describe("purchases", () => {
     expect(flags).toEqual([...flags].sort((a, b) => Number(b) - Number(a)));
     expect(options[0].kind).toBe("cheaper");
   });
+  it("keeps the same purchase ranking when an unfunded zero-share goal is added", () => {
+    const request = { price: 40_000 };
+    const without = comparePurchase(state, request);
+    const withZeroShare = comparePurchase({
+      ...state, goals: [...state.goals, { id: "trip", name: "Trip", target: 10_000, saved: 0, wantedBy: "2027-06-01", share: 0 }],
+    }, request);
+
+    expect(without[0].kind).toBe("wait");
+    expect(withZeroShare.map(({ kind }) => kind)).toEqual(without.map(({ kind }) => kind));
+  });
   it("won't call an unaffordable payment safe", () => {
     expect(get("payNow").safe).toBe(false);
     expect(get("payNow").lowest.amount).toBeLessThan(state.minimumBalance);

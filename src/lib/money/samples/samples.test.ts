@@ -40,7 +40,7 @@ describe("delivery sample", () => {
     const slow = deliverySampleState(SAMPLE_TODAY, SLOW_WEEK_PAYOUT);
     expect(() => validateMoneyState(usual)).not.toThrow();
     expect(() => validateMoneyState(slow)).not.toThrow();
-    expect(usual.dated).toHaveLength(53);
+    expect(usual.dated).toHaveLength(160);
     expect(firstShortDay(usual, addMonths(SAMPLE_TODAY, 12))).toBeNull();
     expect(firstShortDay(slow, "2027-01-20")).toMatchObject({
       date: "2027-01-10",

@@ -102,6 +102,22 @@ describe("shortfall and safety windows", () => {
 });
 
 describe("same-day breaks", () => {
+  it("leaves cash for the savings transfer restarted by an emergency withdrawal", () => {
+    const plan = planBreak({
+      ...state, balance: 20_000, minimumBalance: 5_000, habits: [], goals: [],
+      recurring: [
+        { id: "salary", name: "Salary", direction: "in", amount: 60_000, day: 1, flexibility: "fixed" },
+        { id: "rent", name: "Rent", direction: "out", amount: 45_000, day: 2, flexibility: "fixed" },
+      ],
+      reserve: { target: 50_000, saved: 50_000 }, monthlySaving: 10_000, savingDay: 28,
+    }, { type: "emergency", amount: 40_000, date: today });
+
+    expect(plan).toMatchObject({
+      taken: [{ from: "spare", amount: 5_000 }, { from: "reserve", amount: 35_000 }],
+      uncovered: 0, after: { safe: true }, lowest: { date: "2026-12-28", amount: 5_000 },
+    });
+  });
+
   it("reconciles the sample emergency without changing the snapshot", () => {
     const snapshot = structuredClone(state);
     const plan = planBreak(state, { type: "emergency", amount: 1_20_000, date: today });

@@ -7,6 +7,7 @@ import { completeWithSarvam } from "./sarvam";
 import { modelCalls, modelSays } from "./fake-model";
 import { samplePayslips } from "./payslip";
 import { createSampleSnapshot } from "./sample";
+import { readMoneyState } from "./state";
 import { runTool } from "./tools";
 import { SAMPLE_TODAY } from "../lib/money/sample";
 import { businessSampleState, deliverySampleState } from "../lib/money/samples";
@@ -57,6 +58,16 @@ describe("people without a monthly salary", () => {
         { kind: "wait", safe: true, recommended: true, firstPaymentDate: "2027-01-12" },
         { kind: "payNow", safe: false, shortfall: { cause: "caused_by_this" } },
       ] },
+    });
+  });
+  it("accepts the full rider plan and finds safe cash and 12-month EMI options", async () => {
+    const rider = readMoneyState(deliverySampleState());
+    expect(await runTool(rider, "check_purchase", { price: 5_000, emi: { months: 12, perMonth: 500, payToday: 0 } })).toMatchObject({
+      status: "ok",
+      facts: { options: expect.arrayContaining([
+        expect.objectContaining({ kind: "wait", safe: true, firstPaymentDate: expect.any(String) }),
+        expect.objectContaining({ kind: "emi", safe: true }),
+      ]) },
     });
   });
   it("tells a shop that Friday was already short", async () => {
@@ -213,6 +224,7 @@ describe("Ask route", () => {
   it.each([
     ["no numbers", { state: undefined }],
     ["an impossible date", { state: { ...createSampleSnapshot(), today: "2026-02-30" } }],
+    ["a year of 0026", { state: { ...createSampleSnapshot(), today: "0026-12-26" } }],
     ["a future date", { state: { ...createSampleSnapshot(), today: "2027-06-01" } }],
     ["a huge amount", { state: { ...createSampleSnapshot(), balance: 1e15 } }],
     ["too many goals", { state: { ...createSampleSnapshot(), goals: Array.from({ length: 101 }, (_, i) => ({ ...createSampleSnapshot().goals[0], id: `g${i}` })) } }],
