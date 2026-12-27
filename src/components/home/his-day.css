@@ -1,0 +1,144 @@
+/* Him, on the day under the train's nose. Everything here keeps its room, so nothing moves while the train is dragged. */
+
+.his-day {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-content: start;
+  gap: 16px;
+  /* Clear of the amounts beside the graph. */
+  padding: 20px 56px 0 var(--side);
+  font-family: var(--display);
+  line-height: 1.3;
+}
+
+.his-day p,
+.his-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Like the photo on a season ticket. */
+.his-face {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 4px;
+  background: #ffc80a;
+}
+
+/* His head and shoulders: he fills the middle of a much taller picture. */
+.his-face img {
+  position: absolute;
+  top: 6%;
+  left: -26%;
+  width: 154%;
+  max-width: none;
+  height: auto;
+}
+
+.his-face img + img {
+  transition: opacity 200ms ease-out;
+}
+
+.his-day[data-low] .his-face img + img {
+  opacity: 0;
+}
+
+.his-money {
+  align-self: end;
+}
+
+.his-date {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.his-day .his-left {
+  margin-top: 4px;
+  font-size: clamp(2.5rem, 0.25rem + 3.5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.his-left + p {
+  color: #b5b2a5;
+  font-size: 1.25rem;
+}
+
+.his-moves {
+  grid-column: 1 / -1;
+  min-height: 7.5rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.his-state {
+  color: #6fe08f;
+  font-weight: 600;
+}
+
+.his-day[data-low] :is(.his-left, .his-state) {
+  color: #ff8064;
+}
+
+.his-moves b {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .his-day {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
+  }
+
+  .his-moves {
+    font-size: 1.375rem;
+  }
+}
+
+@media (max-width: 899px) {
+  /* Under the graph, from one side to the other. */
+  .his-day {
+    grid-area: 2 / 1 / auto / -1;
+    grid-template-columns: 100px minmax(0, 1fr);
+    padding: 16px 0 0 var(--side);
+  }
+}
+
+@media (max-width: 599px) {
+  .his-day {
+    gap: 12px 16px;
+  }
+
+  .his-day .his-left {
+    font-size: 3rem;
+  }
+
+  .his-moves {
+    min-height: 5rem;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .his-day {
+    grid-template-columns: 136px auto minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .his-money {
+    align-self: start;
+  }
+
+  .his-moves {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .his-face img + img {
+    transition: none;
+  }
+}

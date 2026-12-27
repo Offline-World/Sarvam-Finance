@@ -208,7 +208,7 @@ html .home.station {
 @media (max-width: 999px) {
   .station-body {
     grid-template-columns: minmax(0, 1fr);
-    padding-block: 24px 32px;
+    padding-block: 24px 16px;
   }
 
   .station-also {

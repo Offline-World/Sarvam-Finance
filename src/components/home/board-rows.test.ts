@@ -3,7 +3,7 @@ import { mostSaving } from "@/lib/money/most-saving";
 import { SAMPLE_TODAY } from "@/lib/money/sample";
 import { compareSlowWeek } from "@/lib/money/slow-week";
 import { deliverySampleState, sampleStateForRole, SLOW_WEEK_PAYOUT } from "@/lib/money/samples";
-import { boardMoves, fitRows, payrollAnswer, phoneAnswer, purchaseMoves, yearAfterPhone } from "./board-rows";
+import { boardMoves, fitRows, payrollAnswer, phoneAnswer, purchaseMoves } from "./board-rows";
 
 const short = (role: "me" | "delivery" | "business") =>
   boardMoves(sampleStateForRole(role), 5).map(({ date, name, amount, status }) => [date, name, amount, status]);
@@ -68,15 +68,6 @@ describe("the board after a question about buying", () => {
   it("shows one row when today is best, or when no day is safe", () => {
     expect(rows("me", { price: 500 })).toEqual([bank, ["2026-12-26", -500, "best"]]);
     expect(rows("business", { price: 8_000 }).slice(1)).toEqual([["2026-12-26", -8_000, "tooLow"]]);
-  });
-});
-
-describe("the year the trust story draws", () => {
-  it("has 188 days below the minimum when the phone is paid today", () => {
-    const state = sampleStateForRole("me");
-    const year = yearAfterPhone(state);
-    expect(year).toHaveLength(365);
-    expect(year.filter((low) => low < state.minimumBalance)).toHaveLength(188);
   });
 });
 

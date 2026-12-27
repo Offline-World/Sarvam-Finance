@@ -1,96 +1,22 @@
-.trust {
+.trust-why {
+  /* Over the edge of the black part above it, so that no light line shows between them. */
+  margin-top: -1px;
   --muted: #b5b2a5;
-  padding: 80px var(--side) 64px;
-  border-top: 12px double #ffc80a;
+  padding: 56px var(--side) 48px;
   background: #161616;
   color: #f5f2e8;
 }
 
-.trust h2 {
-  margin: 0 0 32px;
+.trust-why h2 {
+  margin: 0 0 24px;
   font-family: var(--display);
-  font-size: clamp(2.25rem, 1rem + 3vw, 4rem);
+  font-size: clamp(1.75rem, 1rem + 1.6vw, 2.5rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
-.trust-body {
-  display: grid;
-  gap: 48px;
-}
-
-.trust figure {
-  margin: 0;
-}
-
-.trust-year {
-  display: grid;
-  /* A row is a little over seven weeks, so the whole year is one wide band. */
-  grid-template-columns: repeat(53, 1fr);
-  gap: 3px;
-}
-
-.trust-year i {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 2px;
-  background: #343432;
-  perspective: 48px;
-}
-
-/* The colour of each day is on a small flap, which turns over when its day has been checked. */
-.trust-year i::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  /* The dark line is the gap between the two halves of a flap. */
-  background: linear-gradient(transparent calc(50% - 0.5px), #16161680 0 calc(50% + 0.5px), transparent 0) #6fe08f;
-  content: "";
-  transform: rotateX(90deg);
-  transition: transform 140ms cubic-bezier(0.5, 0, 1, 1) var(--after);
-}
-
-.trust-year i[data-low]::after {
-  background-color: #e8492a;
-}
-
-.trust-year[data-seen] i::after {
-  transform: none;
-}
-
-.trust-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 12px 0 0;
-  color: var(--muted);
-}
-
-.trust-key span::before {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: #6fe08f;
-  content: "";
-}
-
-.trust-key span[data-key="low"]::before {
-  background: #e8492a;
-}
-
-.trust figcaption {
-  margin-top: 16px;
-  font-family: var(--display);
-  font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
-  font-weight: 600;
-  line-height: 1.2;
-  text-wrap: pretty;
-}
-
-.trust ol {
+.trust-why ol {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 32px 24px;
@@ -100,14 +26,14 @@
   list-style: none;
 }
 
-.trust li {
+.trust-why li {
   counter-increment: platform;
   padding-top: 16px;
   border-top: 2px solid #ffffff3d;
 }
 
 /* Numbered like platforms. */
-.trust li::before {
+.trust-why li::before {
   display: grid;
   place-items: center;
   width: 48px;
@@ -122,7 +48,7 @@
   content: counter(platform);
 }
 
-.trust h3 {
+.trust-why h3 {
   margin: 0;
   font-family: var(--display);
   font-size: 1.5rem;
@@ -130,7 +56,7 @@
   line-height: 1.1;
 }
 
-.trust li p {
+.trust-why li p {
   margin: 8px 0 0;
   color: var(--muted);
   text-wrap: pretty;
@@ -142,46 +68,29 @@
 }
 
 @media (max-width: 899px) {
-  .trust {
-    padding-block: 56px 48px;
+  .trust-why {
+    padding-block: 40px;
   }
 
-  .trust-body {
-    gap: 40px;
-  }
-
-  .trust ol {
+  .trust-why ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .trust-year {
-    grid-template-columns: repeat(25, 1fr);
-    gap: 2px;
   }
 }
 
 @media (max-width: 479px) {
-  .trust ol {
+  .trust-why ol {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
 
-  .trust li {
+  .trust-why li {
     display: grid;
     grid-template-columns: 48px minmax(0, 1fr);
     column-gap: 16px;
   }
 
-  .trust li::before {
+  .trust-why li::before {
     grid-row: span 2;
     margin: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce), (scripting: none) {
-  /* Every day shows its colour from the start, seen or not. */
-  .trust-year i::after {
-    transform: none;
-    transition: none;
   }
 }

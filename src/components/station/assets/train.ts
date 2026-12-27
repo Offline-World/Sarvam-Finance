@@ -1,133 +1,171 @@
-import {
-  BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, type BufferGeometry,
-} from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { createStage, follower } from "./stage";
+import { Box3, DirectionalLight, InstancedMesh, Matrix4, type Material } from "three";
+import { LevelCamera } from "./level-camera";
+import { joined } from "./shapes";
+import { clamp, createStage, follower } from "./stage";
+import { coach, COACH, COACH_AXLES, engine, LINK, LOCO, LOCO_AXLES, WHEEL, wheelset } from "./train-cars";
+import { layLine } from "./train-line";
+import { finishes, type Finish, type Parts } from "./train-shapes";
 import type { ScrollAsset } from "./types";
 
 /**
- * A small train that runs left to right along a straight track, to mark a place on a chart.
- * The middle of the train goes from half a train in from the left edge to half a train in from the right.
+ * A train that runs left to right along a line through the year. Its nose is at the day that is chosen, and its tail
+ * may still be out of the picture. `--train` in `year-train.css` is its length, for the slider's handle.
  */
 
-const LOCO = 3;
-const COACH = 2.8;
-const LINK = 0.18;
-const WHEEL = 0.24;
+/** What the picture shows from top to bottom, in the train's units: from the ballast to the tops of the masts. */
+const BOTTOM = -0.42;
+const TOP = 3.06;
+const TALL = TOP - BOTTOM;
+/** Turned enough to see the engine's face, and high enough to see the roofs. More than this makes the coaches look short. */
+const ROUND = Math.PI / 6;
+const DOWN = Math.PI / 15;
+const PULLED = 2;
+/** How far outside the picture the nose waits before it comes in, so that its shadow is out of sight too. */
+const OUTSIDE = 1.3;
 
-export function createTrain({ canvas, still }: { canvas: HTMLCanvasElement; still: boolean }): ScrollAsset {
-  const stage = createStage({ canvas, fov: 12, room: 0.6, sun: 1.7 });
-  const { scene, camera, keep } = stage;
+interface Options {
+  canvas: HTMLCanvasElement;
+  still: boolean;
+  /** Its left and right edges are the first and the last day. Its first child holds the name of each month. */
+  track: HTMLElement;
+  /** How far along the line, from 0 to 1, each month begins. One whose name is not shown gets no mast. */
+  months: number[];
+  /** The day of the month on the sign. */
+  day: number;
+  /** Where it starts: how far along the line, and how far it has come in. */
+  at: number;
+  arrived: number;
+}
 
-  const paint = (color: string, roughness = 0.4, metalness = 0.15) =>
-    keep(new MeshStandardMaterial({ color, roughness, metalness }));
-  const red = paint("#b3260e");
-  const black = paint("#161616", 0.5);
-  const yellow = paint("#ffc80a");
-  const cream = paint("#f5f2e8");
-  const glass = paint("#1d2226", 0.12, 0.6);
-  const steel = paint("#8d8f92", 0.3, 0.85);
-  const timber = paint("#55534c", 0.9, 0);
+export interface Train extends ScrollAsset {
+  /** 0 while it is still out of the picture, 1 once it stands at its day. `now` puts it there without the journey. */
+  arrive(value: number, now?: boolean): void;
+  /** Stand a mast over the name of each month, and the sign at this part of the line, or no sign. */
+  stand(sign: number | null): void;
+}
 
-  const add = (parent: Group, shape: BufferGeometry, material: MeshStandardMaterial, x: number, y: number, z = 0) => {
-    const mesh = new Mesh(shape, material);
-    mesh.position.set(x, y, z);
-    parent.add(mesh);
-    return mesh;
+export function createTrain({ canvas, still, track, months, day, at, arrived }: Options): Train {
+  const view = new LevelCamera(ROUND, DOWN);
+  const stage = createStage({ canvas, view, room: 0.31, sun: 2.4 });
+  const { scene, keep } = stage;
+  // Cool light from the front of the train, so its nose is not left in the dark, and a thin edge along the roofs from behind.
+  const fill = keep(new DirectionalLight("#e9eeff", 2.65));
+  fill.position.set(10, 2, 1.5);
+  const rim = keep(new DirectionalLight("#ffffff", 1));
+  rim.position.set(-2, 5, -9);
+  scene.add(fill, rim);
+
+  const finish = finishes();
+  Object.values(finish).forEach(keep);
+  const style = getComputedStyle(canvas);
+  const font = style.getPropertyValue("--display") || "sans-serif";
+  const line = layLine({ scene, keep, finish, page: style.getPropertyValue("--page"), day, font });
+
+  /** One mesh for each finish, each able to stand in several places. */
+  const fleet = (parts: Parts, count: number) =>
+    (Object.keys(parts) as Finish[]).filter((name) => parts[name].length > 0).map((name) => {
+      const mesh = keep(new InstancedMesh(keep(joined(parts[name])), finish[name] as Material, count));
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return mesh;
+    });
+  const loco = fleet(engine(), 1);
+  const coaches = fleet(coach(), PULLED);
+  const wheels = fleet(wheelset(), LOCO_AXLES.length + COACH_AXLES.length * PULLED);
+
+  /** How far in front of the engine's middle its nose is seen. */
+  const lean = new Matrix4().set(view.along, 0, -view.aside, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const seen = new Box3();
+  for (const { geometry } of loco) {
+    const shape = geometry.clone().applyMatrix4(lean);
+    shape.computeBoundingBox();
+    seen.union(shape.boundingBox!);
+    shape.dispose();
+  }
+  const ahead = seen.max.x;
+
+  /** Where the nose is seen on the first day, how far it goes in the year, and how far back it waits before it comes in. */
+  let first = 0;
+  let year = 0;
+  let back = 0;
+  let signAt: number | null = null;
+  const stand = () => {
+    const names = track.children[0].children;
+    const named = months.filter((_, i) => (names[i] as HTMLElement).offsetWidth > 0);
+    line.stand(named.map((part) => first + part * year), signAt === null ? null : first + signAt * year, (x, z) => view.seenAt(x, z));
   };
-  const box = keep(new BoxGeometry(1, 1, 1));
-  const slab = (parent: Group, material: MeshStandardMaterial, x: number, y: number, z: number, w: number, h: number, d: number) =>
-    add(parent, box, material, x, y, z).scale.set(w, h, d);
-  const tyre = keep(new CylinderGeometry(WHEEL, WHEEL, 0.12, 28).rotateX(Math.PI / 2));
-  const hub = keep(new CylinderGeometry(WHEEL * 0.62, WHEEL * 0.62, 0.14, 24).rotateX(Math.PI / 2));
-  const wheels: Group[] = [];
-  const bogie = (car: Group, x: number) => {
-    slab(car, black, x, WHEEL + 0.13, 0.4, 0.95, 0.13, 0.12);
-    for (const dx of [-0.29, 0.29]) {
-      const wheel = new Group();
-      wheel.position.set(x + dx, WHEEL, 0.44);
-      add(wheel, tyre, black, 0, 0);
-      add(wheel, hub, steel, 0, 0);
-      // A bar across the hub, so the turning can be seen.
-      slab(wheel, black, 0, 0, 0.08, WHEEL * 1.2, 0.07, 0.02);
-      car.add(wheel);
-      wheels.push(wheel);
+  const layout = (aspect: number) => {
+    const width = TALL * aspect;
+    view.frame(width, BOTTOM, TOP);
+    const unit = width / canvas.clientWidth;
+    first = track.offsetLeft * unit - width / 2;
+    year = track.offsetWidth * unit;
+    back = track.offsetLeft * unit + OUTSIDE;
+    stand();
+  };
+
+  const spot = new Matrix4();
+  const place = (meshes: InstancedMesh[], index: number, x: number, y: number, turn: number) => {
+    spot.makeRotationZ(turn).setPosition(x, y, 0);
+    for (const mesh of meshes) {
+      mesh.setMatrixAt(index, spot);
+      mesh.instanceMatrix.needsUpdate = true;
     }
   };
 
-  const loco = new Group();
-  add(loco, keep(new RoundedBoxGeometry(LOCO, 1.18, 0.96, 4, 0.14)), red, 0, 1.22);
-  slab(loco, black, 0, 0.58, 0, LOCO - 0.1, 0.14, 0.9);
-  slab(loco, cream, 0, 0.92, 0, LOCO + 0.012, 0.13, 0.972);
-  slab(loco, steel, -0.05, 1.86, 0, LOCO - 0.55, 0.13, 0.7);
-  // A yellow nose at the front, which is the right-hand end.
-  add(loco, keep(new RoundedBoxGeometry(0.34, 1.19, 0.98, 4, 0.14)), yellow, LOCO / 2 - 0.16, 1.22);
-  for (const x of [LOCO / 2 - 0.6, -LOCO / 2 + 0.42]) slab(loco, glass, x, 1.44, 0.48, 0.42, 0.36, 0.03);
-  slab(loco, glass, LOCO / 2 + 0.008, 1.44, 0, 0.02, 0.36, 0.7);
-  for (let i = -2; i <= 2; i++) slab(loco, black, i * 0.19 - 0.1, 1.4, 0.48, 0.07, 0.38, 0.02);
-  add(loco, keep(new CylinderGeometry(0.09, 0.09, 0.08, 20).rotateZ(Math.PI / 2)), cream, LOCO / 2 + 0.03, 1);
-  // The pantograph, two arms and a bar.
-  const reach = keep(new CylinderGeometry(0.025, 0.025, 0.55, 8));
-  add(loco, reach, black, -0.45, 2.09).rotation.z = -0.75;
-  add(loco, reach, black, -0.45, 2.42).rotation.z = 0.75;
-  slab(loco, black, -0.66, 2.64, 0, 0.55, 0.05, 0.6);
-  bogie(loco, -0.82);
-  bogie(loco, 0.82);
-  scene.add(loco);
-
-  const shell = keep(new RoundedBoxGeometry(COACH, 1.05, 0.92, 4, 0.14));
-  const coaches = [0, 1].map(() => {
-    const car = new Group();
-    add(car, shell, black, 0, 1.17);
-    slab(car, yellow, 0, 0.92, 0, COACH + 0.012, 0.1, 0.932);
-    slab(car, steel, 0, 1.72, 0, COACH - 0.35, 0.08, 0.66);
-    for (let i = 0; i < 6; i++) slab(car, cream, (i - 2.5) * 0.39, 1.36, 0.458, 0.26, 0.28, 0.02);
-    slab(car, black, COACH / 2 + LINK / 2, 0.66, 0, LINK + 0.05, 0.09, 0.2);
-    bogie(car, -0.82);
-    bogie(car, 0.82);
-    scene.add(car);
-    return car;
-  });
-
-  const track = new Group();
-  scene.add(track);
-  for (const z of [-0.44, 0.44]) slab(track, steel, 0, -0.03, z, 120, 0.06, 0.09);
-  const sleepers = keep(new InstancedMesh(box, timber, 180));
-  const matrix = new Matrix4();
-  for (let i = 0; i < sleepers.count; i++)
-    sleepers.setMatrixAt(i, matrix.makeScale(0.24, 0.11, 1.35).setPosition((i - sleepers.count / 2) * 0.62, -0.115, 0));
-  sleepers.frustumCulled = false;
-  track.add(sleepers);
-
-  let travel = { from: 0, to: 0, length: LOCO };
-  const layout = (aspect: number) => {
-    const narrow = aspect < 1.3;
-    const pulled = narrow ? 1 : 2;
-    coaches.forEach((car, i) => (car.visible = i < pulled));
-    const length = LOCO + pulled * (COACH + LINK);
-    const span = narrow ? 12 : 30;
-    // A very thin strip still shows the whole height of the train.
-    const width = Math.max(span, 3.4 * aspect);
-    travel = { from: -width / 2 + length / 2 + 0.2, to: width / 2 - length / 2 - 0.2, length };
-    const far = width / (2 * Math.tan((camera.fov * Math.PI) / 360) * aspect);
-    camera.position.set(0, 1.05 + far * 0.16, far);
-    camera.lookAt(0, 1.05, 0);
-  };
-
-  const scroll = follower(still);
+  const scroll = follower(still, at);
+  /** Braking evenly: at an even scroll it loses the same speed every moment, and has none left where it stops. */
+  const braked = (part: number) => 1 - (1 - clamp(part)) ** 2;
+  // Heavier than under a finger, so the steps of a mouse wheel are not seen in it.
+  const coming = follower(still, still ? 1 : braked(arrived), 6);
+  let where: number | null = null;
+  let speed = 0;
+  /** How far the cars lean on their springs, and how fast that is changing. */
+  let dip = 0;
+  let dipping = 0;
   const update = (seconds: number) => {
-    const middle = travel.from + (travel.to - travel.from) * scroll.step(seconds);
-    const front = middle + travel.length / 2;
-    loco.position.x = front - LOCO / 2;
-    coaches.forEach((car, i) => (car.position.x = front - LOCO - LINK - COACH / 2 - i * (COACH + LINK)));
-    for (const wheel of wheels) wheel.rotation.z = -middle / WHEEL;
-    return !scroll.settled;
+    const middle = (first + year * scroll.step(seconds) - back * (1 - coming.step(seconds)) - ahead) / view.along;
+    if (!still && seconds > 0) {
+      const now = where === null ? 0 : Math.max(-9, Math.min(9, (middle - where) / seconds));
+      // Slowing down pushes the nose down a little, and the springs bring it back.
+      dipping += (now - speed) * 0.012 - (dip * 190 + dipping * 13) * seconds;
+      dip = Math.max(-0.014, Math.min(0.014, dip + dipping * seconds));
+      speed = now;
+    }
+    where = middle;
+    const settled = scroll.settled && coming.settled && Math.abs(speed) < 0.001 && Math.abs(dip) < 0.0002 && Math.abs(dipping) < 0.004;
+    if (settled) dip = dipping = 0;
+
+    const cars = [{ x: middle, long: LOCO }];
+    place(loco, 0, middle, 0, dip);
+    for (let i = 0; i < PULLED; i++) {
+      const x = middle - LOCO / 2 - LINK - COACH / 2 - i * (COACH + LINK);
+      cars.push({ x, long: COACH });
+      place(coaches, i, x, 0, dip * 0.8);
+    }
+    let axle = 0;
+    cars.forEach(({ x }, i) => {
+      for (const dx of i ? COACH_AXLES : LOCO_AXLES) place(wheels, axle++, x + dx, WHEEL, -(x + dx) / WHEEL);
+    });
+    line.shadow(cars);
+    return !settled;
   };
 
   stage.start({ layout, update });
   return {
     progress(value) {
       scroll.aim(value);
+      stage.wake();
+    },
+    arrive(value, now = false) {
+      if (still) return;
+      coming.aim(braked(value));
+      if (now) coming.jump();
+      stage.wake();
+    },
+    stand(at) {
+      signAt = at;
+      stand();
       stage.wake();
     },
     dispose: stage.dispose,

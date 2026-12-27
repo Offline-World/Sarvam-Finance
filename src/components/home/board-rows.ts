@@ -79,10 +79,17 @@ export function purchaseMoves(state: MoneyState, request: PurchaseRequest): Boar
   ];
 }
 
-/** Each day's lowest balance for a year, if the phone is paid for today and saving carries on as before. */
-export function yearAfterPhone(state: MoneyState): number[] {
-  return forecast(state, { through: addDays(state.today, 364), payments: [{ date: state.today, amount: PHONE_PRICE }] })
+/** Each day's lowest balance for a year, if the phone is paid for on this day and saving carries on as before. */
+export function yearAfterPhone(state: MoneyState, payOn: ISODate = state.today): number[] {
+  return forecast(state, { through: addDays(state.today, 364), payments: [{ date: payOn, amount: PHONE_PRICE }] })
     .map((day) => day.low);
+}
+
+/** The first day the phone can be paid for without any day falling below the minimum, saving as before. */
+export function phoneBestDay(state: MoneyState): ISODate {
+  const wait = comparePurchase(state, { price: PHONE_PRICE }).find((option) => option.kind === "wait");
+  if (!wait?.safe) throw new Error("The phone has no safe day to wait for");
+  return wait.payments[0].date;
 }
 
 /** Platform 1's sentence: whether the phone is safe on that day, and how late it makes the latest goal. */
