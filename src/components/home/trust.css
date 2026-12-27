@@ -52,7 +52,7 @@
 }
 
 .trust-year i[data-low]::after {
-  background-color: #ff8064;
+  background-color: #e8492a;
 }
 
 .trust-year[data-seen] i::after {
@@ -78,11 +78,10 @@
 }
 
 .trust-key span[data-key="low"]::before {
-  background: #ff8064;
+  background: #e8492a;
 }
 
 .trust figcaption {
-  max-width: 44ch;
   margin-top: 16px;
   font-family: var(--display);
   font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
