@@ -3,9 +3,11 @@
   overflow: hidden;
   align-self: start;
   padding: clamp(12px, 1.6vw, 24px);
-  border-radius: 6px;
-  background: #161616;
-  color: #f5f2e8;
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--flap-plain);
+  font-family: var(--display);
+  letter-spacing: 0.03em;
 }
 
 .dispatch-board table {
@@ -16,9 +18,9 @@
 }
 
 .dispatch-board thead th {
-  color: #b5b2a5;
-  font-size: 15px;
-  font-weight: 400;
+  color: var(--board-muted);
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .dispatch-board :is(th, td) {
@@ -28,9 +30,10 @@
 
 .dispatch-board tbody :is(th, td) {
   height: 48px;
-  background: linear-gradient(#2c2c2a 50%, #232321 0);
-  font-size: clamp(14px, 1.45vw, 22px);
-  font-weight: 700;
+  background: var(--flap);
+  font-size: clamp(16px, 1.75vw, 27px);
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .dispatch-board tbody :is(td:first-child, td:nth-child(3)) {
@@ -40,12 +43,12 @@
 .dispatch-board [data-status="tooLow"],
 .dispatch-board [data-status="held"],
 .dispatch-board [data-status="missing"] {
-  color: #ff8064;
+  color: var(--flap-held);
 }
 
 .dispatch-board [data-status="today"],
 .dispatch-board [data-status="clears"] {
-  color: #6fe08f;
+  color: var(--flap-in);
 }
 
 .dispatch-board button {
@@ -55,6 +58,7 @@
   background: none;
   color: inherit;
   font: inherit;
+  text-transform: inherit;
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -62,7 +66,7 @@
 }
 
 .dispatch-board button:focus-visible {
-  outline: 3px solid #ffc80a;
+  outline: 3px solid var(--flap-tight);
   outline-offset: 2px;
 }
 
@@ -79,7 +83,7 @@
 }
 
 .dispatch-answer .big-amount {
-  font-size: clamp(56px, 6vw, 96px);
+  font-size: clamp(64px, 7vw, 112px);
 }
 
 .dispatch-order {

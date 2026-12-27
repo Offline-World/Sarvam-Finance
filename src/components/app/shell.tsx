@@ -134,7 +134,13 @@ function Loading() {
   return (
     <div className="page" aria-busy="true">
       <p className="visually-hidden">Loading your numbers</p>
-      <div className="placeholder" />
+      <div className="placeholder">
+        <div className="flap-wait">
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
     </div>
   );
 }

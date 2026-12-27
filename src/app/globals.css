@@ -6,39 +6,59 @@
  */
 :root {
   color-scheme: light;
-  --page: #faf8ef;
-  --ink: #0e1014;
-  --muted: #55564f;
-  --card: #fffef9;
+  --page: #eeece6;
+  --ink: #111111;
+  --muted: #55534c;
+  --card: #f8f7f3;
   /* Behind options, notes and other things to press. */
-  --soft: #efecdf;
-  --line: #dfdccd;
-  --edge: #7c7d72;
-  --hover: #0b0d120d;
-  --accent: #c6ff1a;
-  --accent-soft: #dcff70;
-  --on-accent: #0e1014;
-  --on-accent-muted: #3a4610;
-  --button: var(--ink);
-  --on-button: var(--page);
-  --focus: #0e1014;
-  --good: #07603f;
-  --bad: #9a1b14;
+  --soft: #e0ddd4;
+  --line: #cbc7bb;
+  --edge: #77746a;
+  --hover: #1111110d;
+  /* Station yellow. It can't be read on the page colour, so it is never text there. */
+  --accent: #ffc80a;
+  --accent-soft: #ffd84d;
+  --on-accent: #111111;
+  --on-accent-muted: #3d3000;
+  --button: #111111;
+  --on-button: #ffc80a;
+  --focus: #111111;
+  --good: #0b6b3a;
+  --bad: #b3260e;
+  /* The line under whatever is chosen. */
+  --mark: var(--ink);
+  /* The two lines under a yellow sign. */
+  --sign-line: #111111;
   /* The 3D year on the front page: days below the minimum, and the floor they hang under. */
-  --unsafe-stack: #e23a2e;
-  --floor: #e4e0cf;
+  --unsafe-stack: #b3260e;
+  --floor: #d8d4c8;
   /* Behind words that sit half on the graph and half on the page. */
   --label: transparent;
-  --radius: 12px;
+  /* Khand for titles and big numbers. It has no Telugu, Tamil and so on, so those letters fall through to Anek. */
+  --display:
+    var(--font-display), var(--font-telugu), var(--font-tamil), var(--font-kannada), var(--font-malayalam),
+    var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi), var(--font-odia), sans-serif;
+  --radius: 3px;
   /* The space at both sides of every page. The graphs ignore it and run edge to edge. */
   --side: clamp(18px, 4vw, 96px);
 }
 
-/* Panels: frosted glass over the page, with the person's own year of balances showing through. */
+/* Panels: plain boards on the platform. The person's own year of balances stands behind them. */
 :root {
   --panel: var(--card);
   --panel-line: color-mix(in srgb, var(--ink) 16%, transparent);
-  --horizon: color-mix(in srgb, var(--accent) 40%, var(--page));
+  --horizon: var(--floor);
+}
+
+/* The split-flap board looks the same in every theme. */
+:root {
+  --board: #161616;
+  --board-muted: #b5b2a5;
+  --flap: linear-gradient(#2c2c2a 50%, #232321 0);
+  --flap-plain: #f5f2e8;
+  --flap-in: #6fe08f;
+  --flap-tight: #ffc80a;
+  --flap-held: #ff8064;
 }
 
 /* Dark themes: raised dark surfaces, and the accent for the graph, buttons and choices. */
@@ -100,6 +120,8 @@
   --unsafe-stack: #ff4b3a;
   --floor: var(--soft);
   --label: var(--page);
+  --mark: var(--accent);
+  --sign-line: var(--page);
 }
 
 /* Dark page first, light surfaces second, and the accent third. */
@@ -152,6 +174,8 @@
   --unsafe-stack: #ffc27a;
   --floor: var(--line);
   --label: var(--page);
+  --mark: var(--accent);
+  --sign-line: var(--page);
 }
 
 /* A panel is this theme's page, lifted a little, so its light surfaces still stand out on it. */
@@ -210,23 +234,40 @@
   }
 
   h1,
+  h2,
+  h3,
   .verdict {
-    font-size: clamp(38px, 4.4vw, 84px);
-    font-weight: 300;
-    line-height: 1.06;
+    font-family: var(--display);
+  }
+
+  h1,
+  .verdict {
+    font-size: clamp(2.5rem, 4.4vw, 5rem);
+    font-weight: 700;
+    line-height: 0.95;
     text-wrap: balance;
     overflow-wrap: break-word;
   }
 
   h2 {
-    font-size: 20px;
+    font-size: 26px;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.15;
   }
 
   h3 {
-    font-size: 19px;
+    font-size: 23px;
     font-weight: 600;
+    line-height: 1.15;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) :is(h2, h3) {
+    font-size: 20px;
+    line-height: 1.35;
+  }
+
+  /* The home page sets its own headings and counts on this height. */
+  html .home :is(h2, h3) {
     line-height: 1.3;
   }
 
@@ -236,12 +277,12 @@
 
   /* Tight spacing suits large Latin letters, but breaks up the Indian scripts, which also need taller lines. */
   html[lang="en"] :is(h1, .verdict) {
-    letter-spacing: -0.04em;
+    letter-spacing: -0.01em;
   }
 
   html:not([lang="en"]) :is(h1, .verdict) {
-    font-size: clamp(32px, 3.6vw, 66px);
-    line-height: 1.35;
+    font-size: clamp(2.125rem, 3.4vw, 3.75rem);
+    line-height: 1.3;
   }
 
   small {
@@ -369,11 +410,8 @@
 .panel {
   min-width: 0;
   border: 1px solid var(--panel-line);
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--panel) 56%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 22%, transparent);
+  border-radius: 4px;
+  background: var(--panel);
   --page: var(--panel);
   --side: 0px;
 }
@@ -382,20 +420,12 @@
   --soft: color-mix(in srgb, var(--ink) 8%, var(--panel));
 }
 
-:root:not([data-theme="lime"]) .panel {
+:root:not([data-theme="station"]) .panel {
   --label: var(--panel);
 }
 
 .panel.is-padded {
   padding: clamp(18px, 2.6vw, 36px);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .panel {
-    background: var(--panel);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 .horizon {
@@ -423,12 +453,19 @@
   border-radius: var(--radius);
   background: var(--card);
   color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--button-text, 1.25rem);
   font-weight: 600;
   white-space: nowrap;
   transition:
     background 0.15s ease,
     border-color 0.15s ease,
     transform 0.1s ease;
+}
+
+/* Anek is wider than Khand, so its words need less height for the same button. */
+html:not(:lang(en), :lang(hi), :lang(mr)) {
+  --button-text: 1.0625rem;
 }
 
 .button:hover:not(:disabled) {
@@ -461,6 +498,8 @@
 }
 
 .button-link {
+  font-family: inherit;
+  font-size: inherit;
   padding: 0;
   border: 0;
   background: none;
@@ -517,16 +556,12 @@
 
 .big-amount {
   display: block;
-  font-size: clamp(76px, 8.6vw, 190px);
-  font-weight: 300;
-  letter-spacing: -0.055em;
-  line-height: 1.02;
+  font-family: var(--display);
+  font-size: clamp(84px, 9vw, 200px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
   white-space: nowrap;
-}
-
-/* Lines the first digit stroke up with the text around it. */
-.big-amount .rupee {
-  margin: 0 0.03em 0 -0.05em;
 }
 
 .lead {
@@ -618,14 +653,12 @@
   height: 5px;
   margin-top: 9px;
   overflow: hidden;
-  border-radius: 3px;
   background: var(--line);
 }
 
 .progress i {
   display: block;
   height: 100%;
-  border-radius: 3px;
   background: var(--ink);
 }
 
@@ -656,7 +689,7 @@ dialog {
   max-height: calc(100svh - 32px);
   margin: auto;
   padding: 26px 28px;
-  border-radius: 14px;
+  border-radius: 2px;
   background: var(--card);
   color: var(--ink);
 }
@@ -691,7 +724,8 @@ dialog.is-wide {
 .own-group legend {
   margin-bottom: 10px;
   padding: 0;
-  font-size: 22px;
+  font-family: var(--display);
+  font-size: 26px;
   font-weight: 600;
 }
 
@@ -768,8 +802,8 @@ dialog::backdrop {
 }
 
 .dialog-title {
-  font-size: 30px;
-  font-weight: 400;
+  font-size: 34px;
+  font-weight: 600;
 }
 
 /* Frame: menu along the top on wide screens, bar at the bottom on the rest */
@@ -813,7 +847,7 @@ dialog::backdrop {
 }
 
 @media (max-width: 345px) {
-  :is(.top, .home-top) .mark {
+  .top .mark {
     display: none;
   }
 }
@@ -846,13 +880,36 @@ dialog::backdrop {
   transform: none;
 }
 
-.top,
-.home-top {
+/* The yellow name board, with two lines under it. */
+.top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px var(--side);
+  border-bottom: 12px double var(--sign-line);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.top :is(a, .button, .glide-select__trigger) {
+  --ink: var(--on-accent);
+  --focus: var(--on-accent);
+}
+
+.top > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The logo's colours swap on the sign, or it would be yellow on yellow. */
+.top .mark {
+  stroke: var(--accent);
+}
+
+.top .mark rect {
+  fill: var(--on-accent);
 }
 
 .top-tools {
@@ -870,19 +927,52 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  border-block: 3px solid transparent;
-  color: var(--muted);
+  padding: 0 clamp(10px, 1vw, 18px);
+  border-radius: 2px;
+  color: inherit;
+  font-family: var(--display);
+  font-size: var(--button-text, 1.25rem);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .main-menu a:hover {
-  color: var(--ink);
+  background: var(--accent-soft);
 }
 
+/* The chosen page is a flap that turns over, like a platform change. The page never waits for it. */
 .main-menu [aria-current] {
-  border-bottom-color: var(--accent);
-  color: var(--ink);
-  font-weight: 600;
+  background: var(--on-accent);
+  color: var(--accent);
+  animation: flap-turn 0.4s ease-out;
+}
+
+@keyframes flap-turn {
+  from {
+    transform: perspective(300px) rotateX(-90deg);
+  }
+}
+
+/* While saved numbers are read: a board with nothing on it yet. It waits, so a quick start doesn't flash. */
+.flap-wait {
+  display: grid;
+  gap: 8px;
+  max-width: 900px;
+  padding: 16px;
+  border-radius: 4px;
+  background: var(--board);
+  animation: flap-wait 0.2s 0.3s ease-out both;
+}
+
+.flap-wait i {
+  height: 48px;
+  background: var(--flap);
+}
+
+@keyframes flap-wait {
+  from {
+    opacity: 0;
+  }
 }
 
 .page-links {
@@ -948,9 +1038,9 @@ dialog::backdrop {
 }
 
 .bottom [aria-current] {
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
-  box-shadow: inset 0 3px var(--accent);
 }
 
 .toasts {
@@ -997,11 +1087,11 @@ dialog::backdrop {
   height: 20px;
   flex: none;
   border: 1px solid #7a7e88;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
-[data-swatch="lime"] {
-  background: linear-gradient(135deg, #faf8ef 50%, #c6ff1a 50%);
+[data-swatch="station"] {
+  background: linear-gradient(135deg, #eeece6 50%, #ffc80a 50%);
 }
 
 [data-swatch="midnight"] {
@@ -1046,15 +1136,14 @@ dialog::backdrop {
 }
 
 @media (min-width: 1000px) {
-  .top,
-  .home-top {
-    padding-block: 18px;
+  .top {
+    padding-block: 14px;
   }
 
   .main-menu {
     display: flex;
-    gap: clamp(22px, 2.4vw, 44px);
-    margin: 0 auto 0 clamp(24px, 3vw, 64px);
+    gap: clamp(2px, 0.6vw, 12px);
+    margin: 0 auto 0 clamp(16px, 2.4vw, 56px);
   }
 
   .top-tools .button {
@@ -1067,7 +1156,7 @@ dialog::backdrop {
   }
 
   .page {
-    padding-block: 28px 72px;
+    padding-block: 36px 72px;
   }
 
   .toasts {
@@ -1089,7 +1178,7 @@ dialog::backdrop {
   top: calc(52px + var(--minimum) * var(--plot) + 5px);
   left: calc(var(--side) - 6px);
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--label);
   font-size: 15px;
   pointer-events: none;
@@ -1114,8 +1203,9 @@ dialog::backdrop {
 .overview h1 > :first-child {
   display: block;
   color: var(--muted);
-  font-size: clamp(18px, 1.3vw, 24px);
-  font-weight: 400;
+  font-size: clamp(22px, 1.7vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0;
 }
 
@@ -1162,8 +1252,9 @@ dialog::backdrop {
   min-height: 56px;
   border-block: 4px solid transparent;
   color: var(--muted);
-  font-size: clamp(1.375rem, 1.1rem + 1vw, 2rem);
-  font-weight: 300;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -1174,7 +1265,7 @@ dialog::backdrop {
 .tabs.is-small button {
   min-height: 44px;
   border-block-width: 3px;
-  font-size: 1rem;
+  font-size: var(--button-text, 1.25rem);
   font-weight: 600;
 }
 
@@ -1183,7 +1274,7 @@ dialog::backdrop {
 }
 
 .tabs [aria-pressed="true"] {
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--mark);
   color: var(--ink);
 }
 
@@ -1193,12 +1284,11 @@ dialog::backdrop {
 
 .goals-large h2 {
   color: var(--muted);
-  font-weight: 400;
 }
 
 .goals-large b {
-  font-size: clamp(21px, 1.6vw, 32px);
-  font-weight: 400;
+  font-family: var(--display);
+  font-size: clamp(24px, 1.9vw, 38px);
 }
 
 .goals-large small {
@@ -1208,7 +1298,6 @@ dialog::backdrop {
 .goals-large .progress {
   height: 10px;
   margin-top: 16px;
-  border-radius: 5px;
 }
 
 .spending li {
@@ -1224,7 +1313,7 @@ dialog::backdrop {
   grid-row: 2;
   grid-column: 1 / -1;
   height: 14px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--accent);
 }
 
@@ -1358,7 +1447,7 @@ dialog::backdrop {
   height: 36px;
   margin: 12px 0 4px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 
 .split i {
@@ -1375,7 +1464,7 @@ dialog::backdrop {
   width: 16px;
   height: 16px;
   flex: none;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 [data-from="spare"] {
@@ -1410,10 +1499,11 @@ dialog::backdrop {
 .story-now {
   width: max-content;
   min-width: 5ch;
-  font-size: clamp(34px, 3.4vw, 64px);
-  font-weight: 300;
-  letter-spacing: -0.04em;
-  line-height: 1.3;
+  font-family: var(--display);
+  font-size: clamp(38px, 3.8vw, 72px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .story-now,
@@ -1492,7 +1582,6 @@ dialog::backdrop {
 .story-gap {
   position: absolute;
   height: 6px;
-  border-radius: 3px;
   background: currentColor;
   animation: gap-grow 0.6s ease-out both;
 }
@@ -1527,14 +1616,15 @@ dialog::backdrop {
 }
 
 .story-scenes [data-reached] [aria-current] {
-  border-color: var(--accent);
+  border-color: var(--mark);
 }
 
 .story-scenes b {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 19px;
+  font-family: var(--display);
+  font-size: 22px;
 }
 
 .story-scenes li:not([data-reached]) :is(b, span) {
@@ -1580,14 +1670,16 @@ dialog::backdrop {
 }
 
 .planner-total b {
-  font-size: 22px;
+  font-family: var(--display);
+  font-size: 28px;
   white-space: nowrap;
 }
 
 .planner aside {
   padding: clamp(20px, 2.6vw, 36px);
-  border-radius: 24px;
-  background: linear-gradient(var(--accent), var(--accent-soft));
+  border-bottom: 12px double var(--sign-line);
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
   color: var(--on-accent);
   --ink: var(--on-accent);
   --muted: var(--on-accent-muted);
@@ -1604,7 +1696,7 @@ dialog::backdrop {
 
 .planner aside .big-amount {
   margin-bottom: 24px;
-  font-size: clamp(3.5rem, 15cqi, 6rem);
+  font-size: clamp(4rem, 18cqi, 7rem);
 }
 
 .planner aside .button {
@@ -1673,8 +1765,7 @@ dialog::backdrop {
 
 .own-idea > h2 {
   margin-bottom: 0;
-  font-size: clamp(26px, 2.2vw, 40px);
-  font-weight: 300;
+  font-size: clamp(28px, 2.4vw, 44px);
 }
 
 .own-idea > h2 + p {
@@ -1688,7 +1779,7 @@ dialog::backdrop {
 
 .result {
   padding-left: 14px;
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--mark);
 }
 
 @media (max-width: 600px) {
@@ -1719,13 +1810,14 @@ dialog::backdrop {
 .payslip {
   color: var(--on-accent);
   padding: clamp(16px, 2.4vw, 32px);
-  border-radius: 24px;
-  background: linear-gradient(var(--accent), var(--accent-soft));
+  border-bottom: 12px double var(--sign-line);
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
 }
 
 .payslip > div {
   padding: 26px 28px;
-  border-radius: 4px;
+  border-radius: 2px;
   background: var(--card);
   color: var(--ink);
 }
@@ -1801,8 +1893,10 @@ dialog::backdrop {
 }
 
 .dial-result dd {
-  font-size: 26px;
-  line-height: 1.4;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .dial-result .safety {
@@ -1823,8 +1917,7 @@ dialog::backdrop {
 }
 
 .plan-part h2 {
-  font-size: clamp(1.5rem, 1.3rem + 0.7vw, 2rem);
-  font-weight: 300;
+  font-size: clamp(1.75rem, 1.5rem + 0.7vw, 2.25rem);
 }
 
 @media (min-width: 900px) {
@@ -1860,10 +1953,6 @@ dialog::backdrop {
 }
 
 /* Front page */
-
-.home-top + main {
-  padding-inline: var(--side);
-}
 
 /* The year in 3D runs edge to edge behind the words, and sits below them on a phone. */
 .year-hero {
@@ -2161,6 +2250,44 @@ html:not([lang="en"]) .year-words h1 {
   margin: 28px 0 6px;
 }
 
+/* Ask, in the station's shapes and lettering. Its own styles, in chat.css, still hold the layout. */
+
+body .question {
+  border-radius: 4px;
+}
+
+body :is(.composer-box, .composer-menu) {
+  border-radius: 4px;
+}
+
+body .composer button,
+body .composer-menu [role="option"] {
+  border-radius: 2px;
+}
+
+body .chat .year {
+  border-radius: 0;
+}
+
+body .chat-top h1 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+}
+
+body .chat .verdict {
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+  line-height: 1.05;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .chat .verdict {
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
+  line-height: 1.3;
+}
+
+body .chat .big-amount {
+  font-size: clamp(3.5rem, 2.6rem + 3.4vw, 5.5rem);
+}
+
 /* React Bits components, fitted to this app: readable sizes, 44px targets, the app's colours */
 
 body .activity-ribbon {
@@ -2376,6 +2503,13 @@ body .thought-line__head::before {
 
 body .comet-dial {
   margin: 4px 0 -18px;
+}
+
+body .comet-dial__figure {
+  font-family: var(--display);
+  font-size: 1.15em;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 body .comet-dial__ring:focus-visible {
