@@ -580,6 +580,13 @@ export const te: Partial<Record<TextKey, string>> = {
   voiceAnswerIn: "జవాబు {x}లో కావాలి",
   voiceDetails: "పూర్తి వివరాలు చూడండి",
 
+  // Step 8
+  voiceModelSteps: "వాయిస్ దశలు",
+  voiceModelEngine: "మా ఇంజిన్",
+  reminderPreview: "పేమెంట్ రిమైండర్ ప్రివ్యూ",
+  reminderCreate: "ప్రివ్యూ తయారు చేయండి",
+  reminderOrder: "ఆర్డర్",
+
   // Station, home story and balance prompts
   dayEarlier: "ఈ తేదీకి ముందే, {d} రోజు మీ బ్యాలెన్స్ మినిమమ్ {m} కంటే {a} తక్కువగా ఉంటుంది.",
   homeWho: "ఎవరి డబ్బు?",

@@ -580,6 +580,13 @@ export const hi: Partial<Record<TextKey, string>> = {
   voiceAnswerIn: "जवाब {x} में चाहिए",
   voiceDetails: "पूरी जानकारी देखें",
 
+  // Step 8
+  voiceModelSteps: "आवाज़ के चरण",
+  voiceModelEngine: "हमारा इंजन",
+  reminderPreview: "पेमेंट रिमाइंडर का प्रीव्यू",
+  reminderCreate: "प्रीव्यू बनाएँ",
+  reminderOrder: "ऑर्डर",
+
   // Station, home story and balance prompts
   dayEarlier: "{d} को, यानी इस दिन से पहले, बैलेंस आपके मिनिमम {m} से {a} कम होगा।",
   homeWho: "किसका पैसा?",

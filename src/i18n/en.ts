@@ -676,6 +676,13 @@ export const en = {
   balanceWas: "It was {a} on {d}. Every answer starts from this number, so we need today’s.",
   balanceSavings: "If you’ve moved money into savings since then, change your reserve and goals too.",
   errBalance: "Enter your balance as a number. 0 or below 0 is fine.",
+
+  // Step 8
+  voiceModelSteps: "Voice steps",
+  voiceModelEngine: "our engine",
+  reminderPreview: "Payment reminder preview",
+  reminderCreate: "Create preview",
+  reminderOrder: "Order",
 } as const;
 
 export type TextKey = keyof typeof en;
