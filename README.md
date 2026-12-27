@@ -28,7 +28,7 @@ For a local, single-server demo, set these variables in `.env.local` and restart
 | `SARVAM_API_KEY` | Your Sarvam API key. Keep it server-side. |
 | `SARVAM_DEMO_LIVE` | Set to `1` to enable live Ask, dictation, read-aloud, and document extraction. |
 
-The app reserves spend before calling Sarvam. The project limit is ₹50 including GST. Local spending is recorded in `.data/sarvam-spend.json`. On Vercel, connect shared Redis using `KV_REST_API_URL` and `KV_REST_API_TOKEN` and seed the `sarvam-spend` key with the spend already incurred for the demo. Paid calls stop if the hosted total is missing, unavailable, or would exceed the limit. The price table in `src/agent/live.ts` also expires after December 31, 2026.
+The app reserves spend before calling Sarvam. The limit is ₹300 on the hosted site and ₹75 per laptop, including GST. Local spending is recorded in `.data/sarvam-spend.json`. On Vercel, connect shared Redis using `KV_REST_API_URL` and `KV_REST_API_TOKEN` and seed the `sarvam-spend` key with the spend already incurred for the demo. Paid calls stop if the hosted total is missing, unavailable, or would exceed the limit. The price table in `src/agent/live.ts` also expires after January 31, 2027.
 
 ## Try the demo
 

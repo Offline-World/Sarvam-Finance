@@ -55,4 +55,10 @@ describe("saved answers", () => {
     expect(await answerOnce(suggestion, model)).toEqual(outcome);
     expect(warn).toHaveBeenCalledTimes(2);
   });
+
+  it("never reuses or stores saved answers for a non-me role", async () => {
+    await answerOnce(suggestion, model, "business");
+    expect(redis).not.toHaveBeenCalled();
+    expect(model).toHaveBeenCalledOnce();
+  });
 });

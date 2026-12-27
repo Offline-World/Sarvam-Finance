@@ -149,7 +149,7 @@ The [document library](src/documents) also contains chunking, redaction and embe
 | Hosted paid spend | Shared Redis key `sarvam-spend` |
 | Cached answers | Eligible suggested prompts on an unchanged sample plan, on Vercel, for up to 24 hours |
 
-Hosted spending updates use one atomic Redis operation to check and add to the total. Each paid action reserves before calling Sarvam and settles against the reported usage when available. The project ceiling is ₹50 including GST. The hosted counter must be initialized and reachable. The local file is for a single server process. If reconciliation fails, the reserved cost stays counted.
+Hosted spending updates use one atomic Redis operation to check and add to the total. Each paid action reserves before calling Sarvam and settles against the reported usage when available. The ceiling is ₹300 on the hosted site and ₹75 per laptop, including GST. The price table in `src/agent/live.ts` covers dates through January 31, 2027. The hosted counter must be initialized and reachable. The local file is for a single server process. If reconciliation fails, the reserved cost stays counted.
 
 The cache is for the app’s suggested sample questions with no history or document inputs and a matching canonical sample snapshot. Entries are scoped by deployment, prompt version, locale, date and question. A cache failure can fall through to the normal guarded agent path. There is no server-side personal conversation memory in this design. The browser sends the small amount of conversational history needed for a follow-up.
 

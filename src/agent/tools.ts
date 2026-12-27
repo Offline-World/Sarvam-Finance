@@ -306,7 +306,7 @@ const tools = {
   }),
   get_overview: defineTool({
     description: [
-      "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
+      "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), dated one-off payments (including any held income), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
       "Examples: \"How much is my rent?\", \"When is my salary paid?\", \"Which bill is biggest?\", \"Give me a summary of my finances\", \"What should I fix first?\".",
       "Start here for any question about what they earn, pay, spend or have left. For advice on what to fix, also call find_savings.",
     ].join(" "),
@@ -317,7 +317,7 @@ const tools = {
   }),
   explain_balance: defineTool({
     description: [
-      "Returns the balance on a future date and everything that moves it between today and then: income, each bill, daily spending and money moved to savings.",
+      "Returns the balance on a future date and everything that moves it between today and then: recurring income, each bill, dated one-off payments (datedIn, datedOut, and heldIncome which is not counted), daily spending and money moved to savings.",
       "Lists only what happens up to that day, so a bill that isn't listed comes later and didn't cause the balance.",
       "Give a date, or a month to explain its tightest day. With neither, it explains the tightest day of the next 12 months.",
       "Examples: \"Why does my balance drop in January?\" (month), \"How much will I have on 15 March?\" (date), \"When will money be tightest?\" (neither).",
