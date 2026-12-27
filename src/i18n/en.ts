@@ -28,34 +28,8 @@ export const en = {
   noVoice: "This device has no voice for this language.",
 
   // Front page
-  heroTitle: "Can I buy this?",
-  heroText: "Ask in your own language. See what a purchase or an emergency does to your goals, before you pay.",
-  heroQuestion: "Can I buy a ₹40,000 phone?",
   try: "Try with sample data",
-  seeAnswer: "Compare ways to buy",
-  showBest: "Show a day that works",
-  showToday: "Show today",
   notOn: "Not on {d}.",
-  yearUnderToday: "Pay {p} today and you drop below your {m} minimum on {n} days.",
-  yearUnder: "Pay {p} on {d} and you drop below your {m} minimum on {n} days.",
-  yearSafe: "Pay {p} on {d} and you never drop below your {m} minimum.",
-  yearDrag: "Drag the phone to any day",
-  yearLegend: "Each coin is {c}. The floor is the {m} minimum.",
-  inTotal: "{a} in total",
-  sampleNote: "Worked out for a made-up person who earns ₹65,000 a month.",
-  howTitle: "What “safe” means here",
-  howTry: "Try it on a {p} phone. Pick a way to pay.",
-  howUnder: "{u} of the next {n} days fall below {m}.",
-  howClear: "All of the next {n} days stay at {m} or more.",
-  how1: "Every day is checked",
-  how1Text: "Your pay, bills and daily spending are played forward for the next 12 months.",
-  how2: "Your minimum is kept",
-  how2Text: "You choose the balance you never want to go below. A choice is safe only if you stay above it.",
-  how3: "Goals get dates",
-  how3Text: "Each choice shows how many days sooner or later your goals arrive.",
-  languagesTitle: "Eleven languages",
-  languagesText:
-    "The app is in English, Hindi and Telugu. The other eight Indian languages cover only the main words so far. The rest shows in English.",
   footer: "PennyFlow shows what your own numbers add up to. It isn’t financial advice.",
 
   // Your own numbers
@@ -94,7 +68,6 @@ export const en = {
   errGoalRow: "Each goal needs a name, what it costs and a date.",
   errGoalPast: "Choose a date from today onwards.",
   ownBillDay: "Leave the day empty if you’re not sure. We’ll use two days after payday.",
-  openMine: "Open my numbers",
 
   // Today
   free: "Free to spend today",
@@ -150,17 +123,6 @@ export const en = {
   yearLow: "Lowest balance each month, next 12 months",
   minimumShort: "Your minimum, {a}",
 
-  colours: "Colours",
-  themeLight: "Light",
-  themeDark: "Dark",
-  themeLime: "Ivory and lime",
-  themeStation: "Station yellow",
-  themeMidnight: "Black and gold",
-  themeNeon: "Black and lime",
-  themeForest: "Green and marigold",
-  themeSky: "Navy and sky blue",
-  themeCoral: "Navy and coral",
-  themeCherry: "Black and cherry",
 
   // Asking
   hello: "What do you want to know?",

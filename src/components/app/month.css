@@ -6,10 +6,6 @@
   background: linear-gradient(var(--horizon), var(--page) min(100%, 1100px));
 }
 
-:root:not([data-theme="station"]) .month-room {
-  --horizon: color-mix(in srgb, var(--accent) 22%, var(--page));
-}
-
 .month-picker {
   width: fit-content;
 }

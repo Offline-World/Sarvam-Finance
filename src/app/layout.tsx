@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { DEFAULT_THEME, THEME_MENU, themeScript } from "@/components/app/theme-names";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -18,12 +17,8 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // The script below may change the theme before React starts, so the two can differ here.
-    <html lang="en" data-theme={DEFAULT_THEME} className={fontVariables} suppressHydrationWarning>
-      <body>
-        {THEME_MENU && <script dangerouslySetInnerHTML={{ __html: themeScript }} />}
-        {children}
-      </body>
+    <html lang="en" className={fontVariables}>
+      <body>{children}</body>
     </html>
   );
 }
