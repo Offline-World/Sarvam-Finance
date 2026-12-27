@@ -1,6 +1,7 @@
 import { addDays, daysBetween, type ISODate } from "./dates";
 import { forecast, isSafe } from "./forecast";
 import { forecastSaving } from "./goals";
+import { monthlyTakeHome } from "./safety";
 import type { Cut, Entry, Flexibility, Habit, MoneyState, Payment } from "./types";
 
 export const DAYS_PER_MONTH = 365 / 12;
@@ -32,11 +33,11 @@ export function habitsFromEntries(entries: Entry[], today: ISODate, categories: 
 
 /** What is left in a normal month after bills and daily spending, before saving. Can be negative. */
 export function monthlySurplus(state: MoneyState): number {
-  const fixed = state.recurring
-    .filter((item) => !item.endsOn || item.endsOn > state.today)
-    .reduce((sum, item) => sum + (item.direction === "in" ? item.amount : -item.amount), 0);
+  const bills = state.recurring
+    .filter((item) => item.direction === "out" && (!item.endsOn || item.endsOn > state.today))
+    .reduce((sum, item) => sum + item.amount, 0);
   const daily = state.habits.reduce((sum, habit) => sum + habit.perDay, 0) * DAYS_PER_MONTH;
-  return Math.floor(fixed - daily);
+  return Math.floor(monthlyTakeHome(state) - bills - daily);
 }
 
 /** Every single change the user has said they could make. */

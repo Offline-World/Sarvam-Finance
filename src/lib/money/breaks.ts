@@ -64,36 +64,57 @@ export function planBreak(state: MoneyState, request: BreakRequest): BreakPlan {
   const checkDays = beforeDays.filter((day) => day.date <= window.safeThrough);
   const spare = wholeRupeeHeadroom(lowestPoint(checkDays).low, state.minimumBalance);
 
-  const fromSpare: Taken = { from: "spare", name: "Spare money", amount: spare };
   const fromReserve: Taken = { from: "reserve", name: "Emergency reserve", amount: state.reserve.saved };
   const fromGoals: Taken[] = [...state.goals]
     .sort((a, b) => b.wantedBy.localeCompare(a.wantedBy))
     .map((goal) => ({ from: "goal", goalId: goal.id, name: goal.name, amount: goal.saved }));
   const sources: Record<BreakType, Taken[]> = {
-    emergency: [fromSpare, fromReserve, ...fromGoals],
-    urgent: [fromSpare, ...fromGoals, ...(request.allowReserve ? [fromReserve] : [])],
-    treat: [fromSpare, ...(request.allowGoals ? fromGoals : [])],
+    emergency: [fromReserve, ...fromGoals],
+    urgent: [...fromGoals, ...(request.allowReserve ? [fromReserve] : [])],
+    treat: request.allowGoals ? fromGoals : [],
   };
 
-  let uncovered = amount;
-  const taken: Taken[] = [];
-  for (const source of sources[type]) {
-    const used = Math.min(source.amount, uncovered);
-    if (used > 0) taken.push({ ...source, amount: used });
-    uncovered -= used;
+  const preview = (cash: number) => {
+    const spareUsed = Math.min(cash, amount);
+    const taken: Taken[] = spareUsed > 0 ? [{ from: "spare", name: "Spare money", amount: spareUsed }] : [];
+    let uncovered = amount - spareUsed;
+    for (const source of sources[type]) {
+      const used = Math.min(source.amount, uncovered);
+      if (used > 0) taken.push({ ...source, amount: used });
+      uncovered -= used;
+    }
+
+    const usedFrom = (match: (item: Taken) => boolean) =>
+      taken.filter(match).reduce((sum, item) => sum + item.amount, 0);
+    const afterState: MoneyState = {
+      ...state,
+      balance: state.balance - spareUsed,
+      reserve: { ...state.reserve, saved: state.reserve.saved - usedFrom((t) => t.from === "reserve") },
+      goals: state.goals.map((goal) => ({ ...goal, saved: goal.saved - usedFrom((t) => t.goalId === goal.id) })),
+    };
+    const afterDays = forecast(afterState, { through: window.warningThrough });
+    return { taken, uncovered, afterState, afterDays };
+  };
+
+  const safe = (days: Day[]) => isSafe(state, days.filter((day) => day.date <= window.safeThrough));
+  let funding = preview(spare);
+  if (spare > 0 && !safe(funding.afterDays)) {
+    // Withdrawals can restart saving. Shifting a rupee out of cash adds at most a rupee to future refills.
+    let low = 0;
+    let high = spare - 1;
+    funding = preview(low);
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      const candidate = preview(middle);
+      if (safe(candidate.afterDays)) {
+        low = middle;
+        funding = candidate;
+      } else {
+        high = middle - 1;
+      }
+    }
   }
-
-  const usedFrom = (match: (item: Taken) => boolean) =>
-    taken.filter(match).reduce((sum, item) => sum + item.amount, 0);
-  const spareUsed = usedFrom((t) => t.from === "spare");
-  const afterState: MoneyState = {
-    ...state,
-    balance: state.balance - spareUsed,
-    reserve: { ...state.reserve, saved: state.reserve.saved - usedFrom((t) => t.from === "reserve") },
-    goals: state.goals.map((goal) => ({ ...goal, saved: goal.saved - usedFrom((t) => t.goalId === goal.id) })),
-  };
-  // Reserve and goal money is already outside the balance, so only spare money moves the cash flow line.
-  const afterDays = forecast(afterState, { through: window.warningThrough });
+  const { taken, uncovered, afterState, afterDays } = funding;
   const beforeSaving = forecastSaving(state);
   const extraToRestoreDates = extraToCatchUp(afterState, beforeSaving);
   const restoredCap = extraToRestoreDates ?? remainingSavings(afterState);

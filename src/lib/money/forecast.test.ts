@@ -45,6 +45,19 @@ describe("forecast", () => {
     expect(on(state, "2027-01-01")).toMatchObject({ low: -5_000, balance: 45_000 });
     expect(isSafe(state, forecast(state))).toBe(false);
   });
+  it("skips dated pay for three months while keeping bills and resuming pay at the cutoff", () => {
+    const state = person({ recurring: [], dated: [
+      { id: "week-1", name: "Weekly payout", direction: "in", amount: 5_200, date: "2026-12-28" },
+      { id: "repair", name: "Repair", direction: "out", amount: 3_000, date: "2027-01-05" },
+      { id: "week-2", name: "Weekly payout", direction: "in", amount: 5_200, date: "2027-03-24" },
+      { id: "week-3", name: "Weekly payout", direction: "in", amount: 5_200, date: "2027-03-25" },
+    ] });
+    const after = forecast(state, { monthsWithoutIncome: 3 });
+    expect(on(state, "2026-12-28").balance).toBe(15_200);
+    expect(after.find((day) => day.date === "2026-12-28")?.balance).toBe(10_000);
+    expect(after.find((day) => day.date === "2027-03-24")?.balance).toBe(7_000);
+    expect(after.find((day) => day.date === "2027-03-25")?.balance).toBe(12_200);
+  });
   it("sees a shortfall late in the year", () => {
     const state = person({ recurring: [{ ...salary, amount: 19_000 }, rent] });
     expect(spareMoney(state)).toBe(0);

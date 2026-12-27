@@ -24,7 +24,7 @@ export function deliverySampleState(
       { id: "bike", name: "Bike EMI", direction: "out", amount: 2_900, day: 10, flexibility: "fixed" },
     ],
     habits: [{ id: "fuel-food", name: "Fuel and food", perDay: 420, flexibility: "fixed" }],
-    dated: Array.from({ length: 53 }, (_, week) => ({
+    dated: Array.from({ length: 160 }, (_, week) => ({
       id: `week-${week + 1}`,
       name: `Week ${week + 1} payout`,
       direction: "in" as const,

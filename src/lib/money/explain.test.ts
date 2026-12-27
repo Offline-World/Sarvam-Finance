@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from "./explain";
 import { SAMPLE_TODAY, sampleState } from "./sample";
-import { BUSINESS_PAYROLL_DATE, businessSampleState } from "./samples";
+import { BUSINESS_PAYROLL_DATE, businessSampleState, deliverySampleState } from "./samples";
 import type { MoneyState } from "./types";
 
 const sample = sampleState(SAMPLE_TODAY);
@@ -22,6 +22,16 @@ describe("overview", () => {
     expect(bills[0]).toMatchObject({ name: "Rent", perMonth: 16_000, dayOfMonth: 3 });
     expect(sum).toMatchObject({ income: 65_000, bills: 32_800, leftBeforeSaving: 18_208, leftAfterSaving: 3_208 });
     expect(sum.income - sum.bills - sum.dailySpending).toBe(sum.leftBeforeSaving);
+  });
+
+  it("averages the rider's upcoming payouts and leaves held income out", () => {
+    const rider = deliverySampleState(SAMPLE_TODAY);
+    rider.dated!.push({ id: "held", name: "Held payout", direction: "in", amount: 12_000, date: "2027-01-03", held: true });
+
+    expect(moneyOverview(rider)).toMatchObject({
+      safeToSpendToday: 80,
+      monthlyTotals: { income: 22_533, bills: 7_400, dailySpending: 12_775, leftBeforeSaving: 2_358 },
+    });
   });
 });
 
