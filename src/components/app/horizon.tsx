@@ -3,7 +3,7 @@ import { forecast } from "@/lib/money/forecast";
 import { monthlyLows } from "./plan";
 import type { AppView } from "./use-app";
 
-/** The person's own year of balances, standing behind the glass panels. Decoration only: Today has the readable one. */
+/** The person's own year of balances, standing behind the panels. Decoration only: Today has the readable one. */
 export function Horizon({ view: { state } }: { view: Pick<AppView, "state"> }) {
   const line = useMemo(() => {
     const lows = monthlyLows(state, forecast(state)).map((day) => Math.max(0, day.low));

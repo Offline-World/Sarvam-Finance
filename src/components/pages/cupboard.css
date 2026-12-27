@@ -20,7 +20,7 @@
   min-height: 250px;
   width: 100%;
   padding: 0 4% max(16px, 2.5%) 9%;
-  border-radius: 6px;
+  border-radius: 4px;
   /* The first picture has no size. It is here so the open file has already loaded when it is needed. */
   background:
     url("/papers/file-open.webp") 0 0 / 0 0 no-repeat,
@@ -124,18 +124,21 @@
   }
 }
 
-/* A slip of paper showing above the file, when something in it needs the person. */
+/* A flap above the file. It turns from "Reading" to what the person has to check. */
 .file-slip {
   position: absolute;
   right: 14%;
   bottom: calc(100% - 6px);
   padding: 5px 10px 9px;
-  border-radius: 3px 3px 0 0;
-  background: #fff3d2;
-  font-size: clamp(13px, 1.3cqw, 17px);
+  border-radius: 2px 2px 0 0;
+  background: var(--flap);
+  color: var(--flap-tight);
+  font-family: var(--display);
+  font-size: clamp(15px, 1.6cqw, 22px);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
+  animation: flap-turn 0.4s ease-out;
 }
 
 /* The open file. Its sheet of paper is the middle 49.6% of the picture, so narrow screens zoom in on it. */

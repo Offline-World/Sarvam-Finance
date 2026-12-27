@@ -1,7 +1,7 @@
-export const themes = ["lime", "midnight", "neon", "forest", "sky", "coral", "cherry"] as const;
+export const themes = ["station", "midnight", "neon", "forest", "sky", "coral", "cherry"] as const;
 export type Theme = (typeof themes)[number];
 /** The only light one; the rest are dark. */
-export const LIGHT_THEME: Theme = "lime";
+export const LIGHT_THEME: Theme = "station";
 export const DEFAULT_THEME: Theme = LIGHT_THEME;
 export const THEME_KEY = "sarvam-finance-theme";
 

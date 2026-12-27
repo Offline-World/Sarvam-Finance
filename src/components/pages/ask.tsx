@@ -99,7 +99,7 @@ function Ask({ view }: { view: AppView }) {
         {!asked && (
           <div className="chat-empty">
             <h2 className="verdict">{t("hello")}</h2>
-            <p className="lead">{t("helloHelp")}</p>
+            <p className="lead">{t(app.role === "business" ? "dispatchHelp" : "helloHelp")}</p>
             <Starters view={view} ask={ask} />
           </div>
         )}
