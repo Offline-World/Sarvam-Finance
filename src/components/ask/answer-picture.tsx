@@ -1,0 +1,140 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { formatMoney } from "@/i18n";
+import { withDated } from "@/lib/money/dispatch";
+import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check";
+import { whatIf, type Change } from "@/lib/money/explain";
+import type { MoneyState } from "@/lib/money/types";
+import { DispatchBoard } from "../dispatch/board";
+import { dispatchRows } from "../dispatch/rows";
+import type { Turn } from "../app/store";
+import type { AppView } from "../app/use-app";
+import { SlowWeekPicture } from "./slow-week-picture";
+import "../dispatch/dispatch.css";
+import "./answer-picture.css";
+
+/**
+ * What an answer in words can be shown as. The assistant only picks the tool and its inputs. Every figure here is
+ * worked out again by the money engine from those inputs and the numbers the person had when they asked.
+ */
+export type Picture =
+  | { kind: "dispatch"; request: DispatchRequest }
+  | { kind: "slowWeek"; drop?: number }
+  | { kind: "whatIf"; change: Change };
+
+export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn: Turn; view: AppView }) {
+  switch (picture.kind) {
+    case "dispatch":
+      return <DispatchPicture request={picture.request} state={turn.state} view={view} />;
+    case "slowWeek":
+      return <SlowWeekPicture drop={picture.drop} state={turn.state} view={view} />;
+    case "whatIf":
+      return <WhatIfPicture change={picture.change} state={turn.state} view={view} />;
+  }
+}
+
+/** The station's signal, small: arm down on green when it is safe, level on red when it isn't. */
+export function SignalMark({ safe, t }: { safe: boolean; t: AppView["t"] }) {
+  return (
+    <span className="signal-mark" data-safe={safe || undefined}>
+      <svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
+        <path d="M11 6V42M5 42H17" stroke="var(--ink)" strokeWidth="4" fill="none" />
+        <g transform={safe ? "rotate(42 11 13)" : undefined}>
+          <path d="M11 13H31" stroke="var(--signal-arm)" strokeWidth="8" />
+        </g>
+        <circle cx="11" cy="13" r="6.500" fill="var(--signal-lamp)" stroke="var(--ink)" strokeWidth="2.500" />
+      </svg>
+      {t(safe ? "safe" : "notSafe")}
+    </span>
+  );
+}
+
+/** The next payments, what payday leaves, and what could be paid instead. */
+function DispatchPicture({ request, state, view }: { request: DispatchRequest; state: MoneyState; view: AppView }) {
+  const router = useRouter();
+  const { t, date, app } = view;
+  const check = dispatchCheck(state, request);
+  if (check.status !== "ok") return null;
+  const { before, after, mostToPayIfOnlyOneIsLowered: options } = check.facts;
+  const plan = (request.changes ?? []).reduce(
+    (changed, { id, released, ...change }) => withDated(changed, id, { ...change, ...(released !== undefined && { held: !released }) }),
+    state,
+  );
+  const days = after ? [{ name: t("picPlanned"), day: before }, { name: t("picChanged"), day: after }] : [{ name: null, day: before }];
+  const lower = !after && before.short > 0 ? options.filter(({ amount, planned }) => amount > 0 && amount < planned) : [];
+  return (
+    <figure className="picture">
+      <DispatchBoard view={view} rows={dispatchRows(plan, app.orders, request.date)} onOrder={() => router.push("/dispatch")} />
+      <div className="picture-days">
+        {days.map(({ name, day }) => (
+          <div key={name ?? "now"}>
+            <p>{name ? `${name} · ` : ""}{t("leftOn", { d: date(day.date, { day: "numeric", month: "long" }) })}</p>
+            <p className="picture-amount" data-low={day.short > 0 || undefined}>{formatMoney(day.left)}</p>
+            <SignalMark safe={day.short === 0} t={t} />
+          </div>
+        ))}
+      </div>
+      {lower.length > 0 && (
+        // Each amount only works if the other payment stays as it is, so they are joined by "or".
+        <ul className="picture-instead">
+          {lower.map(({ id, name, planned, amount }, i) => (
+            <li key={id}>
+              {i > 0 && <b className="picture-or">{t("picOr")}</b>}
+              <span>{name}</span>
+              <span className="picture-bar" aria-hidden="true"><i style={{ width: `${(100 * amount) / planned}%` }} /></span>
+              <strong>{t("picAtMost", { a: formatMoney(amount) })}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </figure>
+  );
+}
+
+/** The month and the tightest day, as planned and after the change, on one scale. */
+function WhatIfPicture({ change, state, view }: { change: Change; state: MoneyState; view: AppView }) {
+  const { t, date } = view;
+  const { before, after, goalDatesIfSavingsStayTheSame: same, ifTheExtraMoneyIsAlsoSaved: saved } = whatIf(state, change);
+  if (!before.tightestDay || !after.tightestDay) return null;
+  const groups = [
+    { name: t("picEachMonth"), minimum: 0, rows: [before, after].map((plan) => ({ amount: plan.leftEachMonthAfterSaving, note: null })) },
+    { name: t("picTightest"), minimum: state.minimumBalance, rows: [before, after].map(({ tightestDay }) => ({ amount: tightestDay!.amount, note: date(tightestDay!.date) })) },
+  ];
+  const amounts = groups.flatMap(({ rows, minimum }) => [...rows.map(({ amount }) => amount), minimum]);
+  const low = Math.min(0, ...amounts);
+  const high = Math.max(1, ...amounts);
+  const place = (amount: number) => (100 * (amount - low)) / (high - low);
+  const goals = (saved ?? same).goals.filter(({ plannedDate, newDate }) => plannedDate !== newDate);
+  return (
+    <figure className="picture">
+      {groups.map(({ name, minimum, rows }) => (
+        <section key={name} className="picture-compare">
+          <h3>{name}</h3>
+          {rows.map(({ amount, note }, i) => (
+            <div key={i} data-changed={i === 1 || undefined} data-low={amount < minimum || undefined}>
+              <span>{t(i === 0 ? "picPlanned" : "picChanged")}{note && `, ${note}`}</span>
+              <span className="picture-track" aria-hidden="true">
+                <i style={{ left: `${place(Math.min(0, amount))}%`, width: `${place(Math.max(0, amount)) - place(Math.min(0, amount))}%` }} />
+                {minimum > 0 && <u style={{ left: `${place(minimum)}%` }} />}
+              </span>
+              <strong>{formatMoney(amount)}</strong>
+            </div>
+          ))}
+          {minimum > 0 && <p className="muted small picture-minimum">{t("minimumShort", { a: formatMoney(minimum) })}</p>}
+        </section>
+      ))}
+      <SignalMark safe={after.staysAboveMinimum} t={t} />
+      {goals.length > 0 && (
+        <ul className="picture-goals">
+          {goals.map(({ id, name, plannedDate, newDate }) => (
+            <li key={id}>
+              <span>{name}</span>
+              <span><s>{date(plannedDate)}</s> <span aria-hidden="true">→</span> <strong>{newDate ? date(newDate) : t("never")}</strong></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </figure>
+  );
+}

@@ -159,7 +159,8 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
           />
         )}
       </div>
-      <BalanceChart view={view} state={state} days={days} height={height} />
+      <p className="overview-graph">{t("todayGraph")}</p>
+      <BalanceChart view={view} state={state} days={days} height={height} namePayment />
     </div>
   );
 }

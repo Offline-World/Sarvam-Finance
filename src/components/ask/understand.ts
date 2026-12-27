@@ -4,6 +4,7 @@ import { figureAsked, monthNamed, ON_A_RETURN, TAX_TAKEN, yearNamed } from "@/do
 import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
 import type { DispatchRequest } from "@/lib/money/dispatch-check";
+import type { Picture } from "./answer-picture";
 import { coversPrice, type PurchaseRequest } from "@/lib/money/purchase";
 import type { Dated } from "@/lib/money/types";
 import { paperField } from "../app/payslip";
@@ -26,7 +27,7 @@ export type Understood =
   | { tool: "expense"; draft: ExpenseDraft }
   | { tool: "clarify"; about: Clarify; choices: number[] }
   /** Only words, in the turn's reply. Keep dispatch inputs for confirmation and follow-ups. */
-  | { tool: "message"; dispatch?: DispatchInputs }
+  | { tool: "message"; dispatch?: DispatchInputs; picture?: Picture }
   | { tool: "failed"; code: Failure; canRetry: boolean; transcript?: string };
 
 export type DispatchInputs = DispatchRequest;

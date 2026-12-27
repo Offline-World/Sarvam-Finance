@@ -128,7 +128,8 @@ export function HomeVoice({ view, onMoment }: Props) {
           </button>
         </span>
         <span className="muted" role="status">
-          {workingId ? translate(language, reached.at(-1) ?? "status.understanding") : dictation.note}
+          {/* While it waits for Yes, nothing is being worked on. */}
+          {check ? null : workingId ? translate(language, reached.at(-1) ?? "status.understanding") : dictation.note}
         </span>
         {workingId && <Button onClick={stop}>{t("cancel")}</Button>}
       </div>

@@ -17,7 +17,8 @@ export interface DispatchFacts {
   shortEarlier: DayCheck | null;
   changedDays: { date: ISODate; endBalance: number }[];
   held: { id: string; name: string; amount: number }[];
-  mostToPay: { id: string; name: string; planned: number; amount: number }[];
+  /** Alternatives, never a set: each `amount` holds only while the payments in `whilePayingInFull` go out whole. */
+  mostToPayIfOnlyOneIsLowered: { id: string; name: string; planned: number; amount: number; whilePayingInFull: { name: string; amount: number }[] }[];
   mostToPayKeepsThrough: ISODate;
 }
 
@@ -74,13 +75,17 @@ export function dispatchCheck(state: MoneyState, { date: day, changes = [] }: Di
       changedDays: days.map((date) => ({ date, endBalance: balances.find((one) => one.date === date)!.balance })),
       held: (state.dated ?? []).filter((item) => item.held && item.direction === "in")
         .map(({ id, name, amount }) => ({ id, name, amount })),
-      mostToPay: outgoing
+      mostToPayIfOnlyOneIsLowered: outgoing
         .filter((item) => item.date <= day)
         .sort((a, b) => a.date.localeCompare(b.date))
         .map(({ id, name }) => {
           // The most it can be is worked out against its planned amount, not a smaller one being tried.
           const planned = state.dated!.find((item) => item.id === id)!.amount;
-          return { id, name, planned, amount: mostToPay(withDated(changed, id, { amount: planned }), id, keepsThrough) };
+          return {
+            id, name, planned,
+            amount: mostToPay(withDated(changed, id, { amount: planned }), id, keepsThrough),
+            whilePayingInFull: outgoing.filter((other) => other.id !== id).map((other) => ({ name: other.name, amount: other.amount })),
+          };
         }),
       mostToPayKeepsThrough: keepsThrough,
     },

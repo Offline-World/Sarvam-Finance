@@ -1,7 +1,7 @@
 import type { Language } from "./languages";
 
-/** Words for the check_dispatch sentence in financeAnswers. */
-export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" | "above" | "endDay" | "atMost", string>> = {
+/** Words for the check_dispatch sentence in financeAnswers. `orAtMost` follows `atMost`: only one of the two payments can be lowered to its amount. */
+export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" | "above" | "endDay" | "atMost" | "orAtMost", string>> = {
   en: {
     changed: "With that change:",
     left: "On {date} you’d have {amount} left.",
@@ -9,6 +9,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "That keeps your minimum balance.",
     endDay: "By the end of {date} you’d have {amount}.",
     atMost: "To keep your minimum by changing only {name}, pay at most {amount}.",
+    orAtMost: "Or change only {name} instead, and pay at most {amount}.",
   },
   hi: {
     changed: "इस बदलाव के साथ:",
@@ -17,6 +18,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "आपका मिनिमम बैलेंस बचा रहेगा।",
     endDay: "{date} को दिन के आखिर में आपके पास {amount} होंगे।",
     atMost: "सिर्फ़ {name} बदलकर मिनिमम बचाना हो, तो ज़्यादा से ज़्यादा {amount} दें।",
+    orAtMost: "या फिर इसकी जगह सिर्फ़ {name} बदलें और ज़्यादा से ज़्यादा {amount} दें।",
   },
   te: {
     changed: "ఈ మార్పుతో:",
@@ -25,6 +27,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "మీ మినిమమ్ బ్యాలెన్స్ అలాగే ఉంటుంది.",
     endDay: "{date} రోజు చివరికి మీ దగ్గర {amount} ఉంటుంది.",
     atMost: "{name} ఒక్కటే మార్చి మినిమమ్ ఉంచాలంటే, గరిష్టంగా {amount} కట్టండి.",
+    orAtMost: "లేదా దాని బదులు {name} ఒక్కటే మార్చి, గరిష్టంగా {amount} కట్టండి.",
   },
   ta: {
     changed: "இந்த மாற்றத்துடன்:",
@@ -33,6 +36,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "குறைந்தபட்ச பேலன்ஸ் அப்படியே இருக்கும்.",
     endDay: "{date} நாள் முடிவில் உங்களிடம் {amount} இருக்கும்.",
     atMost: "{name} மட்டும் மாற்றி குறைந்தபட்சத்தைக் காக்க, அதிகபட்சம் {amount} செலுத்துங்கள்.",
+    orAtMost: "அல்லது அதற்குப் பதிலாக {name} மட்டும் மாற்றி, அதிகபட்சம் {amount} செலுத்துங்கள்.",
   },
   kn: {
     changed: "ಈ ಬದಲಾವಣೆಯೊಂದಿಗೆ:",
@@ -41,6 +45,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "ಕನಿಷ್ಠ ಬ್ಯಾಲೆನ್ಸ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
     endDay: "{date} ರ ದಿನದ ಕೊನೆಯಲ್ಲಿ ನಿಮ್ಮ ಬಳಿ {amount} ಇರುತ್ತದೆ.",
     atMost: "{name} ಮಾತ್ರ ಬದಲಿಸಿ ಕನಿಷ್ಠ ಮಿತಿ ಉಳಿಸಲು, ಗರಿಷ್ಠ {amount} ಪಾವತಿಸಿ.",
+    orAtMost: "ಅಥವಾ ಅದರ ಬದಲು {name} ಮಾತ್ರ ಬದಲಿಸಿ, ಗರಿಷ್ಠ {amount} ಪಾವತಿಸಿ.",
   },
   ml: {
     changed: "ഈ മാറ്റത്തോടെ:",
@@ -49,6 +54,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "കുറഞ്ഞ ബാലൻസ് നിലനിൽക്കും.",
     endDay: "{date}ന് ദിവസാവസാനം നിങ്ങളുടെ കൈയിൽ {amount} ഉണ്ടാകും.",
     atMost: "{name} മാത്രം മാറ്റി കുറഞ്ഞ പരിധി നിലനിർത്താൻ, പരമാവധി {amount} നൽകുക.",
+    orAtMost: "അല്ലെങ്കിൽ അതിനു പകരം {name} മാത്രം മാറ്റി, പരമാവധി {amount} നൽകുക.",
   },
   mr: {
     changed: "या बदलासह:",
@@ -57,6 +63,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "किमान बॅलन्स कायम राहील.",
     endDay: "{date} रोजी दिवसाअखेर तुमच्याकडे {amount} असतील.",
     atMost: "फक्त {name} बदलून किमान मर्यादा राखायची असेल, तर जास्तीत जास्त {amount} द्या.",
+    orAtMost: "किंवा त्याऐवजी फक्त {name} बदलून जास्तीत जास्त {amount} द्या.",
   },
   bn: {
     changed: "এই পরিবর্তন হলে:",
@@ -65,6 +72,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "ন্যূনতম ব্যালেন্স বজায় থাকবে।",
     endDay: "{date} তারিখে দিনের শেষে আপনার কাছে {amount} থাকবে।",
     atMost: "শুধু {name} বদলে ন্যূনতম সীমা রাখতে হলে সর্বাধিক {amount} দিন।",
+    orAtMost: "অথবা তার পরিবর্তে শুধু {name} বদলে সর্বাধিক {amount} দিন।",
   },
   gu: {
     changed: "આ ફેરફાર સાથે:",
@@ -73,6 +81,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "લઘુતમ બેલેન્સ જળવાઈ રહેશે.",
     endDay: "{date}ના દિવસના અંતે તમારી પાસે {amount} હશે.",
     atMost: "ફક્ત {name} બદલીને લઘુતમ મર્યાદા જાળવવી હોય તો વધુમાં વધુ {amount} ચૂકવો.",
+    orAtMost: "અથવા તેના બદલે ફક્ત {name} બદલીને વધુમાં વધુ {amount} ચૂકવો.",
   },
   pa: {
     changed: "ਇਸ ਬਦਲਾਅ ਨਾਲ:",
@@ -81,6 +90,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "ਘੱਟੋ-ਘੱਟ ਬੈਲੇਂਸ ਕਾਇਮ ਰਹੇਗਾ।",
     endDay: "{date} ਨੂੰ ਦਿਨ ਦੇ ਅੰਤ ਤੱਕ ਤੁਹਾਡੇ ਕੋਲ {amount} ਹੋਣਗੇ।",
     atMost: "ਸਿਰਫ਼ {name} ਬਦਲ ਕੇ ਘੱਟੋ-ਘੱਟ ਹੱਦ ਰੱਖਣੀ ਹੋਵੇ ਤਾਂ ਵੱਧ ਤੋਂ ਵੱਧ {amount} ਦਿਓ।",
+    orAtMost: "ਜਾਂ ਇਸ ਦੀ ਥਾਂ ਸਿਰਫ਼ {name} ਬਦਲ ਕੇ ਵੱਧ ਤੋਂ ਵੱਧ {amount} ਦਿਓ।",
   },
   or: {
     changed: "ଏହି ପରିବର୍ତ୍ତନ ସହ:",
@@ -89,6 +99,7 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     above: "ସର୍ବନିମ୍ନ ବାଲାନ୍ସ ବଜାୟ ରହିବ।",
     endDay: "{date}ରେ ଦିନ ଶେଷରେ ଆପଣଙ୍କ ପାଖରେ {amount} ରହିବ।",
     atMost: "କେବଳ {name} ବଦଳାଇ ସର୍ବନିମ୍ନ ସୀମା ରଖିବାକୁ ହେଲେ ସର୍ବାଧିକ {amount} ଦିଅନ୍ତୁ।",
+    orAtMost: "କିମ୍ବା ତା ବଦଳରେ କେବଳ {name} ବଦଳାଇ ସର୍ବାଧିକ {amount} ଦିଅନ୍ତୁ।",
   },
 };
 
@@ -170,5 +181,64 @@ export const slowWeekCopy: Record<Language, Record<"payout" | "drops" | "tightes
     tightest: "ସବୁଠାରୁ କମ୍ ଟଙ୍କା ଥିବା ଦିନ {date}। ସେଦିନ ବାଲାନ୍ସ {amount}।",
     needed: "ସର୍ବନିମ୍ନ ସୀମା ରଖିବାକୁ ଆଉ {amount} ଦରକାର।",
     safe: "ତଥାପି {date} ପର୍ଯ୍ୟନ୍ତ ସର୍ବନିମ୍ନ ବାଲାନ୍ସ ବଜାୟ ରହିବ।",
+  },
+};
+
+/** Words for upcomingAnswer in financeAnswers: one payment each. `held` is money coming in that something is stopping. */
+export const upcomingCopy: Record<Language, Record<"out" | "in" | "held", string>> = {
+  en: {
+    out: "{name}: {amount} goes out on {date}.",
+    in: "{name}: {amount} comes in on {date}.",
+    held: "{name}: {amount} is due to come in on {date}, but it’s still on hold.",
+  },
+  hi: {
+    out: "{name}: {date} को {amount} देने हैं।",
+    in: "{name}: {date} को {amount} आएंगे।",
+    held: "{name}: {date} को {amount} आने हैं, लेकिन यह पेमेंट अभी अटका है।",
+  },
+  te: {
+    out: "{name}: {date} రోజు {amount} కట్టాలి.",
+    in: "{name}: {date} రోజు {amount} వస్తుంది.",
+    held: "{name}: {date} రోజు {amount} రావాలి, కానీ ఈ పేమెంట్ ఇంకా ఆగి ఉంది.",
+  },
+  ta: {
+    out: "{name}: {date} அன்று {amount} செலுத்த வேண்டும்.",
+    in: "{name}: {date} அன்று {amount} வரும்.",
+    held: "{name}: {date} அன்று {amount} வர வேண்டும், ஆனால் இந்தப் பேமெண்ட் இன்னும் நிறுத்தப்பட்டுள்ளது.",
+  },
+  kn: {
+    out: "{name}: {date} ರಂದು {amount} ಪಾವತಿಸಬೇಕು.",
+    in: "{name}: {date} ರಂದು {amount} ಬರುತ್ತದೆ.",
+    held: "{name}: {date} ರಂದು {amount} ಬರಬೇಕು, ಆದರೆ ಈ ಪಾವತಿ ಇನ್ನೂ ತಡೆಯಲ್ಲಿದೆ.",
+  },
+  ml: {
+    out: "{name}: {date}ന് {amount} നൽകണം.",
+    in: "{name}: {date}ന് {amount} കിട്ടും.",
+    held: "{name}: {date}ന് {amount} കിട്ടേണ്ടതാണ്, പക്ഷേ ഈ പേയ്‌മെന്റ് ഇപ്പോഴും തടഞ്ഞിരിക്കുകയാണ്.",
+  },
+  mr: {
+    out: "{name}: {date} रोजी {amount} द्यायचे आहेत.",
+    in: "{name}: {date} रोजी {amount} येतील.",
+    held: "{name}: {date} रोजी {amount} यायचे आहेत, पण हे पेमेंट अजून अडकले आहे.",
+  },
+  bn: {
+    out: "{name}: {date} তারিখে {amount} দিতে হবে।",
+    in: "{name}: {date} তারিখে {amount} আসবে।",
+    held: "{name}: {date} তারিখে {amount} আসার কথা, কিন্তু এই পেমেন্ট এখনও আটকে আছে।",
+  },
+  gu: {
+    out: "{name}: {date}ના રોજ {amount} ચૂકવવાના છે.",
+    in: "{name}: {date}ના રોજ {amount} આવશે.",
+    held: "{name}: {date}ના રોજ {amount} આવવાના છે, પણ આ પેમેન્ટ હજુ અટકેલું છે.",
+  },
+  pa: {
+    out: "{name}: {date} ਨੂੰ {amount} ਦੇਣੇ ਹਨ।",
+    in: "{name}: {date} ਨੂੰ {amount} ਆਉਣਗੇ।",
+    held: "{name}: {date} ਨੂੰ {amount} ਆਉਣੇ ਹਨ, ਪਰ ਇਹ ਪੇਮੈਂਟ ਅਜੇ ਅਟਕੀ ਹੋਈ ਹੈ।",
+  },
+  or: {
+    out: "{name}: {date}ରେ {amount} ଦେବାକୁ ହେବ।",
+    in: "{name}: {date}ରେ {amount} ଆସିବ।",
+    held: "{name}: {date}ରେ {amount} ଆସିବା କଥା, କିନ୍ତୁ ଏହି ପେମେଣ୍ଟ ଏବେ ବି ଅଟକି ରହିଛି।",
   },
 };
