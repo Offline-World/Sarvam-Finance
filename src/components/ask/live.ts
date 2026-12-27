@@ -46,6 +46,7 @@ export async function askServer(question: Question, signal: AbortSignal, onStage
       language: app.language,
       input: { kind: "text", text },
       state,
+      role: app.role,
       sample: app.mode === "sample",
       // Pointing at a paper means the answer can only come from that one.
       payslips: pointedAt.length > 0 ? pointedAt : papers,

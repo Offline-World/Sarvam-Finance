@@ -56,6 +56,12 @@ describe("asking the server", () => {
     expect(answer).toMatchObject({ result: { tool: "forecast" }, reply: { speech: expect.any(String) } });
     expect(answer.reply?.text).toContain(`₹${free.toLocaleString("en-IN")}`);
   });
+  it("says which role is asking, so a shop isn't answered like a person", async () => {
+    const sent = vi.fn(async (url: string, init: RequestInit) => (url && init ? new Response(null, { status: 503 }) : Response.error()));
+    vi.stubGlobal("fetch", sent);
+    await ask("How much can I spend?", sampleApp("business", "en"));
+    expect(JSON.parse(String(sent.mock.calls[0][1].body))).toMatchObject({ role: "business", sample: true });
+  });
   it("drops a goal the model guessed, and keeps one that was named", async () => {
     decide("check_purchase", { price: 60_000, goalId: "laptop" });
     expect((await answered("Can I buy a phone for 60,000?")).result).toEqual({ tool: "purchase", inputs: { price: 60_000 }, wantsEmi: false });
