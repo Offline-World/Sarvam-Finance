@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, GET, OPTIONS, POST } from "../app/api/mcp/route";
+import { sampleStateForRole } from "../lib/money/samples";
 import { MAX_AMOUNT } from "./state";
 import { runTool } from "./tools";
 
@@ -132,6 +133,18 @@ describe("tools/call", () => {
     ["what_if", { plan: "me", amounts: [{ id: "gym", perMonth: 0 }] }],
   ])("runs %s", async (name, args) => {
     expect(await call(name, args)).toMatchObject({ isError: false, structuredContent: { plan: args.plan } });
+  });
+
+  it("keeps every answer short, and says when dated payments were left out", async () => {
+    for (const plan of ["me", "delivery", "business"]) {
+      const { facts } = (await call("get_overview", { plan })).structuredContent;
+      expect(JSON.stringify(facts).length).toBeLessThan(4_000);
+      expect(facts.datedPayments.length).toBeLessThanOrEqual(8);
+    }
+    const { facts } = (await call("get_overview", { plan: "delivery" })).structuredContent;
+    const all = sampleStateForRole("delivery").dated!.map(({ date }) => date).sort();
+    expect(facts.datedPayments.map(({ date }: { date: string }) => date)).toEqual(all.slice(0, 8));
+    expect(facts.laterDatedPaymentsNotListed).toBe(all.length - 8);
   });
 
   it("starts from the untouched sample every time", async () => {
