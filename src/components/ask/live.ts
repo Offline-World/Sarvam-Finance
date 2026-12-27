@@ -143,6 +143,9 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       if (!field) throw new Error("The payslip answer has no known figure");
       return { tool: "document", field, paperId: documentId };
     }
+    // No card to draw yet, so the written answer is shown.
+    case "check_dispatch":
+      return { tool: "message" };
     default:
       throw new Error(`The page has no card for ${tool}`);
   }
