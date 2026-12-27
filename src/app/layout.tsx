@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DEFAULT_THEME, themeScript } from "@/components/app/theme-names";
+import { DEFAULT_THEME, THEME_MENU, themeScript } from "@/components/app/theme-names";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // The script below may change the theme before React starts, so the two can differ here.
     <html lang="en" data-theme={DEFAULT_THEME} className={fontVariables} suppressHydrationWarning>
       <body>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {THEME_MENU && <script dangerouslySetInnerHTML={{ __html: themeScript }} />}
         {children}
       </body>
     </html>
