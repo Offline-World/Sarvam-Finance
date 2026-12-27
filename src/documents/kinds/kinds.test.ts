@@ -185,6 +185,49 @@ describe("order matching and Order 204 release", () => {
       },
     ];
     expect(findMatchingOrder({ ...sampleDeliveryProof(), orderNumber: null }, withInvId)?.id).toBe("204");
+
+    const withAppPaperId = [
+      {
+        ...orders[0],
+        papers: orders[0].papers.map((p) =>
+          p.kind === "invoice" ? { ...p, paperId: "paper-uuid-123" } : p,
+        ),
+      },
+    ];
+    const invoiceOnlyProof = { ...sampleDeliveryProof(), orderNumber: null, invoiceNumber: "INV-204" };
+    expect(findMatchingOrder(invoiceOnlyProof, withAppPaperId)).toBeNull();
+    expect(
+      findMatchingOrder(invoiceOnlyProof, withAppPaperId, { "paper-uuid-123": "INV-204" })?.id,
+    ).toBe("204");
+
+    const attached = attachConfirmedPaperToOrders(
+      invoiceOnlyProof,
+      "pod-204",
+      withAppPaperId,
+      { "paper-uuid-123": "INV-204" },
+    );
+    expect(attached.matchedOrderId).toBe("204");
+    expect(attached.releasedOrder).toBe(true);
+    expect(isHeld(attached.orders[0])).toBe(false);
+
+    // Ambiguous match across two orders returns null
+    const duplicate = [
+      withAppPaperId[0],
+      {
+        ...withAppPaperId[0],
+        id: "205",
+        paymentId: "order-205",
+        papers: withAppPaperId[0].papers.map((p) =>
+          p.kind === "invoice" ? { ...p, paperId: "paper-uuid-456" } : p,
+        ),
+      },
+    ];
+    expect(
+      findMatchingOrder(invoiceOnlyProof, duplicate, {
+        "paper-uuid-123": "INV-204",
+        "paper-uuid-456": "INV-204",
+      }),
+    ).toBeNull();
   });
 
   it("releases Order 204 only when signed === true (false or null stays held)", () => {
