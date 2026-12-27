@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { redis } from "./redis";
-import { BudgetError, listeningCost, mostTokenCost, readingCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
+import { BudgetError, listeningCost, mostTokenCost, openPurse, readingCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./redis", () => ({ redis: vi.fn() }));
@@ -54,6 +54,35 @@ describe("the limit on one laptop", () => {
   it("refuses instead of starting from zero when the record is damaged", async () => {
     writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":"none"}');
     await expect(reserve(0.01)).rejects.toThrow(BudgetError);
+  });
+});
+
+describe("saying that the limit was reached", () => {
+  const flag = async (work: () => unknown) => {
+    const error = await Promise.resolve().then(work).then(() => null, (reason: unknown) => reason);
+    expect(error).toBeInstanceOf(BudgetError);
+    return (error as BudgetError).limitReached;
+  };
+
+  it("is true on a laptop and on the live site", async () => {
+    writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":75}');
+    expect(await flag(() => reserve(0.01))).toBe(true);
+    vi.stubEnv("VERCEL", "1");
+    vi.mocked(redis).mockResolvedValue(["300", 0]);
+    expect(await flag(() => reserve(0.01))).toBe(true);
+  });
+  it("is false for every other reason, and keeps the cause", async () => {
+    expect(await flag(() => tokenCost("new-model", 1, 1))).toBe(false);
+    expect(await flag(() => speakingCost("new-voice", 1))).toBe(false);
+    const purse = await openPurse(1);
+    expect(await flag(() => purse.reserve(2))).toBe(false);
+    vi.stubEnv("VERCEL", "1");
+    const down = new Error("down");
+    vi.mocked(redis).mockRejectedValue(down);
+    expect(await flag(() => reserve(0.01))).toBe(false);
+    await expect(reserve(0.01)).rejects.toMatchObject({ cause: down });
+    vi.setSystemTime(new Date("2027-02-01T06:00:00Z"));
+    expect(await flag(() => reserve(0.01))).toBe(false);
   });
 });
 

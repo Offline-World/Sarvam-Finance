@@ -36,9 +36,12 @@ const TEXT_TO_SPEECH_PER_1000 = { "bulbul:v4-flash": 2, "bulbul:v3": 3 };
 
 /** The next request could pass the limit, or its cost can't be known. */
 export class BudgetError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
+  /** True only when the app's whole limit is used up, so the page can say so. */
+  readonly limitReached: boolean;
+  constructor(message: string, { limitReached = false, ...options }: ErrorOptions & { limitReached?: boolean } = {}) {
     super(message, options);
     this.name = "BudgetError";
+    this.limitReached = limitReached;
   }
 }
 
@@ -104,7 +107,7 @@ export async function reserve(most: number): Promise<(actual: number) => Promise
     // Without a total there is no limit, so nothing is sent.
     throw new BudgetError("The spending total couldn't be updated", { cause });
   });
-  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${limit} is used, and this request could cost ₹${most.toFixed(2)}`);
+  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${limit} is used, and this request could cost ₹${most.toFixed(2)}`, { limitReached: true });
   return async (actual) => {
     try {
       await addSpending(actual - most);
