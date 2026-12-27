@@ -1,12 +1,27 @@
 # PennyFlow
 
-PennyFlow helps people in India plan around a monthly salary, weekly delivery payouts, or small-business payments. See what is coming in, what is due, and how a change would affect the balance. Ask in your language and see the numbers behind the answer.
+**Know today if a payment will leave you short later.** PennyFlow lays your money out day by day, for people in India with a monthly salary, weekly delivery payouts or a small business. Ask it a question in your own language and it shows the figures behind the answer.
+
+**[Open the live demo](https://sarvam-finance.vercel.app)** · [How it works](ARCHITECTURE.md)
+
+![The front page: a man smiling at four growing stacks of rupee coins, beside the words Meet PennyFlow](docs/images/story.webp)
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
-Start at the station homepage. Switch between **Me**, **Delivery**, and **Business** to see upcoming payments on the departure board and an example question for each plan.
+## Three things to try first
 
-The architecture guide follows a question through every layer and explains the twelve tools, model fallback, data flow, and deployment limits. [Architecture guide](ARCHITECTURE.md)
+Everything uses made-up sample plans, so you don't need to sign up or enter anything.
+
+1. **Drag the train.** On the front page, move through one year of a salaried man's money. See how many days he is below his minimum if he buys a ₹40,000 phone today, and what happens if he waits.
+2. **Ask about a slow week.** Choose **Delivery**, open **Ask** and tap “What if this week is slow?” The rider ends up at **−₹420 on 11 January** if this week pays ₹3,700 instead of ₹5,200, and the answer draws both weeks.
+3. **Pay everyone on Friday.** Choose **Business** and open **Dispatch**. Try a smaller supplier advance or a later buyer payment and watch what is left after payroll.
+
+| | |
+| --- | --- |
+| ![The departure board with the next payments](docs/images/station.webp)<br>**The board.** What comes in, what goes out and when. | ![A train on a graph of the man's bank balance over a year](docs/images/train.webp)<br>**His year.** Every day of it, worked out by the money engine. |
+| ![Dispatch showing what is left after Friday's payroll](docs/images/dispatch.webp)<br>**Dispatch.** Whether a small business can pay everyone on Friday. | ![An answer in Ask with a picture of the slow week](docs/images/ask.webp)<br>**Ask.** The answer in words, with the calculation drawn under it. |
+
+**The AI never does the sums.** The model works out what you are asking and picks a calculation. Tested TypeScript code does the arithmetic, and the server checks the amounts in the reply against the results before you see them.
 
 ## Run locally
 
@@ -30,9 +45,9 @@ For a local, single-server demo, set these variables in `.env.local` and restart
 
 The app reserves spend before calling Sarvam. The limit is ₹300 on the hosted site and ₹75 per laptop, including GST. Local spending is recorded in `.data/sarvam-spend.json`. On Vercel, connect shared Redis using `KV_REST_API_URL` and `KV_REST_API_TOKEN` and seed the `sarvam-spend` key with the spend already incurred for the demo. Paid calls stop if the hosted total is missing, unavailable, or would exceed the limit. The price table in `src/agent/live.ts` also expires after January 31, 2027.
 
-## Try the demo
+## The full demo
 
-1. In **Me**, use **Today** to check what the salaried sample can safely spend. In **Ask**, try “How much can I spend today?” or compare ways to buy a ₹40,000 phone.
+1. In **Me**, use **Today** to check what the salaried sample can safely spend. In **Ask**, try “How much can I spend today?” or compare ways to buy a ₹40,000 phone. Answers about a change to the plan, a slow week or Friday's payments also draw the result as a picture.
 2. In **Delivery**, look at the rider’s weekly payouts, room rent, and bike EMI. Compare a usual week with a slow week. The slow-week sample reaches **−₹420 on 11 January**.
 3. In **Business**, open **Dispatch**. The sample has **₹10,000** left after Friday’s payroll with the full supplier advance. Try a different buyer payment date or a smaller supplier advance and see how the payroll forecast changes. With live mode on, open **Payment reminder preview** on the order to read and hear a reminder in the buyer’s language (Telugu in the sample). Nothing is sent.
 4. In Business **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Dispatch** to see the expected payment enter the forecast on its due date. In **Me**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**.
