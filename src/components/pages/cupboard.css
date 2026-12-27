@@ -95,11 +95,6 @@
   }
 }
 
-/* Telugu words run wider, so "Tax return" needs a smaller size to stay on the label. */
-.file-label b:lang(te) {
-  font-size: clamp(12px, 1.7cqw, 22px);
-}
-
 /* A slip of paper showing above the file, when something in it needs the person. */
 .file-slip {
   position: absolute;

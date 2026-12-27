@@ -443,7 +443,7 @@ export const te: Partial<Record<TextKey, string>> = {
   openPapers: "పత్రాలు తెరవండి",
 
   // Step 9
-  fileTax: "ట్యాక్స్ రిటర్న్",
+  fileTax: "IT రిటర్న్",
   fileInside: "లోపల {n}",
   fileEmpty: "ఖాళీ",
   fileToCheck: "{n} సరిచూడాలి",
