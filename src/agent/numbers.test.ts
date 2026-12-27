@@ -59,3 +59,27 @@ describe("day counts the person gave", () => {
     expect(unsupportedNumbers("Your laptop comes 26 days sooner.", [...savings, "2026-12-26"])).toEqual(["26 days"]);
   });
 });
+
+const shop = { idea: [{ cut: { id: "shopping", name: "Shopping", savedPerMonth: 912.5 }, goals: [{ id: "laptop", name: "New laptop", daysSooner: 31 }, { id: "car", name: "Car down payment", daysSooner: 61 }] }] };
+
+describe("a count given for every goal", () => {
+  it.each([
+    "Stopping the gym (₹1,500) or cutting shopping (₹913) would each pull both goals in by 31 days.",
+    "Stop the gym, and your goals come 61 days sooner.",
+    "జిమ్ Gym ఆపితే రెండూ 31 రోజులు ముందుగా వస్తాయి.",
+  ])("must be right for each of them: %s", (answer) => {
+    expect(unsupportedNumbers(answer, [...savings, shop, "₹913"])).toHaveLength(1);
+  });
+  it.each([
+    "Stopping streaming apps pulls both goals in by 31 days.",
+    "Stopping the gym brings your goals in by 31 to 61 days.",
+  ])("is accepted when it is, or is a range: %s", (answer) => {
+    expect(unsupportedNumbers(answer, savings)).toEqual([]);
+  });
+});
+
+describe("a date before the word for day", () => {
+  it.each(["జనవరి 1 రోజు జీతం వస్తుంది.", "1 జనవరి 2027 రోజు జీతం వస్తుంది.", "Your salary arrives on January 1 day."])("is not a day count: %s", (answer) => {
+    expect(unsupportedNumbers(answer, savings)).toEqual([]);
+  });
+});
