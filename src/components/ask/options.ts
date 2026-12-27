@@ -42,19 +42,22 @@ export function optionName(card: PurchaseCard, state: MoneyState, { t, date }: P
   return t(card.kind, { d });
 }
 
-export function optionDetail(card: PurchaseCard, price: number, { t }: Pick<AppView, "t">): string {
+export function optionDetail(card: PurchaseCard, price: number, view: Pick<AppView, "t" | "longDate">): string {
+  const { t } = view;
   if (!card.safe) return t("falls");
   const pause = card.pausedMonths > 0 ? t("pause", { n: card.pausedMonths }) : "";
+  let detail = pause || t("keep");
   if (card.kind === "emi") {
     const values = {
       a: formatMoney(card.payments.at(-1)!.amount),
       n: card.payments.length,
       x: formatMoney(card.totalCost - price),
     };
-    return [t(card.totalCost > price ? "costs" : "costs0", values), pause].filter(Boolean).join(". ");
+    detail = [t(card.totalCost > price ? "costs" : "costs0", values), pause].filter(Boolean).join(". ");
+  } else if (card.cuts.length > 0) {
+    detail = t("cut", { x: card.cuts.map((cut) => cut.name.toLowerCase()).join(", ") });
   }
-  if (card.cuts.length > 0) return t("cut", { x: card.cuts.map((cut) => cut.name.toLowerCase()).join(", ") });
-  return pause || t("keep");
+  return card.laterWarning ? `${detail}. ${optionReason(card, view)}` : detail;
 }
 
 export function optionReason(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
@@ -84,8 +87,8 @@ export function purchaseVerdict(
 
   const buyOn = t("buyOn", { d: longDate(best.payments[0].date) });
   const unsafeToday = cards.find((card) => card.kind === "payNow" && !card.safe);
-  const because = (reason: string) =>
-    [unsafeToday && optionReason(unsafeToday, view), reason].filter(Boolean).join(" ");
+  const because = (...reasons: string[]) =>
+    [unsafeToday && optionReason(unsafeToday, view), ...reasons].filter(Boolean).join(" ");
   switch (best.kind) {
     case "payNow":
       return [t("yesToday"), optionReason(best, view)];
@@ -93,8 +96,11 @@ export function purchaseVerdict(
       return [t("onEmi"), because(optionReason(best, view))];
     case "withCuts":
       return [t("cutBack"), because(optionReason(best, view))];
-    case "cheaper":
-      return [t("cheaper"), because(best.payments[0].date === state.today ? optionReason(best, view) : buyOn)];
+    case "cheaper": {
+      const today = best.payments[0].date === state.today;
+      const reason = today || best.laterWarning ? optionReason(best, view) : "";
+      return [t("cheaper"), because(today ? "" : buyOn, reason)];
+    }
     default:
       return [`${t("notToday")} ${buyOn}`, because(best.pausedMonths > 0 || best.laterWarning ? optionReason(best, view) : "")];
   }

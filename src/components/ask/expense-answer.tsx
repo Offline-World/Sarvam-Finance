@@ -34,7 +34,7 @@ export function ExpenseAnswer({ turn, result: { draft }, view }: AnswerProps<"ex
     if (!(amount > 0)) return setError("errAmount");
     if (!date || date > latest) return setError("errPast");
     update((next) => {
-      next.entries.push({ id: newId(), direction: "out", amount, category, date });
+      next.entries.push({ id: newId(), direction: "out", amount, category, date, oneOff: true });
       if (changesBalance(next, date)) next.core.balance -= amount;
       const own = next.turns.find(({ id }) => id === turn.id)!;
       own.result = { tool: "expense", draft: { amount, category, date } };
