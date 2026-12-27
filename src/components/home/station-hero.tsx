@@ -22,6 +22,7 @@ import "../station/station.css";
 import { useAsset } from "./use-asset";
 import { boardMoves, fitRows, payrollAnswer, phoneAnswer, PHONE_ON, PHONE_PRICE, purchaseMoves, type BoardMove, type MoveStatus } from "./board-rows";
 import "./station-hero.css";
+import "./station-answer.css";
 
 const PLATFORMS: Record<ShownRole, { name: TextKey; question: TextKey }> = {
   me: { name: "homeMe", question: "homeAskMe" },

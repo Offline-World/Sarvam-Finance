@@ -6,7 +6,7 @@
   margin: 8px 0 0 auto;
   padding: 8px 16px;
   border: 1px solid #ffffff52;
-  border-radius: 8px;
+  border-radius: 2px;
   background: transparent;
   color: var(--board-muted);
   font-family: var(--display);
