@@ -2,7 +2,6 @@ import "server-only";
 import { PDFDocument } from "pdf-lib";
 import { readingCost, reserve } from "../../agent/live";
 import type { ISODate } from "../../lib/money/dates";
-import type { OrderPaperKind } from "../../lib/money/orders";
 import { inspectDocumentBytes } from "../hash";
 import type { RawAnnotationLeaf, RawExtractPayload } from "../map-extraction";
 import { parseISODate, parseMoney } from "../normalize";
@@ -10,7 +9,6 @@ import { ReadError } from "../read-payslip";
 import { redactPiiText } from "../redact";
 import { extractDocumentWithSarvam, SarvamDocError } from "../sarvam-doc";
 import { CONFIDENCE_REVIEW_THRESHOLD } from "../validate";
-import type { BusinessPaperReading } from "./reading-types";
 
 export type {
   BusinessPaperReading,
@@ -22,8 +20,8 @@ export type {
 /** Same limit as payslips/ITR-V: each page costs credit. */
 export const MAX_BUSINESS_PAPER_PAGES = 3;
 
-export interface BusinessPaperConfig<R extends BusinessPaperReading> {
-  kind: OrderPaperKind;
+export interface BusinessPaperConfig<R extends { kind: string }> {
+  kind: R["kind"];
   schema: Record<string, unknown>;
   instructions: string;
   map: (payload: RawExtractPayload) => R;
@@ -72,11 +70,11 @@ async function countPdfPages(bytes: Uint8Array): Promise<number> {
 }
 
 /**
- * Shared server-only reader for Business papers (delivery proof, invoice, purchase order).
+ * Shared server-only reader for Business papers (delivery proof, invoice, purchase order) and the weekly payout statement.
  * Mirrors `readPayslip`: validates MIME/magic/encryption, enforces MAX_PAGES = 3,
  * reserves cost before calling Sarvam, hides the real filename, and settles 0 on refusal.
  */
-export async function readBusinessPaper<R extends BusinessPaperReading>(
+export async function readBusinessPaper<R extends { kind: string }>(
   bytes: Uint8Array,
   mimeType: string,
   config: BusinessPaperConfig<R>,

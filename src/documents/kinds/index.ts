@@ -2,6 +2,8 @@ export type {
   BusinessPaperReading,
   DeliveryProofReading,
   InvoiceReading,
+  PayoutField,
+  PayoutStatementReading,
   PurchaseOrderReading,
 } from "./reading-types";
 export {
@@ -25,6 +27,12 @@ export {
   mapInvoiceExtract,
   readInvoice,
 } from "./invoice";
+export {
+  PAYOUT_INSTRUCTIONS,
+  PAYOUT_SCHEMA,
+  mapPayoutExtract,
+  readPayoutStatement,
+} from "./payout-statement";
 export {
   PURCHASE_ORDER_INSTRUCTIONS,
   PURCHASE_ORDER_SCHEMA,
