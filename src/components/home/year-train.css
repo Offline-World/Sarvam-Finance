@@ -1,53 +1,109 @@
-/* The line through the year. One unit of the 3D picture is always the same share of its height, so the
-   widths in it can be written here too: the slider's handle is exactly as wide as the train. */
+/* A year as a railway line. The page's concrete is its platform, and the black ground begins right under its ballast. */
 
-.year-train {
-  --height: 104px;
-  /* One coach. */
-  --train: calc(var(--height) * 1.832);
-  /* The place of the last sign, which the train stops in front of. */
-  --end: calc(var(--height) * 0.2836);
-  container-type: inline-size;
+.his-year {
+  --height: clamp(108px, 40px + 9vw, 172px);
+  /* The engine and two coaches: 8.67 of the train's units, in a picture 3.48 units high. */
+  --train: calc(var(--height) * 2.491);
+  /* Where the nose of the train stands on the first day, with the whole train in the picture. */
+  --first: calc(var(--side) + var(--train));
+  position: relative;
 }
 
-.year-train label {
-  display: block;
-  margin-bottom: 12px;
+.year-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: 24px var(--side) 12px;
+}
+
+/* Beside the choice, in two lines where one doesn't fit. */
+.year-head > div:first-child {
+  flex: 1 1 20rem;
+}
+
+.year-head h2 {
+  margin: 0;
   font-family: var(--display);
-  font-size: clamp(1.5rem, 1rem + 1.2vw, 2rem);
+  font-size: clamp(2.25rem, 1rem + 3.4vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.year-head h2:is(:lang(hi), :lang(te), :lang(ta), :lang(kn), :lang(ml), :lang(bn), :lang(gu), :lang(pa), :lang(or), :lang(mr)) {
+  font-size: clamp(2rem, 1rem + 2.4vw, 3rem);
+  line-height: 1.25;
+}
+
+/* A small yellow plate, because yellow letters can't be read on concrete. */
+.year-help {
+  width: fit-content;
+  margin: 16px 0 0;
+  padding: 4px 12px;
+  border-radius: 2px;
+  background: #ffc80a;
+  color: #111111;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.year-choice {
+  display: grid;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.year-choice .station-tabs {
+  margin: 0;
+}
+
+.year-count {
+  margin: 0;
+  color: #0b6b3a;
+  font-family: var(--display);
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
 }
 
-.year-train label span {
-  color: #ffc80a;
+.year-count[data-low] {
+  color: #b3260e;
 }
 
-/* Light, because the coaches are black. */
-.year-train-line {
+.year-count b {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.year-line {
   position: relative;
+  /* Part of the handle, like the train, may be off the left of the screen. */
+  overflow: clip;
   height: var(--height);
-  border-radius: 2px;
-  background: #eeece6;
 }
 
-.year-train-picture,
-.year-train-picture canvas,
-.year-train input {
+.year-picture,
+.year-picture canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.year-train-line input {
-  width: calc(100% - var(--end));
-}
-
-.year-train input {
+.year-line input {
+  position: absolute;
+  top: 0;
+  left: calc(var(--first) - var(--train));
+  width: calc(100% - var(--first) + var(--train) - var(--side));
+  height: 100%;
   margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 2px;
   background: none;
   appearance: none;
   cursor: grab;
@@ -55,21 +111,26 @@
   touch-action: pan-y;
 }
 
-.year-train input:active {
+.year-line input:active {
   cursor: grabbing;
 }
 
-.year-train input:focus-visible {
+.year-line input:focus-visible {
   outline: none;
 }
 
-/* Round the whole line, not only the part that the handle moves in. */
-.year-train-line:has(input:focus-visible) {
-  outline: 3px solid #ffc80a;
-  outline-offset: 3px;
+/* Black against the concrete, and yellow against the black ground. */
+.year-line:has(input:focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #ffc80a;
+  outline: 3px solid #111111;
+  outline-offset: -6px;
+  content: "";
+  pointer-events: none;
 }
 
-.year-train input::-webkit-slider-thumb {
+.year-line input::-webkit-slider-thumb {
   width: var(--train);
   height: var(--height);
   border: 0;
@@ -77,7 +138,7 @@
   appearance: none;
 }
 
-.year-train input::-moz-range-thumb {
+.year-line input::-moz-range-thumb {
   width: var(--train);
   height: var(--height);
   border: 0;
@@ -85,140 +146,153 @@
 }
 
 /* Without 3D, the handle itself is the train. */
-.year-train-line[data-plain] {
-  background: linear-gradient(transparent calc(50% - 2px), #55534c 0 calc(50% + 2px), transparent 0) #eeece6;
+.year-line[data-plain] {
+  background: linear-gradient(transparent calc(100% - 4px), #55534c 0);
 }
 
-.year-train-line[data-plain] input::-webkit-slider-thumb {
-  height: 48px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0);
+.year-line[data-plain] input::-webkit-slider-thumb {
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0) 0 100% / 100% 56px no-repeat;
 }
 
-.year-train-line[data-plain] input::-moz-range-thumb {
-  height: 48px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0);
+.year-line[data-plain] input::-moz-range-thumb {
+  background: linear-gradient(90deg, #161616 calc(100% - 88px), #d02a0e 0 calc(100% - 12px), #ffc80a 0) 0 100% / 100% 56px no-repeat;
 }
 
-.trust .year-train-months {
-  display: block;
+.year-ground {
+  display: grid;
+  grid-template-columns: var(--first) minmax(0, 1fr);
+  margin: 0;
+  padding: 0 var(--side) 0 0;
+  background: #161616;
+  color: #f5f2e8;
+}
+
+.year-track {
+  grid-area: 1 / 2;
+}
+
+.year-ground figcaption {
+  grid-column: 1 / -1;
+  padding: 16px 0 0 var(--side);
+  color: #b5b2a5;
+}
+
+.year-months {
   position: relative;
-  height: 1.75rem;
-  margin: 6px 0 0;
+  height: 2rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 /* Where the nose of the train is on that day, under the mast that stands there. */
-.trust .year-train-months li {
-  display: block;
+.year-months li {
   position: absolute;
-  left: calc(var(--train) + var(--at) * (100% - var(--train) - var(--end)));
-  padding: 0;
-  border: 0;
+  top: 6px;
+  left: calc(var(--at) * 100%);
   color: #d9d5c7;
   font-family: var(--display);
   font-size: 1.125rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.4;
   translate: -50%;
   white-space: nowrap;
 }
 
-/* The last stop, under its sign. */
-.trust .year-train-months li:last-child {
-  right: 0;
-  left: auto;
-  color: #ffc80a;
-  font-weight: 600;
-  translate: none;
-}
-
-.trust .year-train-months li::before {
-  display: none;
-}
-
-.year-train-result {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 32px;
-  margin-top: 8px;
-  font-family: var(--display);
-}
-
-.year-train-result p {
-  margin: 0;
-}
-
-.year-train-date {
-  font-size: clamp(2rem, 1rem + 2.5vw, 3rem);
-  font-weight: 700;
-}
-
-.year-train-days {
-  color: #6fe08f;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.year-train-days[data-low] {
-  color: #ff8064;
-}
-
-.year-train-days b {
-  font-size: clamp(4rem, 2rem + 5vw, 7rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  line-height: 1;
-}
-
-@container (min-width: 624px) {
-  /* Room for two coaches. */
-  .year-train-line,
-  .year-train-months {
-    --train: calc(var(--height) * 2.587);
+@media (max-width: 1199px) {
+  /* Every third month, so the names don't touch. A month without its name has no mast either. */
+  .year-months li:not(:nth-child(3n + 1)) {
+    display: none;
   }
 }
 
-@container (max-width: 998px) {
-  /* Every third month, so the names don't touch. The masts do the same. */
-  .trust .year-train-months li:not(:nth-child(3n + 1), :last-child) {
+@media (max-width: 1399px) {
+  /* The names are longer in the other languages. */
+  .year-months:not(:lang(en)) li:not(:nth-child(3n + 1)) {
     display: none;
   }
 }
 
 @media (max-width: 479px) {
-  /* From one edge of a phone to the other, which gives the train further to go. */
-  .year-train-line,
-  .trust .year-train-months {
-    margin-inline: calc(-1 * var(--side));
-    border-radius: 0;
-  }
-
-  .year-train-line:has(input:focus-visible) {
-    outline-offset: -3px;
-  }
-
-  .trust .year-train-months li {
-    font-size: 1rem;
-  }
-
-  .trust .year-train-months li:last-child {
-    right: 4px;
-  }
-
-  /* Month names too long for four in a row: the first month and the last stop only. */
-  .trust .year-train-months:lang(ta, ml, kn, or, bn, gu, pa) li:not(:first-child, :last-child) {
+  /* And longest in these. */
+  .year-months:lang(ta, ml, kn, or, bn, gu, pa) li:not(:nth-child(6n + 1)) {
     display: none;
   }
 }
 
-@media (max-width: 359px) {
-  /* No room for four in any language. */
-  .trust .year-train-months li:not(:first-child, :last-child) {
+@media (max-width: 899px) {
+  /* The coaches wait outside the picture, so that the year has most of the screen. */
+  .his-year {
+    --first: calc(var(--height) * 1.06);
+  }
+
+  .year-ground {
+    grid-template-columns: var(--first) minmax(0, 1fr);
+  }
+
+  /* The plate comes last, right above the train it is about. */
+  .year-head > div:first-child {
+    display: contents;
+  }
+
+  .year-choice {
+    width: 100%;
+  }
+
+  .year-help {
+    order: 1;
+    margin: 0;
+  }
+
+  .year-choice .station-tabs {
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 659px) {
+  .year-head {
+    gap: 16px;
+    padding-top: 16px;
+  }
+
+  .year-choice .station-tabs {
+    order: 0;
+    width: 100%;
+  }
+
+  /* Half each, on two lines if a language needs them. */
+  .year-choice .station-tabs button {
+    flex: 1 1 0;
+    padding: 4px;
+    font-size: 1.125rem;
+    line-height: 1.2;
+  }
+}
+
+/* While the train is on its way it can't be dragged by accident, and nobody is asked to. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .year-line:not([data-ready]) input {
+    pointer-events: none;
+  }
+
+  .year-help {
+    transition: opacity 240ms ease-out;
+  }
+
+  .year-help[data-ready] {
+    transition-delay: 200ms;
+  }
+
+  .year-help:not([data-ready]) {
+    opacity: 0;
+  }
+}
+
+/* Nothing to drag, and no train without a script to draw it. */
+@media (scripting: none) {
+  .year-line,
+  .year-help {
     display: none;
   }
 }

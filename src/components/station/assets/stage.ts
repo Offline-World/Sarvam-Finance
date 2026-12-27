@@ -130,17 +130,21 @@ export function createStage({ canvas, fov, view, room, sun: strength, shadows = 
   };
 }
 
-/** A scroll position that the picture follows with a little weight. With reduced motion it jumps. */
-export function follower(still: boolean) {
-  let target = 0;
-  let shown = 0;
+/** A scroll position that the picture follows with a little weight, less of it at a higher `pace`. With reduced motion it jumps. */
+export function follower(still: boolean, from = 0, pace = 12) {
+  let target = clamp(from);
+  let shown = target;
   return {
     aim(value: number) {
       if (!Number.isFinite(value)) throw new Error(`Progress must be a number from 0 to 1, not ${value}`);
       target = clamp(value);
     },
+    /** Be there at once. */
+    jump() {
+      shown = target;
+    },
     step(seconds: number) {
-      shown = still ? target : shown + (target - shown) * (1 - Math.exp(-12 * seconds));
+      shown = still ? target : shown + (target - shown) * (1 - Math.exp(-pace * seconds));
       if (Math.abs(target - shown) < 0.0005) shown = target;
       return shown;
     },

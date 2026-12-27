@@ -6,7 +6,7 @@ import { WIRE } from "./train-cars";
 import { BLACK, block, box, YELLOW, type Finish, type Part } from "./train-shapes";
 import { joined } from "./shapes";
 
-/** The place the train runs through: ballast, sleepers and rails, a platform behind, masts, a wire, and a sign at the last stop. */
+/** The place the train runs through: ballast, sleepers and rails, a platform behind, masts, a wire, and a sign at one day. */
 
 interface Disposable {
   dispose(): void;
@@ -21,6 +21,8 @@ const BACK = -2.7;
 /** How far behind the rails the masts and the sign stand. */
 const MAST_Z = -1.62;
 const SIGN_Z = -1.5;
+/** How far each post of the sign is from its middle. */
+const POST = 0.28;
 
 /** The same numbers every time, so the stones never change between two visits. */
 function chance(seed: number) {
@@ -105,6 +107,16 @@ function platform(): Part[] {
   return parts;
 }
 
+/** The page's own colour, thicker towards the back of the platform, so that it has no far edge: the page goes on from it. */
+function haze(colour: string) {
+  const near = BRINK - 0.42;
+  const far = BACK - 0.05;
+  const shape = new PlaneGeometry(LONG, near - far).rotateX(-Math.PI / 2).translate(0, DECK + 0.02, (near + far) / 2);
+  // The first two corners of a plane are its far ones.
+  shape.setAttribute("color", new Float32BufferAttribute([1, 1, 0, 0].flatMap((alpha) => [1, 1, 1, alpha]), 4));
+  return [shape, new MeshBasicMaterial({ color: colour, toneMapped: false, vertexColors: true, transparent: true, depthWrite: false })] as const;
+}
+
 /** A soft patch of shade, darkest in the middle. */
 function shade() {
   const { canvas, pen } = page(64, 64);
@@ -118,7 +130,7 @@ function shade() {
   return new CanvasTexture(canvas);
 }
 
-/** The board at the last stop, with the day of the month on it. */
+/** The board of the sign, with the day of the month on it. */
 function signFace(day: number, font: string) {
   const { canvas, pen } = page(128, 128);
   pen.fillStyle = YELLOW;
@@ -138,12 +150,14 @@ interface Options {
   scene: Scene;
   keep: Keep;
   finish: Record<Finish, MeshStandardMaterial>;
-  /** The day of the month on the last sign. */
+  /** The colour of the page behind the picture. */
+  page: string;
+  /** The day of the month on the sign. */
   day: number;
   font: string;
 }
 
-export function layLine({ scene, keep, finish, day, font }: Options) {
+export function layLine({ scene, keep, finish, page, day, font }: Options) {
   const add = <T extends Mesh>(mesh: T) => {
     mesh.frustumCulled = false;
     scene.add(mesh);
@@ -181,7 +195,7 @@ export function layLine({ scene, keep, finish, day, font }: Options) {
   mesh(joined([["#6b6c68", new CylinderGeometry(0.016, 0.016, LONG, 6).rotateZ(Math.PI / 2).translate(0, WIRE, 0)]]), finish.paint);
 
   const sign = mesh(joined([
-    ...[-0.28, 0.28].map((x): Part => [BLACK, box([x, 0.7, SIGN_Z - 0.04], 0.07, 0.95, 0.07)]),
+    ...[-POST, POST].map((x): Part => [BLACK, box([x, 0.7, SIGN_Z - 0.04], 0.07, 0.95, 0.07)]),
     [BLACK, block([0, 1.42, SIGN_Z], 0.9, 0.86, 0.09, 0.03)],
   ]), finish.paint);
   const face = mesh(
@@ -195,14 +209,19 @@ export function layLine({ scene, keep, finish, day, font }: Options) {
     add(keep(new InstancedMesh(patch, keep(new MeshBasicMaterial({ map: soft, color: "#1a1610", opacity, transparent: true, depthWrite: false })), 3)));
   const under = shades(0.8);
   const beside = shades(0.3);
+  const [veil, air] = haze(page);
+  // Over the shadow on the platform.
+  mesh(veil, keep(air)).renderOrder = 1;
 
   return {
-    /** Stand a mast at each of these places, and the sign at the last stop. `place` says where along the line a point of the picture is. */
-    stand(at: number[], last: number, place: (across: number, z: number) => number) {
+    /** Stand a mast at each of these places, and the sign at its own, if it has one. `place` says where along the line a point of the picture is. */
+    stand(at: number[], signed: number | null, place: (across: number, z: number) => number) {
       masts.count = at.length;
       at.forEach((across, i) => masts.setMatrixAt(i, spot.makeTranslation(place(across, MAST_Z), 0, 0)));
       masts.instanceMatrix.needsUpdate = true;
-      sign.position.x = face.position.x = place(last, SIGN_Z);
+      sign.visible = face.visible = signed !== null;
+      // Its left post is on the day, so the board can still be read when the train's nose has stopped there.
+      sign.position.x = face.position.x = place(signed ?? 0, SIGN_Z) + POST;
     },
     /** Lay the train's shade under each car, and its shadow on the platform, behind and to the right as the sun has it. */
     shadow(cars: { x: number; long: number }[]) {

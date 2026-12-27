@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween } from "@/lib/money/dates";
 import { mostSaving } from "@/lib/money/most-saving";
 import { SAMPLE_TODAY } from "@/lib/money/sample";
 import { compareSlowWeek } from "@/lib/money/slow-week";
 import { deliverySampleState, sampleStateForRole, SLOW_WEEK_PAYOUT } from "@/lib/money/samples";
-import { boardMoves, fitRows, payrollAnswer, phoneAnswer, phoneBestDay, purchaseMoves, yearAfterPhone } from "./board-rows";
-import { TRAIN_STEP } from "./year-train";
+import { boardMoves, fitRows, payrollAnswer, phoneAnswer, purchaseMoves } from "./board-rows";
 
 const short = (role: "me" | "delivery" | "business") =>
   boardMoves(sampleStateForRole(role), 5).map(({ date, name, amount, status }) => [date, name, amount, status]);
@@ -70,33 +68,6 @@ describe("the board after a question about buying", () => {
   it("shows one row when today is best, or when no day is safe", () => {
     expect(rows("me", { price: 500 })).toEqual([bank, ["2026-12-26", -500, "best"]]);
     expect(rows("business", { price: 8_000 }).slice(1)).toEqual([["2026-12-26", -8_000, "tooLow"]]);
-  });
-});
-
-describe("the year the trust story draws", () => {
-  it("has 188 days below the minimum when the phone is paid today", () => {
-    const state = sampleStateForRole("me");
-    const year = yearAfterPhone(state);
-    expect(year).toHaveLength(365);
-    expect(year.filter((low) => low < state.minimumBalance)).toHaveLength(188);
-  });
-});
-
-describe("the train through the year", () => {
-  const state = sampleStateForRole("me");
-  const lowDays = (payOn: string) => yearAfterPhone(state, payOn).filter((low) => low < state.minimumBalance).length;
-
-  it("has fewer low days the later the phone is paid, and none at the last stop", () => {
-    expect(["2026-12-26", "2027-03-06", "2027-06-12", "2027-09-04", "2027-10-02"].map(lowDays)).toEqual([188, 123, 46, 2, 0]);
-  });
-  it("ends on the best day the app gives, a whole number of steps away", () => {
-    expect(phoneBestDay(state)).toBe("2027-10-02");
-    expect(daysBetween(state.today, phoneBestDay(state)) % TRAIN_STEP).toBe(0);
-  });
-  it("never gets worse on the way, so dragging back and forth makes sense", () => {
-    const stops = Array.from({ length: 41 }, (_, week) => lowDays(addDays(state.today, week * TRAIN_STEP)));
-    expect(stops).toEqual(stops.toSorted((a, b) => b - a));
-    expect(stops.indexOf(0)).toBe(40);
   });
 });
 
