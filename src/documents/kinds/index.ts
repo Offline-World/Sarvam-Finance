@@ -9,6 +9,7 @@ export type {
 export {
   sampleDeliveryProof,
   sampleInvoice,
+  samplePayoutStatement,
   samplePurchaseOrder,
 } from "./samples";
 export {

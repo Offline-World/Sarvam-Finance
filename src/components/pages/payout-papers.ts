@@ -1,4 +1,5 @@
 import type { PayoutField, PayoutStatementReading } from "@/documents/kinds/reading-types";
+import { samplePayoutStatement } from "@/documents/kinds/samples";
 import { nameWithoutNumbers } from "@/documents/redact";
 import { formatMoney, type TextKey } from "@/i18n";
 import type { ISODate } from "@/lib/money/dates";
@@ -22,6 +23,8 @@ export interface PayoutPaper {
   /** The plan's payout this paper set, and what it was before, so it can be put back. */
   applied?: { paymentId: string; before: number };
 }
+
+type Words = Pick<AppView, "t" | "longDate">;
 
 export const payoutFieldNames: Record<PayoutField, TextKey> = {
   platform: "payoutPlatform",
@@ -53,6 +56,12 @@ export function payoutPaper(reading?: PayoutStatementReading): PayoutPaper {
   };
 }
 
+export const samplePayoutPaper = (): PayoutPaper => ({
+  ...payoutPaper(samplePayoutStatement()),
+  sample: true,
+  read: false,
+});
+
 /** What is in the boxes now. An amount that isn't a number is kept as typed, so it can be refused. */
 export function typedPayout(form: FormData): PayoutPaper["fields"] {
   return Object.fromEntries(
@@ -79,9 +88,10 @@ export function readPayoutForm(form: FormData): Pick<PayoutPaper, "fields"> | Te
 }
 
 /** Named by its week, never by its file, whose name can hold a phone or vehicle number. */
-export function payoutTitle({ fields }: PayoutPaper, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
+export function payoutTitle({ fields, sample }: PayoutPaper, { t, longDate }: Words): string {
   const { weekStart, weekEnd } = fields;
-  return weekStart && weekEnd ? t("payoutWeekSpan", { a: longDate(weekStart), b: longDate(weekEnd) }) : t("filePayout");
+  const week = weekStart && weekEnd ? t("payoutWeekSpan", { a: longDate(weekStart), b: longDate(weekEnd) }) : t("filePayout");
+  return sample ? t("bizSampleTitle", { p: week }) : week;
 }
 
 export type PayoutOutcome =
@@ -109,8 +119,6 @@ export function payoutOutcome(app: AppState, id: string, fields: PayoutPaper["fi
   if (others.some(({ applied }) => applied?.paymentId === paymentId)) return { kind: "taken" };
   return { kind: "change", paymentId, date, from: amount, to: Number(netPayout) };
 }
-
-type Words = Pick<AppView, "t" | "longDate">;
 
 /** What a confirmed statement does for the plan now. */
 export function payoutResult(app: AppState, { id, fields, applied }: PayoutPaper, { t, longDate }: Words): string {

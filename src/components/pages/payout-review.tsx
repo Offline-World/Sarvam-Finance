@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
+import type { ISODate } from "@/lib/money/dates";
 import { partsDiffer } from "@/lib/money/payout";
 import type { OwnFile } from "../app/paper-review";
 import { Button, Field, FileButton, Icon } from "../app/ui";
@@ -17,6 +18,7 @@ import {
   payoutResult,
   payoutTitle,
   readPayoutForm,
+  samplePayoutPaper,
   typedPayout,
   type PayoutPaper,
 } from "./payout-papers";
@@ -66,10 +68,10 @@ export function PayoutReview({
             </div>
           </div>
         )}
-        {file && (
+        {(paper.sample || file) && (
           <details className="paper-original" open={wide}>
             <summary>{t("yourFile")}</summary>
-            <FilePreview file={file} label={t("yourFile")} />
+            {paper.sample ? <SamplePage view={view} /> : file && <FilePreview file={file} label={t("yourFile")} />}
           </details>
         )}
         <div className="panel is-padded stack">
@@ -158,5 +160,30 @@ function PayoutForm({ view, paper }: { view: AppView; paper: PayoutPaper }) {
         </div>
       )}
     </form>
+  );
+}
+
+function SamplePage({ view: { t, longDate } }: { view: AppView }) {
+  const [{ fields }] = useState(samplePayoutPaper);
+  const shown = (name: (typeof payoutFields)[number]) => {
+    if (isPayoutDate(name)) return longDate(fields[name] as ISODate);
+    return isPayoutAmount(name) ? formatMoney(Number(fields[name])) : fields[name];
+  };
+  return (
+    <figure className="payslip">
+      <div>
+        <p className="row between">
+          <b>{t("filePayout")}</b>
+          <span>{t("samplePage")}</span>
+        </p>
+        {payoutFields.map((name) => (
+          <p key={name} className="payslip-line">
+            <span>{t(payoutFieldNames[name])}</span>
+            <b>{shown(name)}</b>
+          </p>
+        ))}
+      </div>
+      <figcaption>{t("bizSampleNote")}</figcaption>
+    </figure>
   );
 }

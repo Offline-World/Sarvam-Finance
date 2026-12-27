@@ -11,7 +11,7 @@ import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
 import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
-import { deletePayout, payoutPaper, payoutTitle, type PayoutPaper } from "./payout-papers";
+import { deletePayout, payoutPaper, payoutTitle, samplePayoutPaper, type PayoutPaper } from "./payout-papers";
 import { PayoutReview } from "./payout-review";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
@@ -193,6 +193,11 @@ export function PapersPage() {
           {app.mode === "sample" && openFile === "payslip" && (
             <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
               {t("addSample")}
+            </Button>
+          )}
+          {app.mode === "sample" && openFile === "payout" && (
+            <Button disabled={reading !== null} onClick={() => add(samplePayoutPaper())}>
+              {t("bizAddSample")}
             </Button>
           )}
           {app.mode === "sample" && business && (
