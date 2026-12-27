@@ -1,0 +1,379 @@
+/* The owner's status page: split-flap boards on the platform, in the colours the rest of the station uses. */
+
+.status-page {
+  display: grid;
+  gap: 24px;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.status-page > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.status-page h1 {
+  font-size: clamp(2.5rem, 2rem + 2vw, 4rem);
+}
+
+.status-page.page > .note {
+  margin-bottom: 0;
+}
+
+.status-when {
+  margin-top: -12px;
+  color: var(--muted);
+}
+
+.status-forget {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.status-forget:focus-visible {
+  outline-color: var(--on-accent);
+}
+
+.status-key {
+  display: grid;
+  gap: 12px;
+  width: min(440px, 100%);
+}
+
+.status-key .button {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.status-key label {
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+/* The first row */
+
+.status-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: clamp(12px, 1.6vw, 24px);
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--flap-plain);
+}
+
+.status-board > div {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  background: var(--flap);
+}
+
+.status-board > .is-money {
+  grid-column: 1 / -1;
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.status-board dt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.status-board dd {
+  color: var(--board-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.status-board dt + dd {
+  color: var(--flap-plain);
+  font-family: var(--display);
+  font-size: clamp(2rem, 1.5rem + 1.8vw, 3.25rem);
+  font-weight: 700;
+  font-variant-numeric: proportional-nums;
+  line-height: 1;
+}
+
+.status-board dt + .is-good {
+  color: var(--flap-in);
+}
+
+.status-board dt + .is-bad {
+  color: var(--flap-held);
+}
+
+/* Old figures stay readable, but don't look live. */
+.status-board[data-old] > div:not(:first-child) dt + dd {
+  color: var(--board-muted);
+}
+
+.status-board .status-meter {
+  height: 8px;
+  margin-top: 8px;
+  background: color-mix(in srgb, var(--flap-tight) 24%, var(--board));
+}
+
+.status-meter i {
+  display: block;
+  height: 100%;
+  background: var(--flap-tight);
+  transform-origin: left;
+  transition: transform 0.3s ease-out;
+}
+
+.status-board .status-meter[data-high] {
+  background: color-mix(in srgb, var(--flap-held) 24%, var(--board));
+}
+
+.status-meter[data-high] i {
+  background: var(--flap-held);
+}
+
+/* Charts */
+
+.status-charts,
+.status-panels,
+.status-panels > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.status-chart {
+  --focus: var(--flap-tight);
+  position: relative;
+  min-width: 0;
+  padding: clamp(12px, 1.6vw, 24px);
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--flap-plain);
+}
+
+.status-chart figcaption p,
+.status-reading {
+  color: var(--board-muted);
+  font-size: 15px;
+}
+
+.status-reading {
+  min-height: 1.5em;
+  margin-bottom: 8px;
+}
+
+.status-reading b {
+  color: var(--flap-plain);
+  font-size: 17px;
+}
+
+.status-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+}
+
+.status-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--board-muted);
+  font-size: 14px;
+  line-height: 1;
+  text-align: end;
+}
+
+.status-marks {
+  touch-action: pan-y;
+}
+
+.status-marks svg {
+  display: block;
+}
+
+.status-marks line {
+  stroke: color-mix(in srgb, var(--board-muted) 22%, var(--board));
+}
+
+.status-marks .status-floor {
+  stroke: var(--board-muted);
+}
+
+.status-marks .status-cross {
+  stroke: var(--flap-plain);
+  opacity: 0.5;
+}
+
+.status-marks rect {
+  fill: var(--flap-tight);
+}
+
+.status-marks [data-picked] {
+  fill: var(--flap-plain);
+}
+
+.status-ends {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--board-muted);
+  font-size: 14px;
+}
+
+.status-plot + details {
+  margin-top: 28px;
+}
+
+.status-empty {
+  display: grid;
+  place-items: center;
+  border-block-end: 1px solid var(--board-muted);
+  color: var(--board-muted);
+}
+
+/* Tables */
+
+.status-scroll {
+  overflow: auto;
+}
+
+details .status-scroll {
+  max-height: 420px;
+}
+
+.status-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.status-page :is(th, td) {
+  padding: 8px 12px 8px 0;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.status-page :is(th, td):first-child {
+  text-align: start;
+}
+
+.status-page :is(th, td):last-child {
+  padding-inline-end: 4px;
+}
+
+.status-page .is-words :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  white-space: normal;
+}
+
+.status-page .is-words td {
+  overflow-wrap: anywhere;
+}
+
+.status-page thead th {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.status-page tbody th {
+  font-weight: 400;
+}
+
+.status-page .is-total :is(th, td) {
+  border-block-end: 0;
+  font-weight: 600;
+}
+
+.status-panel {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.status-panel p {
+  max-width: 65ch;
+}
+
+.status-panel .is-quiet {
+  color: var(--muted);
+}
+
+.status-page .is-bad {
+  color: var(--bad);
+}
+
+.status-result {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.status-result.is-good {
+  color: var(--good);
+}
+
+.status-facts > div {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 2fr;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+}
+
+.status-facts > :last-child {
+  border-block-end: 0;
+}
+
+.status-facts dd {
+  overflow-wrap: anywhere;
+}
+
+/* Figures stay whole, but names and headings may take two lines. */
+@media (max-width: 480px) {
+  .status-page :is(th, td) {
+    padding-inline-end: 10px;
+  }
+
+  .status-page th {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 760px) {
+  .status-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .status-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .status-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.5fr);
+  }
+
+  .status-board > .is-money {
+    grid-column: auto;
+  }
+
+  .status-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .status-panels > .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-meter i {
+    transition: none;
+  }
+}
