@@ -166,11 +166,12 @@ const tools = {
       modelledObligations: z.string(),
     }),
     run(state) {
-      if (monthlyTakeHome(state) === 0) return needs("takeHome", "Add a monthly take-home amount to calculate safe spending.");
+      const hasIncome = monthlyTakeHome(state) > 0 || (state.dated ?? []).some((item) => item.direction === "in" && item.date > state.today);
+      if (!hasIncome) return needs("takeHome", "Add a monthly take-home amount or dated income to calculate safe spending.");
       return ok({
         ...cashFlowSafety(state), date: state.today, openingCash: state.balance,
         minimumBalance: state.minimumBalance,
-        modelledObligations: "Recurring bills, usual daily spending and savings. One-off bills are outside this demo forecast.",
+        modelledObligations: "Recurring bills, dated one-off payments, usual daily spending and savings.",
       });
     },
   }),
