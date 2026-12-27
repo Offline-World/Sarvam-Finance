@@ -59,9 +59,9 @@ describe("asking the server", () => {
     decide("check_purchase", { price: 52_000 });
     const before = { id: "t0", question: "Phone for 60,000?", mentions: [], state: moneyState(sampleApp()), result: { tool: "purchase", inputs: { price: 58_000 }, wantsEmi: false } } satisfies Turn;
     await ask("What if it's 52,000?", sampleApp(), [before]);
-    const [, asked, answered] = vi.mocked(completeWithSarvam).mock.calls[0][0].messages;
+    const [, asked, used] = vi.mocked(completeWithSarvam).mock.calls[0][0].messages;
     expect(asked).toEqual({ role: "user", content: "Phone for 60,000?" });
-    expect(answered.content).toContain('check_purchase with {"price":58000}');
+    expect(used).toMatchObject({ tool_calls: [{ function: { name: "check_purchase", arguments: '{"price":58000}' } }] });
     expect(earlierTurn({ ...before, result: { tool: "failed", code: "offline", canRetry: true } })).toEqual([]);
   });
   it("answers from the sample payslip only after it is confirmed", async () => {
