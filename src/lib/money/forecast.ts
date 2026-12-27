@@ -21,7 +21,7 @@ export interface ForecastOptions {
   through?: ISODate;
   /** Skip this many monthly transfers to the reserve and goals. */
   pausedMonths?: number;
-  /** Leave out the first income of each kind this many times, such as between jobs. */
+  /** Skip this many monthly paydays and pause dated income for this many months. */
   monthsWithoutIncome?: number;
 }
 
@@ -48,9 +48,11 @@ export function forecast(state: MoneyState, options: ForecastOptions = {}): Day[
     const dates = monthlyDates(state.today, until, item.day);
     for (const date of item.direction === "in" ? dates.slice(monthsWithoutIncome) : dates) target[daysBetween(state.today, date)] += amount;
   }
+  const datedIncomeResumes = addMonths(state.today, monthsWithoutIncome);
   for (const { direction, date, amount, held } of state.dated ?? []) {
     // Anything dated today or earlier is already in the balance.
-    if (date <= state.today || date > end || (held && direction === "in")) continue;
+    if (date <= state.today || date > end) continue;
+    if (direction === "in" && (held || date < datedIncomeResumes)) continue;
     (direction === "in" ? income : spending)[daysBetween(state.today, date)] += amount;
   }
   const perDay = state.habits.reduce(

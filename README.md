@@ -1,12 +1,12 @@
 # PennyFlow
 
-PennyFlow helps salaried people in India work out how much they can spend today, what they can save each month, and how a purchase or unexpected bill would affect their goals. Ask in your language and see the numbers behind the answer.
+PennyFlow helps people in India plan around a monthly salary, weekly delivery payouts, or small-business payments. See what is coming in, what is due, and how a change would affect the balance. Ask in your language and see the numbers behind the answer.
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
-Start with the homepage’s ₹40,000 phone example. Change the purchase date, see how the balance changes, then open Ask for a comparison of paying today, waiting, and paying in instalments.
+Start at the station homepage. Switch between **Me**, **Delivery**, and **Business** to see upcoming payments on the departure board and an example question for each plan.
 
-The [architecture guide](ARCHITECTURE.md) follows a question through every layer and explains the ten tools, model fallback, data flow, and deployment limits.
+The architecture guide follows a question through every layer and explains the twelve tools, model fallback, data flow, and deployment limits. [Architecture guide](ARCHITECTURE.md)
 
 ## Run locally
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). Start with the sample plan. Today, Savings, Plan, Papers, and supported typed questions in Ask are available without an API key.
+Open the app and choose a sample plan. Today, Savings, Plan, Dispatch, sample papers, and supported typed questions in Ask are available without an API key. [Local app](http://localhost:3000)
 
 ### Enable live AI features
 
@@ -32,10 +32,10 @@ The app reserves spend before calling Sarvam. The limit is ₹300 on the hosted 
 
 ## Try the demo
 
-1. Open **Today** and note how much the sample plan leaves available to spend.
-2. Open **Ask** and type “How much can I spend today?” Compare the answer with Today using the same plan and date.
-3. Ask “Can I buy a ₹30,000 phone today?” or “How much of a ₹1,20,000 hospital bill can I cover today?” The answer shows how the payment affects the forecast, including any shortfall or funds that need your approval.
-4. In **Papers**, choose **Try the sample payslip**. Review the fields, select **Yes, it matches**, and select **Confirm these**. In **Ask**, try “What is my basic pay?” The sample shows **₹32,000**. With live mode on, also try “How much TDS was deducted on my November 2026 payslip?” The TDS field is **₹5,000**.
+1. In **Me**, use **Today** to check what the salaried sample can safely spend. In **Ask**, try “How much can I spend today?” or compare ways to buy a ₹40,000 phone.
+2. In **Delivery**, look at the rider’s weekly payouts, room rent, and bike EMI. Compare a usual week with a slow week. The slow-week sample reaches **−₹420 on 11 January**.
+3. In **Business**, open **Dispatch**. The sample has **₹10,000** left after Friday’s payroll with the full supplier advance. Try a different buyer payment date or a smaller supplier advance and see how the payroll forecast changes.
+4. In Business **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Dispatch** to see the expected payment enter the forecast on its due date. In **Me**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**.
 5. With live mode on, switch the language to Telugu in **Ask**. Use the microphone to ask “ఈరోజు నేను ఎంత ఖర్చు చేయొచ్చు?” Check the transcript, send it, and tap **Listen** on the reply. Compare the spoken amount with the answer card. Use localhost or HTTPS for microphone access.
 
 You can also use **Plan** to change the balance, recurring bills, and goals, or **Savings** to compare monthly cuts before applying one.
@@ -48,13 +48,13 @@ You can also use **Plan** to change the balance, recurring bills, and goals, or 
 | **Sarvam 105B and Prism** | On eligible failures, Prism ranks candidate tools and Sarvam 105B makes a fallback decision. The same validation applies. |
 | **Saaras v4** | Transcribes recorded questions so the user can review them before sending. |
 | **Bulbul** | Reads the displayed answer aloud on request. |
-| **Document AI** | Extracts figures from payslips and supported income-tax returns for the user to check. |
+| **Document AI** | Extracts fields for review from payslips, supported income-tax returns, purchase orders, invoices, and delivery proofs. |
 
 LangGraph lets the model look up information, run validated tools, and compare scenarios in one turn. The TypeScript money engine calculates balances, goal dates, and the impact of each choice. The server checks the numbers in the resulting reply against its sources and uses a fixed answer where possible if the check fails. Expense drafts require confirmation before an entry is added.
 
 ## Demo scope
 
-- The app ships with a synthetic plan and payslip. Plans and chat history are saved in the browser. For live Ask, the app server receives the current plan and confirmed document fields. The model receives question text, limited conversation context, a plan index, and the tool facts it requests.
+- The app ships with synthetic plans, a sample payslip, and sample business papers. Plans and chat history are saved in the browser. For live Ask, the server receives the current plan and confirmed pay or tax fields. The model receives question text, limited conversation context, a plan index, and the tool facts it requests.
 - Papers supports Document AI extraction from PDF, JPEG, or PNG files up to three pages and 4 MB, plus manual entry. The app keeps confirmed figures in the browser. Raw files are sent for extraction and the app does not persist them. Account-backed storage and cross-device sync are future work.
 - Forecasts use the bills and spending entered in the plan. They are estimates for comparing decisions. The forecast approach builds on [buy-wait](https://github.com/bolishettyrahul/buy-wait).
 
