@@ -154,6 +154,7 @@ export const en = {
   themeLight: "Light",
   themeDark: "Dark",
   themeLime: "Ivory and lime",
+  themeStation: "Station yellow",
   themeMidnight: "Black and gold",
   themeNeon: "Black and lime",
   themeForest: "Green and marigold",

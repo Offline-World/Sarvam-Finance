@@ -142,7 +142,7 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
             limit={room.balance}
             defaultOpen={false}
             width={340}
-            radius={14}
+            radius={3}
             segments={48}
             color="var(--ink)"
             surfaceColor="var(--page)"
