@@ -1,0 +1,76 @@
+import { isHeld, withPaperStatus, type Order } from "../../lib/money/orders";
+import type { BusinessPaperReading } from "./shared";
+
+/** Normalizes order/invoice refs like `"PO-204"`, `"Order #204"`, or `" 204 "` -> `"204"`. */
+export function normalizeOrderRef(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const cleaned = raw
+    .trim()
+    .toUpperCase()
+    .replace(/^(?:PURCHASE\s+ORDER|ORDER|PO|INV(?:OICE)?)\s*(?:NO\.?|NUMBER|#|:|-)?\s*/i, "")
+    .replace(/[^A-Z0-9]+/g, "");
+  return cleaned;
+}
+
+/**
+ * Matches a confirmed business paper to an existing order by `orderNumber`,
+ * or (for a delivery proof) by `invoiceNumber` against the order's invoice `paperId`.
+ * Returns `null` if no unambiguous match is found.
+ */
+export function findMatchingOrder(
+  reading: BusinessPaperReading,
+  orders: Order[],
+): Order | null {
+  const orderRef = normalizeOrderRef(reading.orderNumber);
+  if (orderRef) {
+    const byOrder = orders.find((order) => normalizeOrderRef(order.id) === orderRef);
+    if (byOrder) return byOrder;
+  }
+
+  if (reading.kind === "delivery_proof") {
+    const invRef = normalizeOrderRef(reading.invoiceNumber);
+    if (invRef) {
+      const byInvoice = orders.find((order) =>
+        order.papers.some(
+          (paper) => paper.kind === "invoice" && normalizeOrderRef(paper.paperId) === invRef,
+        ),
+      );
+      if (byInvoice) return byInvoice;
+    }
+  }
+
+  return null;
+}
+
+export interface AttachPaperResult {
+  orders: Order[];
+  matchedOrderId: string | null;
+  /** True when the matched order went from held -> released (all papers present). */
+  releasedOrder: boolean;
+}
+
+/**
+ * Marks the matching order's paper as `"have"` once the user confirms a reading.
+ * Unsigned delivery proofs do NOT release the order (`signed === false`).
+ */
+export function attachConfirmedPaperToOrders(
+  reading: BusinessPaperReading,
+  paperId: string,
+  orders: Order[],
+): AttachPaperResult {
+  if (reading.kind === "delivery_proof" && reading.signed === false) {
+    return { orders, matchedOrderId: null, releasedOrder: false };
+  }
+  const match = findMatchingOrder(reading, orders);
+  if (!match) {
+    return { orders, matchedOrderId: null, releasedOrder: false };
+  }
+  const wasHeld = isHeld(match);
+  const updated = withPaperStatus(match, reading.kind, "have", paperId);
+  const releasedOrder = wasHeld && !isHeld(updated);
+  return {
+    orders: orders.map((order) => (order.id === match.id ? updated : order)),
+    matchedOrderId: match.id,
+    releasedOrder,
+  };
+}
