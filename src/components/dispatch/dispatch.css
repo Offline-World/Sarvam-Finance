@@ -179,3 +179,13 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
   }
 }
+
+/* What is being tried is named above the board that shows it. */
+.dispatch-trying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  border-inline-start: 6px solid var(--accent);
+}

@@ -5,7 +5,7 @@ import type { TextKey } from "@/i18n";
 import { addMonths } from "@/lib/money/dates";
 import type { Flexibility, Goal, Habit, Recurring } from "@/lib/money/types";
 import { lastDay, newId, setBalance, update, type AppState } from "./store";
-import { Button, Dialog, Field, readNumber, Select } from "./ui";
+import { Button, Dialog, Field, readNumber, Select, unreadable } from "./ui";
 import type { AppView } from "./use-app";
 
 export type Editing =
@@ -47,6 +47,8 @@ function Editor({
   const [error, setError] = useState<TextKey | null>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const wrong = unreadable(event.currentTarget);
+    if (wrong) return setError(wrong);
     const result = read(new FormData(event.currentTarget));
     if ("error" in result) return setError(result.error);
     update(result.change, t("saved"));
@@ -211,7 +213,7 @@ function GoalEditor({ view, onClose, id }: EditorProps & { id?: string }) {
       change: (draft) => {
         const at = draft.core.goals.findIndex((item) => item.id === id);
         if (at < 0) draft.core.goals.push(next);
-        else draft.core.goals[at] = next;
+        else draft.core.goals[at] = { ...next, name: next.name === goal?.name ? draft.core.goals[at].name : next.name };
       },
     };
   };
@@ -269,12 +271,14 @@ function BillEditor({ view, onClose, id }: EditorProps & { id?: string }) {
       next.minAmount = minAmount;
     }
     const endsOn = String(form.get("endsOn"));
+    // One that has already ended can stay as it is, but a new date in the past would make the bill vanish.
+    if (endsOn && endsOn !== bill?.endsOn && endsOn < core.today) return { error: "errGoalPast" };
     if (endsOn) next.endsOn = endsOn;
     return {
       change: (draft) => {
         const at = draft.core.recurring.findIndex((item) => item.id === id);
         if (at < 0) draft.core.recurring.push(next);
-        else draft.core.recurring[at] = next;
+        else draft.core.recurring[at] = { ...next, name: next.name === bill?.name ? draft.core.recurring[at].name : next.name };
         // A cut was worked out from the old amount, so it no longer holds.
         draft.kept = draft.kept.filter((cut) => cut.itemId !== id);
       },

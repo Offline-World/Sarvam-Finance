@@ -286,3 +286,15 @@
     grid-row: 3;
   }
 }
+
+.picture-only {
+  display: flex;
+  gap: 8px;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.picture-only .icon {
+  flex: none;
+  margin-top: 4px;
+}

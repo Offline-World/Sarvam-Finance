@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Language } from "@/i18n/languages";
 import type { MessageKey } from "@/i18n/messages";
 import { newId, getApp, update, updateIn, type Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
@@ -20,7 +21,7 @@ export interface VoiceCheck {
 
 /** Sends questions to the AI and keeps the answers. One question at a time. */
 export function useAsk(view: AppView, items: Mention[]) {
-  const { state } = view;
+  const { state, savedState } = view;
   const [check, setCheck] = useState<VoiceCheck | null>(null);
   const [working, setWorking] = useState<{ id: string; stage?: Stage } | null>(null);
   /** Questions that arrived after the demo's AI credit ran out. After a reload, the page only says AI wasn't available. */
@@ -29,7 +30,7 @@ export function useAsk(view: AppView, items: Mention[]) {
   const stop = useCallback(() => request.current?.abort(), []);
   useEffect(() => stop, [stop, view.app.role]);
 
-  const answer = async (id: string, question: string, mentions: string[], transcript?: string) => {
+  const answer = async (id: string, question: string, mentions: string[], transcript?: string, language = view.language) => {
     const work = (request.current = new AbortController());
     const app = getApp();
     const at = app.turns.findIndex((turn) => turn.id === id);
@@ -57,7 +58,7 @@ export function useAsk(view: AppView, items: Mention[]) {
     };
     try {
       const answered = await askServer(
-        { turnId: id, text: question, app, state, mentions, before },
+        { turnId: id, text: question, app, language, state: savedState, mentions, before },
         work.signal,
         (stage) => setWorking({ id, stage }),
         transcript === undefined ? undefined : confirmCard,
@@ -85,8 +86,11 @@ export function useAsk(view: AppView, items: Mention[]) {
   const readWords = (question: string, mentions: string[], turns: Turn[]) =>
     answerInWords(question, { state, language: view.language, turns, mentioned: items.filter((item) => mentions.includes(item.id)) });
 
-  /** `given` is the answer to a button, which needs no reading. Gives the question's ID once it has an answer. */
-  const ask = async (question: string, mentions: string[], given?: Understood, transcript?: string): Promise<string | undefined> => {
+  /**
+   * `given` is the answer to a button, which needs no reading. `language` is for an answer in another language
+   * than the page. Gives the question's ID once it has an answer.
+   */
+  const ask = async (question: string, mentions: string[], given?: Understood, transcript?: string, language?: Language): Promise<string | undefined> => {
     if (request.current) return;
     const id = newId();
     const read = given ?? readWords(question, mentions, []).result;
@@ -95,15 +99,15 @@ export function useAsk(view: AppView, items: Mention[]) {
     update((draft) => {
       // Until an answer arrives this counts as interrupted, so a reload in between can offer to try again.
       const result = local ?? { tool: "failed", code: "interrupted", canRetry: true, transcript };
-      draft.turns.push({ id, question, mentions, state, result });
+      draft.turns.push({ id, question, mentions, state: savedState, result });
     });
-    return local ? id : answer(id, question, mentions, transcript);
+    return local ? id : answer(id, question, mentions, transcript, language);
   };
 
   const retry = async ({ id, question, mentions, result }: Turn): Promise<string | undefined> => {
     if (request.current) return;
     update((draft) => {
-      Object.assign(draft.turns.find((turn) => turn.id === id)!, { state, reply: undefined, readBy: undefined });
+      Object.assign(draft.turns.find((turn) => turn.id === id)!, { state: savedState, reply: undefined, readBy: undefined });
     });
     return answer(id, question, mentions, result.tool === "failed" ? result.transcript : undefined);
   };

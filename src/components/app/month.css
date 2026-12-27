@@ -282,3 +282,16 @@ body .month-picker .glide-select__trigger {
     grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
   }
 }
+
+/* On a wide screen every month is named and can be pointed at, so only a phone needs telling. */
+.overview-tap {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (min-width: 700px) {
+  .overview-tap {
+    display: none;
+  }
+}

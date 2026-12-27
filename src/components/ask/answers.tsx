@@ -11,6 +11,7 @@ import { GoalList } from "../app/goal-list";
 import { confirmedPaper, paperNames, paperWith } from "../app/payslip";
 import { nextYear, spendingItems, spendingRoom } from "../app/plan";
 import { SavingPlanner } from "../app/saving-planner";
+import { withSampleNames } from "../app/sample-names";
 import type { Turn } from "../app/store";
 import { BigAmount, Button, Section } from "../app/ui";
 import { useApp } from "../app/use-app";
@@ -31,7 +32,9 @@ export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unk
   const view = useApp();
   if (!view) return null;
   const { result } = turn;
-  const shared = { turn, view, ask };
+  // The question keeps the numbers it was asked with. Their names follow the page's language.
+  const shown = view.app.mode === "sample" ? { ...turn, state: withSampleNames(turn.state, view.language) } : turn;
+  const shared = { turn: shown, view, ask };
   switch (result.tool) {
     case "purchase":
       return <PurchaseAnswer {...shared} result={result} />;

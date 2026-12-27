@@ -18,7 +18,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import { formatMoney } from "@/i18n";
+import { formatMoney, type TextKey } from "@/i18n";
 import GlideSelect, { type GlideSelectProps } from "../reactbits/GlideSelect";
 import SquishSwitch, { type SquishSwitchProps } from "../reactbits/SquishSwitch";
 import type { AppView } from "./use-app";
@@ -145,12 +145,34 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 const UNITS: Record<string, number> = { k: 1_000, thousand: 1_000, lac: 1_00_000, lakh: 1_00_000, cr: 1_00_00_000, crore: 1_00_00_000 };
 
-/** "₹40,000", "40000" and "40k" all mean the same. Empty or unreadable text gives NaN. */
+/** Commas only where they belong, as in 1,40,000 or 140,000. */
+const COMMAS = /^-?\d{1,3}(,\d{2,3})*,\d{3}(\.\d+)?$/;
+/** ₹1,000 crore. More than this is a slip of the finger, and no longer fits on a screen. */
+const MOST = 1e10;
+
+/**
+ * "₹40,000", "40000" and "40k" all mean the same. Empty or unreadable text gives NaN.
+ * A comma in the wrong place is unreadable: "1000,50" would otherwise become a hundred times as much.
+ */
 export function readNumber(value: FormDataEntryValue | null): number {
-  const text = String(value ?? "").toLowerCase().replace(/[₹,\s]/g, "");
+  const typed = String(value ?? "").toLowerCase().replace(/[₹\s]/g, "");
+  if (typed.includes(",") && !COMMAS.test(typed)) return NaN;
+  const text = typed.replaceAll(",", "");
   const short = /^(\d+(?:\.\d+)?)(k|thousand|lac|lakh|cr|crore)s?$/.exec(text);
-  if (short) return Math.round(Number(short[1]) * UNITS[short[2]]);
-  return text === "" ? NaN : Number(text);
+  const amount = short ? Math.round(Number(short[1]) * UNITS[short[2]]) : text === "" ? NaN : Number(text);
+  return Math.abs(amount) <= MOST ? amount : NaN;
+}
+
+const LAST_YEAR = 2100;
+
+/** Something typed that can't be read. Said before any other mistake, so it is never mistaken for an empty box. */
+export function unreadable(form: HTMLFormElement): TextKey | null {
+  const boxes = [...form.querySelectorAll("input")];
+  if (boxes.some((box) => box.inputMode === "numeric" && box.value.trim() && Number.isNaN(readNumber(box.value)))) return "errAmountShape";
+  // A browser gives an empty value for a date it can't read, such as 31 February.
+  const wrongDate = (box: HTMLInputElement) =>
+    box.validity.badInput || (box.value !== "" && (Number(box.value.split("-")[0]) < 2000 || Number(box.value.split("-")[0]) > LAST_YEAR));
+  return boxes.some((box) => box.type === "date" && wrongDate(box)) ? "errDateShape" : null;
 }
 
 export function Dialog({ onClose, label, wide, children }: { onClose: () => void; label: string; wide?: boolean; children: ReactNode }) {

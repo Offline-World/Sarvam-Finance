@@ -6,7 +6,10 @@ import { withDated } from "@/lib/money/dispatch";
 import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check";
 import { whatIf, type Change } from "@/lib/money/explain";
 import type { MoneyState } from "@/lib/money/types";
+import { missingPapers } from "@/lib/money/orders";
+import { Icon } from "../app/ui";
 import { DispatchBoard } from "../dispatch/board";
+import { paperNames } from "../dispatch/order";
 import { dispatchRows } from "../dispatch/rows";
 import type { Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
@@ -63,8 +66,16 @@ function DispatchPicture({ request, state, view }: { request: DispatchRequest; s
   );
   const days = after ? [{ name: t("picPlanned"), day: before }, { name: t("picChanged"), day: after }] : [{ name: null, day: before }];
   const lower = !after && before.short > 0 ? options.filter(({ amount, planned }) => amount > 0 && amount < planned) : [];
+  const missing = app.orders
+    .filter(({ paymentId }) => (request.changes ?? []).some(({ id, released }) => released && id === paymentId))
+    .flatMap((order) => missingPapers(order).map((paper) => ({ name: state.dated!.find(({ id }) => id === order.paymentId)!.name, paper })));
   return (
     <figure className="picture">
+      {missing.map(({ name, paper }) => (
+        <p key={paper.kind} className="picture-only">
+          <Icon name="unsafe" size={18} /> {t("picOnlyIf", { n: name, p: t(paperNames[paper.kind]) })}
+        </p>
+      ))}
       <DispatchBoard view={view} rows={dispatchRows(plan, app.orders, request.date)} onOrder={() => router.push("/dispatch")} />
       <div className="picture-days">
         {days.map(({ name, day }) => (

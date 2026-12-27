@@ -15,6 +15,7 @@ import { deliverySampleState, sampleStateForRole, SLOW_WEEK_PAYOUT } from "@/lib
 import { Brand } from "../app/brand";
 import { LanguagePicker } from "../app/shell";
 import { HomeVoice, type VoiceMoment } from "../ask/home-voice";
+import { withSampleNames } from "../app/sample-names";
 import { switchRole } from "../app/store";
 import type { AppView } from "../app/use-app";
 import { StationBoard, type BoardRow } from "../station/station-board";
@@ -103,7 +104,7 @@ export function StationHero({ view, t, onOwn }: Props) {
   const day = (date: ISODate) => formatDate(date, language);
 
   // The sign asks about a slow week, so the rider sample shows one.
-  const state = role === "delivery" && !own ? deliverySampleState(SAMPLE_TODAY, SLOW_WEEK_PAYOUT) : saved;
+  const state = role === "delivery" && !own ? withSampleNames(deliverySampleState(SAMPLE_TODAY, SLOW_WEEK_PAYOUT), language) : saved;
   const size = phone ? 4 : 5;
   // A spoken question about buying something turns the board to its answer, until the next question.
   const asked = moment?.turn;
@@ -112,7 +113,7 @@ export function StationHero({ view, t, onOwn }: Props) {
   const canHear = role === "me" && !own;
   const hearing = canHear && example !== null && example.during === moment;
   const moves = hearing ? purchaseMoves(state, EXAMPLE_REQUEST)
-    : asked?.result.tool === "purchase" ? purchaseMoves(asked.state, asked.result.inputs) : boardMoves(state, 5);
+    : asked?.result.tool === "purchase" ? purchaseMoves(own ? asked.state : withSampleNames(asked.state, language), asked.result.inputs) : boardMoves(state, 5);
   const rows = fitRows(moves, size).map((move) => boardRow(move, language, t));
   while (rows.length < size) rows.push(EMPTY_ROW);
 

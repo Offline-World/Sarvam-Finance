@@ -5,12 +5,15 @@ import { formatDate, translate, type Language, type TextKey, type Values } from 
 import type { ISODate } from "@/lib/money/dates";
 import type { MoneyState } from "@/lib/money/types";
 import { moneyState } from "./plan";
+import { shownApp, withSampleNames } from "./sample-names";
 import { useAppState, type AppState } from "./store";
 
 export interface AppView {
   app: AppState;
   /** The numbers every page calculates from. */
   state: MoneyState;
+  /** The same numbers with every name as it was saved. This is what a question sends to the AI. */
+  savedState: MoneyState;
   language: Language;
   t: (key: TextKey, values?: Values) => string;
   date: (date: ISODate | null, options?: Intl.DateTimeFormatOptions) => string;
@@ -19,15 +22,18 @@ export interface AppView {
 }
 
 export function useApp(): AppView | null {
-  const app = useAppState();
+  const saved = useAppState();
   return useMemo(() => {
-    if (!app) return null;
-    const { language } = app;
-    const state = moneyState(app);
+    if (!saved) return null;
+    const { language } = saved;
+    const app = shownApp(saved);
+    const savedState = moneyState(saved);
+    const state = saved.mode === "sample" ? withSampleNames(savedState, language) : savedState;
     const t: AppView["t"] = (key, values) => translate(language, key, values);
     return {
       app,
       state,
+      savedState,
       language,
       t,
       date: (date, options) => (date ? formatDate(date, language, options) : t("never")),
@@ -38,5 +44,5 @@ export function useApp(): AppView | null {
           year: date.slice(0, 4) === state.today.slice(0, 4) ? undefined : "numeric",
         }),
     };
-  }, [app]);
+  }, [saved]);
 }

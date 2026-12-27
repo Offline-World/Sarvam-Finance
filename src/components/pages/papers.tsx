@@ -10,7 +10,7 @@ import { useApp } from "../app/use-app";
 import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
-import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
+import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, tickedOnly, type FileKind } from "./cupboard";
 import { deletePayout, payoutPaper, payoutTitle, samplePayoutPaper, type PayoutPaper } from "./payout-papers";
 import { PayoutReview } from "./payout-review";
 
@@ -121,6 +121,7 @@ export function PapersPage() {
     }, t("paperDeleted"));
   };
   const inside = papersIn(app, openFile);
+  const ticked = tickedOnly(app, openFile);
   const business = openFile !== null && isBusinessFile(openFile);
   /** Every paper but a payslip or tax return is worded as a paper, not as numbers. */
   const asPaper = business || openFile === "payout";
@@ -141,7 +142,7 @@ export function PapersPage() {
         }}
       >
         {inside.length === 0 ? (
-          <p>{t("noPapers")}</p>
+          <p>{ticked.length > 0 ? t("fileTickedHelp", { n: ticked.join(", ") }) : t("noPapers")}</p>
         ) : (
           <ul className="lines">
             {inside.map((paper) => (

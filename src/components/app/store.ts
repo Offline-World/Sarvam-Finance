@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { LANGUAGES, type Language } from "@/i18n/languages";
+import { LANGUAGES, screenLanguage, type Language } from "@/i18n/languages";
 import type { ISODate } from "@/lib/money/dates";
 import {
   ORDER_PAPER_KINDS,
@@ -190,7 +190,9 @@ function parseSaved(text: string, role: ShownRole): AppState {
     throw new Error("a business paper is incomplete");
   if (saved.payouts?.some((paper) => paper?.kind !== "payout" || typeof paper.fields !== "object" || !paper.fields))
     throw new Error("a payout statement is incomplete");
-  return { ...sampleApp(role, saved.language), ...saved, role };
+  // Eight more languages used to be in the menu, with most of the site still in English.
+  const language = screenLanguage(saved.language ?? "en");
+  return { ...sampleApp(role, language), ...saved, language, role };
 }
 
 /** What is saved for a role. Text that can't be read gives the sample, and stays where it is. */
