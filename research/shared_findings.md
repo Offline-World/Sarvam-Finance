@@ -1,6 +1,6 @@
-# Sarvam Finance — Documents AI Research & Shared Findings
+# PennyFlow — Documents AI Research & Shared Findings
 
-> **Scope:** Documents AI layer (`src/documents/`) for Sarvam Finance (Sarvam Year-End Hackathon 2026, "Save More Money" track).
+> **Scope:** Documents AI layer (`src/documents/`) for PennyFlow (Sarvam Year-End Hackathon 2026, "Save More Money" track).
 > **Status:** Research in progress. **No application code in `src/` yet.**
 >
 > **Rules for all agents:**
@@ -614,7 +614,7 @@ All prices in INR, excluding GST (verified users get ₹100 free signup credit; 
 - **Default retention:** **45 days** on Sarvam Document AI (to allow reopening past runs/downloads). Enterprise contracts support custom policies down to **zero data retention**.
 - **Training policy:** Customer documents are **not used for model training**.
 - **Compliance:** ISO 27001:2022 certified, SOC 2 Type II audited; cloud (India/US), VPC, or on-prem options.
-- **Privacy implication for Sarvam Finance:** Because default retention is 45 days on Pay-as-you-go, **warn users in the upload UI** that documents are processed via Sarvam AI (and retained up to 45 days by the provider unless on an enterprise zero-retention plan), and only use dummy payslips for demos.
+- **Privacy implication for PennyFlow:** Because default retention is 45 days on Pay-as-you-go, **warn users in the upload UI** that documents are processed via Sarvam AI (and retained up to 45 days by the provider unless on an enterprise zero-retention plan), and only use dummy payslips for demos.
 
 ### 3.9 Can Sarvam Document AI Produce Structured Payslip/Receipt Fields Directly?
 

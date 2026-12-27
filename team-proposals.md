@@ -1,4 +1,4 @@
-# Sarvam Finance: proposals and fixes for the team
+# PennyFlow: proposals and fixes for the team
 
 25 December 2026. Reviewed against `main` at commit `c08968c`, `layers.md` and `notes.md`. Claude prepared this for Nikhil.
 

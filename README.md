@@ -1,6 +1,6 @@
-# Sarvam Finance
+# PennyFlow
 
-Sarvam Finance helps salaried people in India work out how much they can spend today, what they can save each month, and how a purchase or unexpected bill would affect their goals. Ask in your language and see the numbers behind the answer.
+PennyFlow helps salaried people in India work out how much they can spend today, what they can save each month, and how a purchase or unexpected bill would affect their goals. Ask in your language and see the numbers behind the answer.
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 

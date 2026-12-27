@@ -56,7 +56,7 @@ export const en = {
   languagesTitle: "Eleven languages",
   languagesText:
     "The app is in English, Hindi and Telugu. The other eight Indian languages cover only the main words so far. The rest shows in English.",
-  footer: "Sarvam Finance shows what your own numbers add up to. It isn’t financial advice.",
+  footer: "PennyFlow shows what your own numbers add up to. It isn’t financial advice.",
 
   // Your own numbers
   own: "Use my own numbers",

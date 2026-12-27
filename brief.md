@@ -1,4 +1,4 @@
-# Sarvam Finance — Demo Integration Brief
+# PennyFlow — Demo Integration Brief
 
 Summary of what has been completed on `feat/demo-integration` (compared with `main`).
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/app/brand";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privacy", description: "What Sarvam Finance keeps, and where." };
+export const metadata: Metadata = { title: "Privacy", description: "What PennyFlow keeps, and where." };
 
 export default function PrivacyPage() {
   return (

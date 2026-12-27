@@ -1,6 +1,6 @@
-# Sarvam Finance architecture
+# PennyFlow architecture
 
-Sarvam Finance helps salaried people in India decide what they can spend, whether to wait before buying, and how those choices affect their goals. The app combines a daily balance forecast with a tool-using assistant. The model interprets the question and explains the result. TypeScript calculates the amounts, simulates the choices, and prepares changes for the user to review.
+PennyFlow helps salaried people in India decide what they can spend, whether to wait before buying, and how those choices affect their goals. The app combines a daily balance forecast with a tool-using assistant. The model interprets the question and explains the result. TypeScript calculates the amounts, simulates the choices, and prepares changes for the user to review.
 
 [Quick start and demo](README.md) · [Early model benchmarks](becnh/index.html)
 
