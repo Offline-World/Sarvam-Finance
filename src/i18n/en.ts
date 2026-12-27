@@ -508,6 +508,9 @@ export const en = {
   fieldEpf: "Employee EPF",
   fieldTax: "Professional tax",
   fieldTds: "Income tax (TDS)",
+
+  // Step 0.4
+  noAiLimit: "This demo has used its AI limit. This question was read by matching words, so check that it was understood.",
 } as const;
 
 export type TextKey = keyof typeof en;

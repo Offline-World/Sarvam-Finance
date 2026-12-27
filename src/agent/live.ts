@@ -9,7 +9,13 @@ export function liveEnabled(): boolean {
 }
 
 /** The most the app may spend, in rupees including GST. One Sarvam credit is ₹1. Raise it to switch AI back on. */
-const LIMIT = 50;
+const LIMITS = {
+  /** Shared by everyone who opens the live site. */
+  hosted: 300,
+  /** Each laptop counts its own. */
+  laptop: 75,
+};
+export const spendingLimit = () => (process.env.VERCEL ? LIMITS.hosted : LIMITS.laptop);
 const GST = 1.18;
 /** Rupees per million tokens, before GST. Read from api.sarvam.ai/v2/models on 26 December 2026. */
 const TOKEN_PRICES = {
@@ -88,11 +94,12 @@ export async function openPurse(most: number): Promise<Purse> {
  */
 export async function reserve(most: number): Promise<(actual: number) => Promise<void>> {
   if (todayFrom(new Date()) > PRICES_KNOWN_THROUGH) throw new BudgetError("Check Sarvam's prices for 2027 in live.ts first");
-  const { total, added } = await addSpending(most, LIMIT).catch((cause) => {
+  const limit = spendingLimit();
+  const { total, added } = await addSpending(most, limit).catch((cause) => {
     // Without a total there is no limit, so nothing is sent.
     throw new BudgetError("The spending total couldn't be updated", { cause });
   });
-  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${LIMIT} is used, and this request could cost ₹${most.toFixed(2)}`);
+  if (!added) throw new BudgetError(`₹${total.toFixed(2)} of ₹${limit} is used, and this request could cost ₹${most.toFixed(2)}`);
   return async (actual) => {
     try {
       await addSpending(actual - most);

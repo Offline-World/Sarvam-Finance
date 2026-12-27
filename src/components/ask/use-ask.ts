@@ -11,6 +11,8 @@ const stages: Stage[] = ["understanding", "calculating"];
 /** Sends questions to the AI and keeps the answers. One question at a time. */
 export function useAsk({ state }: AppView, items: Mention[]) {
   const [working, setWorking] = useState<{ id: string; stage: Stage } | null>(null);
+  /** Questions that arrived after the demo's AI credit ran out. After a reload, the page only says AI wasn't available. */
+  const [overLimit, setOverLimit] = useState<ReadonlySet<string>>(new Set());
   const request = useRef<AbortController | null>(null);
   const stop = useCallback(() => request.current?.abort(), []);
   useEffect(() => stop, [stop]);
@@ -26,7 +28,8 @@ export function useAsk({ state }: AppView, items: Mention[]) {
         setWorking({ id, stage }),
       );
       if (work.signal.aborted) return;
-      const change: Partial<Turn> = answered
+      if (answered === "limitReached") setOverLimit((ids) => new Set(ids).add(id));
+      const change: Partial<Turn> = typeof answered === "object"
         ? { ...answered, readBy: "ai" }
         : { result: readWords(question, mentions, before), readBy: "words" };
       update((draft) => {
@@ -74,6 +77,7 @@ export function useAsk({ state }: AppView, items: Mention[]) {
     retry,
     stop,
     workingId: working?.id,
+    overLimit,
     /** What the server has started on so far. */
     reached: reached.map((stage): MessageKey => `status.${stage}`),
   };
