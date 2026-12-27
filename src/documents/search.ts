@@ -3,7 +3,7 @@ import { embedTextsWithSarvam, formatQueryForEmbedding } from "./sarvam-doc";
 import type { Passage } from "./types";
 
 /**
- * Hybrid search entry point (`layers.md` contract: Agent -> Documents).
+ * Hybrid search entry point, called by the agent.
  *
  * Designed for Supabase Postgres `search_document_chunks` RPC (768-dim HNSW
  * `pgvector` + `tsvector` GIN fused with RRF `k=60`, filtered by `auth.uid()`
