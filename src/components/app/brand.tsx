@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-/** The logo: a rupee coin with falling grain and the name. `src/app/icon.svg` is a plainer coin, because a browser tab is too small for the grain. */
+/** The logo: a rupee coin with falling grain and the name. `src/app/icon.png` is the same picture, for the browser tab. */
 export function Mark() {
   return <Image className="mark" src="/brand/mark.png" alt="" width={56} height={56} loading="eager" />;
 }

@@ -683,16 +683,17 @@ dialog::backdrop {
   align-items: center;
   gap: 9px;
   min-height: 44px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
   white-space: nowrap;
 }
 
 @media (max-width: 480px) {
   .brand {
     gap: 7px;
-    font-size: clamp(16px, 5vw, 20px);
+    font-size: clamp(20px, 7vw, 28px);
   }
 
   .top-tools {
@@ -701,12 +702,6 @@ dialog::backdrop {
 
   body .top-tools .glide-select__trigger {
     padding-inline: 6px;
-  }
-}
-
-@media (max-width: 345px) {
-  .top .mark {
-    display: none;
   }
 }
 
@@ -723,6 +718,13 @@ dialog::backdrop {
     width: 48px;
     height: 48px;
     margin-block: -2px;
+  }
+}
+
+@media (max-width: 345px) {
+  .mark {
+    width: 34px;
+    height: 34px;
   }
 }
 
