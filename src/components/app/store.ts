@@ -1,17 +1,23 @@
 import { useSyncExternalStore } from "react";
-import type { Language } from "@/i18n";
+import { LANGUAGES, type Language } from "@/i18n/languages";
 import type { ISODate } from "@/lib/money/dates";
-import { SAMPLE_TODAY, sampleEntries, sampleState } from "@/lib/money/sample";
+import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
+import { SAMPLE_TODAY, sampleEntries } from "@/lib/money/sample";
+import { sampleStateForRole } from "@/lib/money/samples";
 import type { Cut, Entry, MoneyState } from "@/lib/money/types";
+import { validateMoneyState } from "@/lib/money/validate";
 import type { TaxFigure } from "@/documents/payslip-figures";
 import type { Reply, Understood } from "../ask/understand";
 
 /**
  * Everything the app remembers, kept in this browser only.
  *
+ * Each role has its own copy under its own key, so a shop's numbers never mix with a home's.
  * This stands in for the backend. When GET /api/state exists, `load` and `save` are the two places to change.
  */
 export interface AppState {
+  /** Whose numbers these are. It also decides where they are saved. */
+  role: ShownRole;
   language: Language;
   mode: "sample" | "own";
   /** False until the person edits anything, so an untouched sample can be replaced by a newer one. */
@@ -77,6 +83,8 @@ export interface Turn {
 }
 
 const KEY = "sarvam-finance";
+const ROLE_KEY = "sarvam-finance-role";
+const UNREADABLE_KEY = "sarvam-finance-unreadable";
 const MAX_TURNS = 30;
 
 /** Today in India, whatever clock the device uses. */
@@ -88,13 +96,23 @@ export function newId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-export function sampleApp(language: Language = "en"): AppState {
+const isShownRole = (value: unknown): value is ShownRole => (SHOWN_ROLES as readonly unknown[]).includes(value);
+
+/** "me" keeps the key from before roles existed, so numbers saved then still open. */
+const keyFor = (role: ShownRole) => (role === "me" ? KEY : `${KEY}:${role}`);
+
+/** With only a language, it is the sample for the role that is open. */
+export function sampleApp(language: Language): AppState;
+export function sampleApp(role?: ShownRole, language?: Language): AppState;
+export function sampleApp(first: ShownRole | Language = "me", second: Language = "en"): AppState {
+  const [role, language] = isShownRole(first) ? [first, second] : [app?.role ?? "me", first];
   return {
+    role,
     language,
     mode: "sample",
     edited: false,
-    core: sampleState(SAMPLE_TODAY),
-    entries: sampleEntries(SAMPLE_TODAY),
+    core: sampleStateForRole(role, SAMPLE_TODAY),
+    entries: role === "me" ? sampleEntries(SAMPLE_TODAY) : [],
     kept: [],
     paid: [],
     ideas: [],
@@ -103,24 +121,69 @@ export function sampleApp(language: Language = "en"): AppState {
   };
 }
 
-function load(): AppState {
+/** Throws when the saved text can't be trusted. */
+function parseSaved(text: string, role: ShownRole): AppState {
+  const saved = JSON.parse(text) as Partial<AppState> | null;
+  if (typeof saved !== "object" || saved === null) throw new Error("not an object");
+  validateMoneyState(saved.core);
+  if (saved.mode !== "sample" && saved.mode !== "own") throw new Error("mode is unknown");
+  if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
+  // Numbers saved before roles existed have none.
+  if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "turns"] as const)
+    if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
+  return { ...sampleApp(role, saved.language), ...saved, role };
+}
+
+/** What is saved for a role. Text that can't be read gives the sample, and stays where it is. */
+function load(role: ShownRole): { state: AppState; unreadable: boolean } {
+  let text: string | null = null;
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as AppState | null;
-    if (!saved?.core) return sampleApp();
-    if (saved.mode === "sample" && !saved.edited && saved.core.today !== SAMPLE_TODAY)
-      return sampleApp(saved.language);
-    return { ...sampleApp(saved.language), ...saved };
-  } catch {
-    return sampleApp();
+    text = localStorage.getItem(keyFor(role));
+  } catch (error) {
+    console.warn("This browser doesn't allow saved numbers, so nothing is remembered", error);
+  }
+  if (text === null) return { state: sampleApp(role), unreadable: false };
+  try {
+    const saved = parseSaved(text, role);
+    const oldSample = saved.mode === "sample" && !saved.edited && saved.core.today !== SAMPLE_TODAY;
+    return { state: oldSample ? sampleApp(role, saved.language) : saved, unreadable: false };
+  } catch (error) {
+    console.error(`The saved numbers for ${role} can't be read, so they were left as they are`, error);
+    return { state: sampleApp(role), unreadable: true };
   }
 }
 
+/** Always under the state's own role, whatever another tab has open. */
 function save(state: AppState) {
+  // Saving now would replace the numbers that couldn't be read.
+  if (unreadable) return;
+  write(keyFor(state.role), JSON.stringify(state));
+}
+
+function write(key: string, value: string): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (error) {
     // Private windows can refuse storage. The app still works until the tab closes.
+    console.warn("This browser couldn't save", error);
+    return false;
   }
+}
+
+/** The role that was open last. One we don't know opens "me", and is kept until the person chooses. */
+function lastRole(): ShownRole {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(ROLE_KEY);
+  } catch {
+    // `load` says that storage is off.
+  }
+  if (saved === null || isShownRole(saved)) return saved ?? "me";
+  console.warn("The saved role is unknown, so Me is open", saved);
+  unknownRole = true;
+  return "me";
 }
 
 export interface Toast {
@@ -130,6 +193,9 @@ export interface Toast {
 }
 
 let app: AppState | null = null;
+/** The open role has saved numbers that can't be read. Nothing is saved over them. */
+let unreadable = false;
+let unknownRole = false;
 let undoTo: AppState | null = null;
 let toast: Toast | null = null;
 const listeners = new Set<() => void>();
@@ -140,12 +206,49 @@ const subscribe = (listener: () => void) => {
 };
 
 function current(): AppState {
-  return (app ??= load());
+  if (!app) open(lastRole());
+  return app!;
+}
+
+function open(role: ShownRole) {
+  const loaded = load(role);
+  app = loaded.state;
+  unreadable = loaded.unreadable;
 }
 
 /** Null on the server and during the first render, because the numbers live in the browser. */
 export function useAppState(): AppState | null {
   return useSyncExternalStore(subscribe, current, () => null);
+}
+
+/** Something saved in this browser that couldn't be used, so the page can say so. */
+export type StorageTrouble = "numbers" | "role";
+
+export function getStorageTrouble(): StorageTrouble | null {
+  current();
+  return unreadable ? "numbers" : unknownRole ? "role" : null;
+}
+
+export function useStorageTrouble(): StorageTrouble | null {
+  return useSyncExternalStore(subscribe, getStorageTrouble, () => null);
+}
+
+/** Open another role's numbers, and remember the choice. The language stays the same. */
+export function switchRole(role: ShownRole) {
+  const { role: from, language } = current();
+  write(ROLE_KEY, role);
+  unknownRole = false;
+  if (role !== from) {
+    open(role);
+    // Undo and its message belong to the numbers that were just closed.
+    undoTo = null;
+    toast = null;
+    if (app!.language !== language) {
+      app = { ...app!, language };
+      save(app);
+    }
+  }
+  notify();
 }
 
 export function useToast(): Toast | null {
@@ -170,6 +273,16 @@ export function changesBalance({ mode, core }: AppState, date: ISODate): boolean
   return mode === "sample" || date >= core.today;
 }
 
+/** For work that began in a role the person may have left since, such as reading a paper. */
+export function updateIn(role: ShownRole, change: (draft: AppState) => void) {
+  if (role === current().role) return update(change);
+  const saved = load(role);
+  // `load` has logged why, and the person is told when they open that role.
+  if (saved.unreadable) return;
+  change(saved.state);
+  write(keyFor(role), JSON.stringify(saved.state));
+}
+
 /** Change what is remembered. With a message, it also offers Undo. */
 export function update(change: (draft: AppState) => void, message?: string) {
   const before = current();
@@ -186,12 +299,19 @@ export function update(change: (draft: AppState) => void, message?: string) {
   notify();
 }
 
+/** Start again with other numbers. Any that couldn't be read are kept as a copy first. */
 export function replaceApp(next: AppState, message?: string) {
+  if (getStorageTrouble() === "numbers") unreadable = !keepUnreadable(next.role);
   app = next;
   undoTo = null;
   toast = message ? { id: newId(), message, canUndo: false } : null;
   save(next);
   notify();
+}
+
+function keepUnreadable(role: ShownRole): boolean {
+  const text = localStorage.getItem(keyFor(role));
+  return text === null || write(`${UNREADABLE_KEY}:${role}:${Date.now()}`, text);
 }
 
 export function undo() {
