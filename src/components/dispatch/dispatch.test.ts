@@ -95,3 +95,43 @@ it("keeps orders out of the other roles, and shows monthly bills too", async () 
   const rent = { id: "rent", name: "Rent", direction: "out", amount: 5_000, day: 5, flexibility: "fixed" } as const;
   expect(board(store, { ...state, recurring: [rent] })[1]).toEqual(["rent-2027-01-05", "2027-01-05", -5_000, "onTime"]);
 });
+
+it("forgets the paper it was read from when that paper is marked missing", async () => {
+  const store = await open();
+  store.update((draft) => {
+    Object.assign(draft.orders[0].papers[2], { status: "have", paperId: "p1" });
+  });
+  store.markPaper("204", "delivery_proof", "missing", "Saved");
+  expect(store.getApp().orders[0].papers[2]).toEqual({ kind: "delivery_proof", status: "missing", owner: "Delivery partner" });
+});
+
+it("holds a payment until every order it covers has its papers", async () => {
+  const store = await open();
+  store.update((draft) => {
+    draft.orders.push({ ...structuredClone(draft.orders[0]), id: "205" });
+  });
+  const held = () => store.getApp().core.dated?.find(({ id }) => id === "order-204")?.held;
+  store.markPaper("204", "delivery_proof", "have", "Saved");
+  expect(held()).toBe(true);
+  store.markPaper("205", "delivery_proof", "have", "Saved");
+  expect(held()).toBe(false);
+});
+
+it("opens business numbers saved by the first version of this page", async () => {
+  const { core, ...rest } = (await open()).sampleApp("business");
+  const dated = core.dated!.map((item) => (item.id === "order-204" ? { ...item, held: false } : item));
+  // Written out, so a later change to the format can't pass by changing both sides.
+  const orders = [{
+    id: "204", paymentId: "order-204", buyer: "Sample Stores", buyerLanguage: "te",
+    papers: [
+      { kind: "purchase_order", status: "have", owner: "Sample Stores" },
+      { kind: "invoice", status: "have", owner: "The shop" },
+      { kind: "delivery_proof", status: "have", owner: "Delivery partner" },
+    ],
+  }];
+  saved.set(SHOP, JSON.stringify({ ...rest, edited: true, core: { ...core, dated }, orders }));
+  const store = await open();
+  expect(store.getStorageTrouble()).toBeNull();
+  expect(store.getApp()).toMatchObject({ edited: true, orders });
+  expect(board(store)).toContainEqual(["order-204", "2027-01-11", 1_20_000, "onTime"]);
+});

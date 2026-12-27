@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { LANGUAGES, type Language } from "@/i18n/languages";
 import type { ISODate } from "@/lib/money/dates";
+import { sampleOrders, syncHeldPayments, withPaperStatus, type Order, type OrderPaper } from "@/lib/money/orders";
 import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
 import { SAMPLE_TODAY, sampleEntries } from "@/lib/money/sample";
 import { sampleStateForRole } from "@/lib/money/samples";
@@ -8,7 +9,6 @@ import type { Cut, Entry, MoneyState } from "@/lib/money/types";
 import { validateMoneyState } from "@/lib/money/validate";
 import type { TaxFigure } from "@/documents/payslip-figures";
 import type { Reply, Understood } from "../ask/understand";
-import { isHeld, sampleOrders, type Order } from "../dispatch/orders-stand-in";
 
 export type { Order };
 
@@ -308,19 +308,10 @@ export function update(change: (draft: AppState) => void, message?: string) {
 }
 
 /** A paper arrived, or turned out to be missing. The order's payment is held or released to match. */
-export function markPaper(
-  orderId: string,
-  kind: Order["papers"][number]["kind"],
-  status: Order["papers"][number]["status"],
-  message: string,
-) {
+export function markPaper(orderId: string, kind: OrderPaper["kind"], status: OrderPaper["status"], message: string) {
   update((draft) => {
-    const order = draft.orders.find(({ id }) => id === orderId);
-    const paper = order?.papers.find((item) => item.kind === kind);
-    if (!order || !paper) throw new Error(`Order ${orderId} has no ${kind}`);
-    paper.status = status;
-    const payment = draft.core.dated?.find(({ id }) => id === order.paymentId);
-    if (payment) payment.held = isHeld(order);
+    draft.orders = draft.orders.map((order) => (order.id === orderId ? withPaperStatus(order, kind, status) : order));
+    draft.core = syncHeldPayments(draft.core, draft.orders);
   }, message);
 }
 
