@@ -55,6 +55,12 @@ describe("what if", () => {
     expect(goalDatesIfSavingsStayTheSame.goals[0].daysSooner).toBe(0);
     expect(ifTheExtraMoneyIsAlsoSaved).toBeNull();
   });
+  it("says how much of the reserve is saved, so a date that doesn't move isn't taken as funded", () => {
+    const { goalDatesIfSavingsStayTheSame } = whatIf(sample, { amounts: [{ id: "gym", perMonth: 0 }] });
+    expect(goalDatesIfSavingsStayTheSame.emergencyReserve).toMatchObject({ saved: 45_000, target: 140_000, daysSooner: 0 });
+    const topped = whatIf(sample, { moveToGoal: { goalId: "reserve", amount: 5_000 } });
+    expect(topped.goalDatesIfSavingsStayTheSame.emergencyReserve).toMatchObject({ saved: 50_000, target: 140_000 });
+  });
   it("brings a goal forward when freed money is saved, or a bonus goes into it", () => {
     const halved = whatIf(simple, { amounts: [{ id: "rent", perMonth: 10_000 }] });
     expect(halved.ifTheExtraMoneyIsAlsoSaved).toMatchObject({ extraSavedPerMonth: 10_000, goals: [{ plannedDate: "2027-04-02", newDate: "2027-02-02" }] });
