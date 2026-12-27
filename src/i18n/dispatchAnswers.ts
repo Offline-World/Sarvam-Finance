@@ -91,3 +91,84 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     atMost: "କେବଳ {name} ବଦଳାଇ ସର୍ବନିମ୍ନ ସୀମା ରଖିବାକୁ ହେଲେ ସର୍ବାଧିକ {amount} ଦିଅନ୍ତୁ।",
   },
 };
+
+/** Words for the check_slow_week sentence in financeAnswers. */
+export const slowWeekCopy: Record<Language, Record<"payout" | "drops" | "tightest" | "needed" | "safe", string>> = {
+  en: {
+    payout: "If this week is slow, on {date} you’d get {slow} instead of {usual}.",
+    drops: "You’d fall below your minimum on {date}, with {amount} left.",
+    tightest: "The tightest day would be {date}, at {amount}.",
+    needed: "You’d need {amount} more to keep your minimum.",
+    safe: "You’d still keep your minimum balance through {date}.",
+  },
+  hi: {
+    payout: "इस हफ़्ते काम कम मिला, तो {date} को {usual} की जगह {slow} मिलेंगे।",
+    drops: "{date} को बैलेंस मिनिमम से नीचे चला जाएगा और {amount} बचेंगे।",
+    tightest: "सबसे तंगी {date} को होगी, जब बैलेंस {amount} होगा।",
+    needed: "मिनिमम बचाए रखने के लिए {amount} और चाहिए।",
+    safe: "फिर भी {date} तक आपका मिनिमम बैलेंस बचा रहेगा।",
+  },
+  te: {
+    payout: "ఈ వారం పని తగ్గితే, {date} రోజు {usual} బదులు {slow} వస్తుంది.",
+    drops: "{date} రోజు బ్యాలెన్స్ మినిమమ్ కంటే తగ్గి {amount} మిగులుతుంది.",
+    tightest: "డబ్బు అతి తక్కువగా ఉండే రోజు {date}. ఆ రోజు బ్యాలెన్స్ {amount}.",
+    needed: "మినిమమ్ ఉంచాలంటే ఇంకా {amount} కావాలి.",
+    safe: "అయినా {date} వరకు మీ మినిమమ్ బ్యాలెన్స్ అలాగే ఉంటుంది.",
+  },
+  ta: {
+    payout: "இந்த வாரம் வேலை குறைந்தால், {date} அன்று {usual}க்குப் பதில் {slow} கிடைக்கும்.",
+    drops: "{date} அன்று பேலன்ஸ் குறைந்தபட்சத்தை விடக் குறைந்து {amount} மீதம் இருக்கும்.",
+    tightest: "பணம் மிகக் குறைவாக இருக்கும் நாள் {date}. அன்று பேலன்ஸ் {amount}.",
+    needed: "குறைந்தபட்சத்தைக் காக்க இன்னும் {amount} தேவை.",
+    safe: "ஆனாலும் {date} வரை குறைந்தபட்ச பேலன்ஸ் அப்படியே இருக்கும்.",
+  },
+  kn: {
+    payout: "ಈ ವಾರ ಕೆಲಸ ಕಡಿಮೆಯಾದರೆ, {date} ರಂದು {usual} ಬದಲು {slow} ಸಿಗುತ್ತದೆ.",
+    drops: "{date} ರಂದು ಬ್ಯಾಲೆನ್ಸ್ ಕನಿಷ್ಠ ಮಿತಿಗಿಂತ ಕಡಿಮೆಯಾಗಿ {amount} ಉಳಿಯುತ್ತದೆ.",
+    tightest: "ಹಣ ಅತಿ ಕಡಿಮೆ ಇರುವ ದಿನ {date}. ಅಂದು ಬ್ಯಾಲೆನ್ಸ್ {amount}.",
+    needed: "ಕನಿಷ್ಠ ಮಿತಿ ಉಳಿಸಲು ಇನ್ನೂ {amount} ಬೇಕು.",
+    safe: "ಆದರೂ {date} ವರೆಗೆ ಕನಿಷ್ಠ ಬ್ಯಾಲೆನ್ಸ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
+  },
+  ml: {
+    payout: "ഈ ആഴ്ച ജോലി കുറഞ്ഞാൽ, {date}ന് {usual}ന് പകരം {slow} കിട്ടും.",
+    drops: "{date}ന് ബാലൻസ് കുറഞ്ഞ പരിധിക്കും താഴെയായി {amount} ബാക്കിയാകും.",
+    tightest: "പണം ഏറ്റവും കുറവുള്ള ദിവസം {date}. അന്ന് ബാലൻസ് {amount}.",
+    needed: "കുറഞ്ഞ പരിധി നിലനിർത്താൻ ഇനിയും {amount} വേണം.",
+    safe: "എന്നാലും {date} വരെ കുറഞ്ഞ ബാലൻസ് നിലനിൽക്കും.",
+  },
+  mr: {
+    payout: "या आठवड्यात काम कमी मिळाले, तर {date} रोजी {usual} ऐवजी {slow} मिळतील.",
+    drops: "{date} रोजी बॅलन्स किमान मर्यादेपेक्षा खाली जाऊन {amount} शिल्लक राहतील.",
+    tightest: "सर्वात कमी पैसे {date} रोजी असतील. त्या दिवशी बॅलन्स {amount}.",
+    needed: "किमान मर्यादा राखण्यासाठी आणखी {amount} लागतील.",
+    safe: "तरीही {date} पर्यंत किमान बॅलन्स कायम राहील.",
+  },
+  bn: {
+    payout: "এই সপ্তাহে কাজ কম হলে {date} তারিখে {usual} এর বদলে {slow} পাবেন।",
+    drops: "{date} তারিখে ব্যালেন্স ন্যূনতম সীমার নিচে নেমে {amount} থাকবে।",
+    tightest: "সবচেয়ে কম টাকা থাকবে {date} তারিখে। সেদিন ব্যালেন্স {amount}।",
+    needed: "ন্যূনতম সীমা রাখতে আরও {amount} লাগবে।",
+    safe: "তবুও {date} পর্যন্ত ন্যূনতম ব্যালেন্স বজায় থাকবে।",
+  },
+  gu: {
+    payout: "આ અઠવાડિયે કામ ઓછું મળે, તો {date}ના રોજ {usual}ને બદલે {slow} મળશે.",
+    drops: "{date}ના રોજ બેલેન્સ લઘુતમ મર્યાદાથી નીચે જઈને {amount} બચશે.",
+    tightest: "સૌથી ઓછા પૈસા {date}ના રોજ હશે. તે દિવસે બેલેન્સ {amount}.",
+    needed: "લઘુતમ મર્યાદા જાળવવા હજુ {amount} જોઈશે.",
+    safe: "તોપણ {date} સુધી લઘુતમ બેલેન્સ જળવાઈ રહેશે.",
+  },
+  pa: {
+    payout: "ਇਸ ਹਫ਼ਤੇ ਕੰਮ ਘੱਟ ਮਿਲਿਆ, ਤਾਂ {date} ਨੂੰ {usual} ਦੀ ਥਾਂ {slow} ਮਿਲਣਗੇ।",
+    drops: "{date} ਨੂੰ ਬੈਲੇਂਸ ਘੱਟੋ-ਘੱਟ ਹੱਦ ਤੋਂ ਹੇਠਾਂ ਜਾ ਕੇ {amount} ਬਚਣਗੇ।",
+    tightest: "ਸਭ ਤੋਂ ਘੱਟ ਪੈਸੇ {date} ਨੂੰ ਹੋਣਗੇ। ਉਸ ਦਿਨ ਬੈਲੇਂਸ {amount}।",
+    needed: "ਘੱਟੋ-ਘੱਟ ਹੱਦ ਰੱਖਣ ਲਈ ਹੋਰ {amount} ਚਾਹੀਦੇ ਹਨ।",
+    safe: "ਫਿਰ ਵੀ {date} ਤੱਕ ਘੱਟੋ-ਘੱਟ ਬੈਲੇਂਸ ਕਾਇਮ ਰਹੇਗਾ।",
+  },
+  or: {
+    payout: "ଏହି ସପ୍ତାହରେ କାମ କମ୍ ହେଲେ, {date}ରେ {usual} ବଦଳରେ {slow} ମିଳିବ।",
+    drops: "{date}ରେ ବାଲାନ୍ସ ସର୍ବନିମ୍ନ ସୀମା ତଳକୁ ଖସି {amount} ବଳିବ।",
+    tightest: "ସବୁଠାରୁ କମ୍ ଟଙ୍କା ଥିବା ଦିନ {date}। ସେଦିନ ବାଲାନ୍ସ {amount}।",
+    needed: "ସର୍ବନିମ୍ନ ସୀମା ରଖିବାକୁ ଆଉ {amount} ଦରକାର।",
+    safe: "ତଥାପି {date} ପର୍ଯ୍ୟନ୍ତ ସର୍ବନିମ୍ନ ବାଲାନ୍ସ ବଜାୟ ରହିବ।",
+  },
+};

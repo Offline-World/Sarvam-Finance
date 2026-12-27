@@ -27,7 +27,7 @@ flowchart LR
     Agent --> Tools["Validated finance tools"]
     Tools --> Engine
     Tools --> Figures["Confirmed document fields"]
-    API --> Speech["Saaras and Bulbul"]
+    API --> Speech["Saaras, Translate and Bulbul"]
     API --> Extract["Document AI extraction"]
     API --> Meter["Local ledger or hosted Redis"]
     API --> UI
@@ -39,10 +39,10 @@ Every route runs in the same Next.js project. The app can use its sample plan an
 
 | Screen | What it owns |
 | --- | --- |
-| Home | A station board with Me, Delivery, and Business tabs. It shows upcoming cash movements and a sample result for the selected plan, with links into Ask, Today, and Dispatch. |
+| Home | A station board with Me, Delivery, and Business tabs. It shows upcoming cash movements and a sample result for the selected plan, with links into Ask, Today, and Dispatch. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. On the Me sample, **Hear an example** plays a recorded answer without a microphone or live AI. |
 | Today | Safe spending, the lowest balance for each month, the minimum line, a calendar of expected activity, and goal and spending views. |
-| Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. |
-| Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. |
+| Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. It can also preview a payment reminder for the buyer. |
+| Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
 | Savings | Proposed cuts and custom ideas, with a preview of monthly savings and goal dates before the user applies them. |
 | Plan | Balance, recurring income and bills, daily spending, savings allocations, goals, and an emergency reserve. |
 | Papers | Payslips, supported income-tax returns, and Business purchase orders, invoices, and delivery proofs. Review and confirm extracted or manually entered fields. |
@@ -61,6 +61,7 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `GET /api/agent/listen` | No request body | Voice capability status |
 | `POST /api/agent/listen` | Multipart audio and language selection | Transcript and detected language, or a typed error |
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
+| `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |
 | `POST /api/documents/business` | Multipart `file` and `kind` for a purchase order, invoice, or delivery proof | Extracted business fields and any fields that need review, or a typed error |
 
@@ -131,8 +132,9 @@ The UI formats the resulting amounts. It can compare or animate a forecast witho
 
 The language picker carries a shared language code through the browser, the agent request, and the speech routes. `src/i18n` owns screen dictionaries, provider language codes, Indian rupee grouping, dates, fallback sentences, and writing instructions. The Telugu style uses everyday wording, respectful **మీరు**, familiar financial terms such as EMI, and readable amounts such as **₹9,780**. English, Hindi, and Telugu are the initial demo languages. Other languages can have incomplete UI coverage and should be reviewed in context.
 
-1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting.
+1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting. For a purchase, emergency, expense, or Dispatch change asked this way, [the check line](src/components/ask/voice-check-lines.ts) shows the day and amount from the tool’s inputs, and the answer waits for **Yes**. **Change** drops it and returns the words for editing.
 2. **Playback.** The turn route signs the completed answer with a 24-hour lifetime. The browser hands that payload to the speak route when the user requests audio. The server verifies it and sends that answer to Bulbul. A device speech path is also available for supported answers. The app does not persist the recording or MP3.
+3. **Buyer reminder preview.** On Dispatch, [the reminder route](src/app/api/agent/reminder/route.ts) translates a fixed sentence with `sarvam-translate:v1` (English is used as it is), adds the amount and due date in code, and voices it with Bulbul. It is shown and played on the page. Nothing is sent to the buyer.
 
 ## 8. Documents and confirmed data
 

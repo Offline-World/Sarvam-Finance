@@ -92,7 +92,8 @@ interface Props {
 export function StationHero({ view, t, onOwn }: Props) {
   const phone = usePhoneScreen();
   const [moment, setMoment] = useState<VoiceMoment | null>(null);
-  const [example, setExample] = useState(false);
+  /** The voice moment during which the example was opened. Anything new from the microphone closes it. */
+  const [example, setExample] = useState<{ during: VoiceMoment | null } | null>(null);
   // The sample until the browser's saved numbers are known, so the page is readable straight away.
   const language = view?.language ?? "en";
   const role = view?.app.role ?? "me";
@@ -106,11 +107,12 @@ export function StationHero({ view, t, onOwn }: Props) {
   const size = phone ? 4 : 5;
   // A spoken question about buying something turns the board to its answer, until the next question.
   const asked = moment?.turn;
-  // The recording is about the made-up salaried person, and it gives way to a question of the visitor's own.
+  // The recording is about the made-up salaried person. It also works right after a question that failed,
+  // which is when it is needed most.
   const canHear = role === "me" && !own;
-  const hearing = example && canHear && (!moment || moment.phase === "ready");
-  const moves = asked?.result.tool === "purchase" ? purchaseMoves(asked.state, asked.result.inputs)
-    : hearing ? purchaseMoves(state, EXAMPLE_REQUEST) : boardMoves(state, 5);
+  const hearing = canHear && example !== null && example.during === moment;
+  const moves = hearing ? purchaseMoves(state, EXAMPLE_REQUEST)
+    : asked?.result.tool === "purchase" ? purchaseMoves(asked.state, asked.result.inputs) : boardMoves(state, 5);
   const rows = fitRows(moves, size).map((move) => boardRow(move, language, t));
   while (rows.length < size) rows.push(EMPTY_ROW);
 
@@ -153,7 +155,7 @@ export function StationHero({ view, t, onOwn }: Props) {
   }
 
   const main = useRef<HTMLDivElement>(null);
-  const turnedFor = asked?.result.tool === "purchase" ? asked.id : hearing ? "example" : null;
+  const turnedFor = hearing ? "example" : asked?.result.tool === "purchase" ? asked.id : null;
   useEffect(() => {
     // On a phone the board is above the microphone, so it would turn where nobody can see it.
     if (!turnedFor || !main.current || main.current.getBoundingClientRect().top >= 0) return;
@@ -223,7 +225,7 @@ export function StationHero({ view, t, onOwn }: Props) {
           <Link className="station-more" href={role === "business" ? "/dispatch" : "/today"}>
             {t(role === "business" ? "homeOpenDispatch" : "homeSeeYear")}
           </Link>
-          {canHear && <HearExample language={language} t={t} open={hearing} onOpen={() => setExample(true)} />}
+          {canHear && <HearExample language={language} t={t} open={hearing} onOpen={() => setExample({ during: moment })} />}
         </section>
       </div>
     </>

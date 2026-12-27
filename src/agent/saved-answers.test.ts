@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LANGUAGES } from "../i18n/languages";
+import { sampleQuestions } from "../i18n/questions";
+import { sampleStateForRole } from "../lib/money/samples";
 import { SAMPLE_TODAY, sampleState } from "../lib/money/sample";
 import type { Outcome, Turn } from "./graph";
 import { redis } from "./redis";
@@ -60,5 +63,21 @@ describe("saved answers", () => {
     await answerOnce(suggestion, model, "business");
     expect(redis).not.toHaveBeenCalled();
     expect(model).toHaveBeenCalledOnce();
+  });
+
+  it.each(LANGUAGES)("stores every suggestion shown to me in %s", async (language) => {
+    for (const text of sampleQuestions("me", language)) await answerOnce({ ...suggestion, language, text }, model);
+    const stored = vi.mocked(redis).mock.calls.filter(([name]) => name === "SET");
+    expect(stored).toHaveLength(sampleQuestions("me", language).length);
+  });
+
+  it.each(["delivery", "business"] as const)("never stores the %s suggestions, whoever asks them", async (role) => {
+    for (const language of LANGUAGES)
+      for (const text of sampleQuestions(role, language)) {
+        const turn = { ...suggestion, language, text };
+        await answerOnce(turn, model);
+        await answerOnce({ ...turn, state: sampleStateForRole(role, SAMPLE_TODAY) }, model, role);
+      }
+    expect(redis).not.toHaveBeenCalled();
   });
 });

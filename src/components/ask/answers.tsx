@@ -249,12 +249,10 @@ function UnknownAnswer({ view, ask }: Pick<AnswerProps<"unknown">, "view" | "ask
 }
 
 /** Questions to start from. */
-export function Starters({ view: { language }, ask }: Pick<AnswerProps<"unknown">, "view" | "ask">) {
-  const own = sampleQuestions[language];
-  const questions = own.length > 1 ? own : [...own, ...sampleQuestions.en.slice(1)];
+export function Starters({ view: { app, language }, ask }: Pick<AnswerProps<"unknown">, "view" | "ask">) {
   return (
     <ul className="starters">
-      {questions.map((question) => (
+      {sampleQuestions(app.role, language).map((question) => (
         <li key={question}>
           <button type="button" onClick={() => ask(question)}>
             {question}

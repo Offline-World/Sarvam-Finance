@@ -4,7 +4,7 @@ import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
 import { forecast } from "@/lib/money/forecast";
 import { moneyState } from "../app/plan";
 import { checkUntil, mostUntil } from "./check";
-import { dispatchRows, usualPayday } from "./rows";
+import { dispatchRows, reminderFor, usualPayday } from "./rows";
 
 const SHOP = "sarvam-finance:business";
 let saved: Map<string, string>;
@@ -158,4 +158,26 @@ it("never lets later income hide a day that can't be paid", async () => {
   // The gap is before the supplier is paid, so paying less can't close it.
   const early = { ...state, dated: [...state.dated!, { id: "rent", name: "Rent", direction: "out" as const, amount: 1_20_000, date: "2027-01-02" }] };
   expect(checkUntil(withDated(early, "advance", { amount: 0 }), BUSINESS_PAYROLL_DATE)).toMatchObject({ date: "2027-01-02", short: 10_000 });
+});
+
+it("offers a reminder for money an order still waits for, in the buyer's language", async () => {
+  const store = await open();
+  const state = moneyState(store.getApp());
+  const [order] = store.getApp().orders;
+  expect(reminderFor(order, state)).toEqual({ amount: 1_20_000, dueDate: BUSINESS_ORDER_DATE, language: "te" });
+  // It follows the order's own payment, whatever its amount, date and buyer are now.
+  const moved = withDated(state, "order-204", { held: false, amount: 90_000, date: BUSINESS_ADVANCE_DATE });
+  expect(reminderFor({ ...order, buyerLanguage: "hi" }, moved)).toEqual({ amount: 90_000, dueDate: BUSINESS_ADVANCE_DATE, language: "hi" });
+});
+
+it("offers no reminder once the buyer has paid, or when there is no money to ask for", async () => {
+  const store = await open();
+  const state = moneyState(store.getApp());
+  const [order] = store.getApp().orders;
+  expect(reminderFor(order, withDated(state, "order-204", { date: state.today }))).toBeNull();
+  expect(reminderFor(order, withDated(state, "order-204", { date: "2026-12-01" }))).toBeNull();
+  expect(reminderFor(order, withDated(state, "order-204", { amount: 0 }))).toBeNull();
+  expect(reminderFor({ ...order, paymentId: "gone" }, state)).toBeNull();
+  expect(reminderFor({ ...order, paymentId: "payroll" }, state)).toBeNull();
+  expect(reminderFor(order, { ...state, dated: undefined })).toBeNull();
 });

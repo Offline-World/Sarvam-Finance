@@ -202,7 +202,11 @@ export function HomeVoice({ view, onMoment }: Props) {
 function Reply({ turn, view, limited, onRetry }: { turn: Turn; view: AppView; limited: boolean; onRetry: () => void }) {
   if (turn.result.tool === "failed")
     return <FailedAnswer view={view} code={turn.result.code} onRetry={turn.result.canRetry ? onRetry : undefined} />;
-  if (turn.reply) return <p className="lead" lang={turn.reply.language}>{turn.reply.text}</p>;
-  // Read by matching words. Ask has the card, because there is no sentence to read out here.
-  return turn.readBy === "words" ? <p>{view.t(limited ? "noAiLimit" : "noAi")}</p> : null;
+  return (
+    <>
+      {/* Without a sentence, Ask has the answer on a card. */}
+      {turn.reply && <p className="lead" lang={turn.reply.language}>{turn.reply.text}</p>}
+      {turn.readBy === "words" && <p className="muted">{view.t(limited ? "noAiLimit" : "noAi")}</p>}
+    </>
+  );
 }

@@ -27,9 +27,13 @@ interface Names {
 /**
  * Every rupee in and out for one month, starting on its first day.
  * Up to today it shows logged spending and bills. After today it uses the same rules as the forecast.
+ * With dated income, such as weekly payouts, only what was logged is shown up to today: there is no
+ * record of earlier income, so earlier bills would be set against nothing.
  */
 export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, names: Names): CalendarDay[] {
   const transfers = new Map(forecastSaving(state).transfers.map(({ date, amount }) => [date, amount]));
+
+  const hasDatedIncome = state.dated?.some((one) => one.direction === "in") ?? false;
 
   return Array.from({ length: daysBetween(first, addMonths(first, 1)) }, (_, i) => {
     const date = addDays(first, i);
@@ -37,7 +41,8 @@ export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, 
     const items: CalendarItem[] = [];
 
     // What happened before someone set up their numbers isn't known, so only what they logged is shown.
-    const unknown = app.mode === "own" && date < app.core.today;
+    // A month's money in and money out must also cover the same days.
+    const unknown = hasDatedIncome ? past : app.mode === "own" && date < app.core.today;
     for (const bill of unknown ? [] : (past ? app.core : state).recurring) {
       const due = dayInMonth(first, 0, bill.day) === date && (!bill.endsOn || date <= bill.endsOn);
       if (due) items.push({ name: bill.name, amount: bill.amount, kind: bill.direction, from: "bill" });

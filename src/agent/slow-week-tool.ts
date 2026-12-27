@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { compareSlowWeek } from "../lib/money/slow-week";
+import { slowWeekCheck } from "../lib/money/slow-week-check";
 import type { MoneyState } from "../lib/money/types";
 
 const date = z.iso.date();
@@ -21,21 +21,9 @@ type Answer =
   | { status: "not_found"; message: string };
 
 function run(state: MoneyState, { drop }: z.output<typeof input>): Answer {
-  const week = compareSlowWeek(state, { drop });
+  const week = slowWeekCheck(state, drop);
   if (!week) return { status: "not_found", message: "The plan has no payout on a date, so there is no week to compare. Use what_if for a change in monthly income." };
-  return {
-    status: "ok",
-    facts: {
-      payoutDate: week.payoutDate,
-      usualPayout: week.usual.payoutAmount,
-      slowPayout: week.slow.payoutAmount,
-      checkedThrough: week.through,
-      usualTightest: week.usual.tightest,
-      slowTightest: week.slow.tightest,
-      slowFirstShort: week.slow.firstShort,
-      extraNeeded: week.bufferNeeded,
-    },
-  };
+  return { status: "ok", facts: week };
 }
 
 export const checkSlowWeek = {
