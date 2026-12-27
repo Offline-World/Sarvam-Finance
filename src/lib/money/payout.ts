@@ -1,4 +1,4 @@
-import { daysBetween, type ISODate } from "./dates";
+import { addDays, daysBetween, type ISODate } from "./dates";
 import type { Dated } from "./types";
 
 /** What a weekly payout statement adds up: earnings and extras, less what was taken out. */
@@ -31,7 +31,7 @@ export interface PayoutWeek {
 }
 
 export type PayoutDue =
-  /** The week is over, or its money has been paid, so the balance already holds it. */
+  /** Its money has been paid, or the week is over and the paper gives no payout date, so the balance already holds it. */
   | { kind: "paid" }
   /** No payout fits the week, or more than one does. */
   | { kind: "none" }
@@ -42,7 +42,7 @@ export type PayoutDue =
  * or else the only one after the week's first day and no later than its last day or payout date.
  */
 export function payoutDue(dated: Dated[], { start, end, paidOn }: PayoutWeek, today: ISODate): PayoutDue {
-  if (end < today || (paidOn && paidOn <= today)) return { kind: "paid" };
+  if ((paidOn ?? addDays(end, 1)) <= today) return { kind: "paid" };
   const income = dated.filter(({ direction }) => direction === "in");
   let fits = income.filter(({ date }) => date === paidOn);
   if (fits.length === 0) {

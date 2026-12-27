@@ -178,7 +178,7 @@ describe("confirming a statement", () => {
   });
 
   it.each([
-    ["a week that is over", { weekStart: "2026-12-14", weekEnd: "2026-12-20", payoutDate: "2026-12-28" }, "over", "payoutWeekOver"],
+    ["a week that is over, with no payout date", { weekStart: "2026-12-14", weekEnd: "2026-12-20", payoutDate: null }, "over", "payoutWeekOver"],
     ["money already paid", { payoutDate: "2026-12-26" }, "over", "payoutWeekOver"],
     ["a week with no payout", { weekStart: "2026-12-29", weekEnd: "2027-01-02", payoutDate: null }, "none", "payoutNoMatch"],
   ] as const)("keeps the paper and leaves the plan alone for %s", async (_, change, kind, message) => {

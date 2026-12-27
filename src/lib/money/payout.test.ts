@@ -50,9 +50,13 @@ describe("the payout due for a week", () => {
     expect(due("2026-12-28", "2027-01-03")).toBe("none");
   });
 
-  it("is already in the balance once the week is over or it has been paid", () => {
+  it("is still due when the week is over but its money comes later", () => {
+    expect(due("2026-12-15", "2026-12-21", "2026-12-28")).toBe("2026-12-28");
+  });
+
+  it("is already in the balance once it has been paid, or the week is over and no payout date is given", () => {
     expect(due("2026-12-15", "2026-12-21")).toBe("paid");
-    expect(due("2026-12-15", "2026-12-21", "2026-12-28")).toBe("paid");
+    expect(due("2026-12-15", "2026-12-21", "2026-12-24")).toBe("paid");
     expect(due("2026-12-22", "2026-12-28", "2026-12-26")).toBe("paid");
     expect(due("2026-12-22", "2026-12-28", undefined, "2026-12-28")).toBe("paid");
   });
