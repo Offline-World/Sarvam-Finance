@@ -12,6 +12,7 @@ import { PlanEditor, type Editing } from "../app/plan-editor";
 import { changesBalance, newId, update } from "../app/store";
 import { Button, Field, readNumber, Safety } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
+import { PlanChoice } from "../plan/plan-choice";
 import CometDial from "../reactbits/CometDial";
 import LineSidebar from "../reactbits/LineSidebar";
 
@@ -19,11 +20,12 @@ const RECENT = 15;
 const DIAL_STEP = 500;
 const DIAL_ROUND = 5_000;
 const parts: [string, TextKey][] = [
-  ["minimum", "minKeep"],
+  ["choice", "planYours"],
   ["now", "moneyNow"],
   ["goals", "goalsTitle"],
   ["bills", "billsTitle"],
   ["everyday", "everyday"],
+  ["minimum", "minKeep"],
 ];
 
 export function PlanPage() {
@@ -75,7 +77,8 @@ function Plan({ view }: { view: AppView }) {
         proximityRadius={70}
       />
       <div className="plan-parts">
-        <MinimumDial key={core.minimumBalance} view={view} />
+        <PlanChoice view={view} onAddGoal={() => setEditing({ kind: "goal" })} />
+        <h2 className="plan-built">{t("planBuilt")}</h2>
         <Part id="now" title={t("moneyNow")} action={edit({ kind: "now" }, t("moneyNow"))}>
           <ul className="lines">
             <li>
@@ -204,6 +207,7 @@ function Plan({ view }: { view: AppView }) {
             </ul>
           </details>
         </Part>
+        <MinimumDial key={core.minimumBalance} view={view} />
       </div>
       {editing && <PlanEditor view={view} editing={editing} onClose={() => setEditing(null)} />}
     </div>
@@ -263,7 +267,7 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
         min={0}
         max={max}
         step={DIAL_STEP}
-        size={300}
+        size={220}
         sweep={280}
         thickness={10}
         cometReach={90}
@@ -277,7 +281,7 @@ function MinimumDial({ view: { app, state, t } }: { view: AppView }) {
       />
       <div className="stack">
         <div>
-          <h1>{t("minKeep")}</h1>
+          <h2>{t("minKeep")}</h2>
           <p className="lead">{t("minHelp")}</p>
         </div>
         <dl className="dial-result" aria-live="polite">

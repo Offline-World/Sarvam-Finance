@@ -1963,7 +1963,7 @@ dialog::backdrop {
 
 @media (min-width: 900px) {
   .minimum {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
     align-items: center;
   }
 
