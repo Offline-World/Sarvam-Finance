@@ -10,44 +10,17 @@ import { ReadError } from "../read-payslip";
 import { redactPiiText } from "../redact";
 import { extractDocumentWithSarvam, SarvamDocError } from "../sarvam-doc";
 import { CONFIDENCE_REVIEW_THRESHOLD } from "../validate";
+import type { BusinessPaperReading } from "./reading-types";
+
+export type {
+  BusinessPaperReading,
+  DeliveryProofReading,
+  InvoiceReading,
+  PurchaseOrderReading,
+} from "./reading-types";
 
 /** Same limit as payslips/ITR-V: each page costs credit. */
 export const MAX_BUSINESS_PAPER_PAGES = 3;
-
-export interface DeliveryProofReading {
-  kind: "delivery_proof";
-  orderNumber: string | null;
-  invoiceNumber: string | null;
-  receivedOn: ISODate | null;
-  signed: boolean | null;
-  unsure: ("orderNumber" | "invoiceNumber" | "receivedOn" | "signed")[];
-}
-
-export interface InvoiceReading {
-  kind: "invoice";
-  invoiceNumber: string | null;
-  orderNumber: string | null;
-  buyer: string | null;
-  date: ISODate | null;
-  dueDate: ISODate | null;
-  total: number | null;
-  unsure: ("invoiceNumber" | "orderNumber" | "buyer" | "date" | "dueDate" | "total")[];
-}
-
-export interface PurchaseOrderReading {
-  kind: "purchase_order";
-  orderNumber: string | null;
-  buyer: string | null;
-  date: ISODate | null;
-  total: number | null;
-  daysToPay: number | null;
-  unsure: ("orderNumber" | "buyer" | "date" | "total" | "daysToPay")[];
-}
-
-export type BusinessPaperReading =
-  | DeliveryProofReading
-  | InvoiceReading
-  | PurchaseOrderReading;
 
 export interface BusinessPaperConfig<R extends BusinessPaperReading> {
   kind: OrderPaperKind;

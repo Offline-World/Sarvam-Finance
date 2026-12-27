@@ -82,17 +82,3 @@ export function readInvoice(
     signal,
   );
 }
-
-/** Clearly made-up sample invoice for Order 204 so judges can try it without uploading a file. */
-export function sampleInvoice(): InvoiceReading {
-  return {
-    kind: "invoice",
-    invoiceNumber: "INV-204",
-    orderNumber: "204",
-    buyer: "Sample Stores",
-    date: "2026-12-26",
-    dueDate: "2027-01-11",
-    total: 1_20_000,
-    unsure: [],
-  };
-}

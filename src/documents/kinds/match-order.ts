@@ -1,5 +1,5 @@
 import { isHeld, withPaperStatus, type Order } from "../../lib/money/orders";
-import type { BusinessPaperReading } from "./shared";
+import type { BusinessPaperReading } from "./reading-types";
 
 /** Normalizes order/invoice refs like `"PO-204"`, `"Order #204"`, or `" 204 "` -> `"204"`. */
 export function normalizeOrderRef(raw: string | null | undefined): string {
@@ -51,14 +51,14 @@ export interface AttachPaperResult {
 
 /**
  * Marks the matching order's paper as `"have"` once the user confirms a reading.
- * Unsigned delivery proofs do NOT release the order (`signed === false`).
+ * Delivery proofs release the order ONLY when `signed === true` (`false` or `null` stays held).
  */
 export function attachConfirmedPaperToOrders(
   reading: BusinessPaperReading,
   paperId: string,
   orders: Order[],
 ): AttachPaperResult {
-  if (reading.kind === "delivery_proof" && reading.signed === false) {
+  if (reading.kind === "delivery_proof" && reading.signed !== true) {
     return { orders, matchedOrderId: null, releasedOrder: false };
   }
   const match = findMatchingOrder(reading, orders);
