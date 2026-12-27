@@ -808,4 +808,20 @@ export const hi: Partial<Record<TextKey, string>> = {
   planAskSupplier: "पहले अपने सप्लायर से पूछें।",
   planIfPaid: "{n} के पैसे आए तो {d} को बचेंगे",
   planIfUnpaid: "{n} के पैसे न आए तो {d} को बचेंगे",
+
+  // Step 18: the MCP connector
+  connectTitle: "Sarvam एजेंट के लिए तैयार",
+  connectHelp: "Sarvam के MCP कनेक्टर से कोई AI एजेंट इस पेज के हिसाब का इस्तेमाल कर सकता है। एजेंट सवाल समझता है और रकम PennyFlow बताता है, इसलिए उसे अंदाज़ा नहीं लगाना पड़ता।",
+  connectYou: "आप पूछते हैं",
+  connectAsk: "मेरा लैपटॉप कब तक आ जाएगा?",
+  connectAgent: "Sarvam एजेंट",
+  connectAgentHelp: "सही हिसाब चुनता है",
+  connectReview: "Sarvam की मंज़ूरी का इंतज़ार है",
+  connectEngine: "रकम निकालकर वापस भेजता है",
+  connectTry: "हमारे लाइव सर्वर से पूछें",
+  connectCalling: "पूछ रहे हैं…",
+  connectAgain: "फिर से पूछें",
+  connectNote: "यह बिना एजेंट के सीधे हमारे MCP सर्वर से पूछता है। उसे सिर्फ़ सैंपल प्लान पता है, आपके बदलाव नहीं।",
+  connectFrom: "{n} ने {s} सेकंड में जवाब दिया",
+  connectFailed: "हमारे सर्वर से जवाब नहीं मिला। आपका प्लान नहीं बदला है।",
 };

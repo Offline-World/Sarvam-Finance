@@ -810,6 +810,22 @@ export const en = {
   planAskSupplier: "Ask your supplier first.",
   planIfPaid: "Left on {d} if {n} is paid",
   planIfUnpaid: "Left on {d} if {n} isn’t paid",
+
+  // Step 18: the MCP connector
+  connectTitle: "Made for Sarvam agents",
+  connectHelp: "Sarvam’s MCP connector lets an AI agent use the calculations behind this page. The agent understands the question, and PennyFlow gives it the figure, so it doesn’t have to guess.",
+  connectYou: "You ask",
+  connectAsk: "When will I have my laptop?",
+  connectAgent: "A Sarvam agent",
+  connectAgentHelp: "Picks the right calculation",
+  connectReview: "Waiting for Sarvam to approve our server",
+  connectEngine: "Works out the figure and sends it back",
+  connectTry: "Call our live server",
+  connectCalling: "Calling…",
+  connectAgain: "Call it again",
+  connectNote: "This calls our MCP server directly, without an agent. It knows only the sample plan, not your changes.",
+  connectFrom: "Answered by {n} in {s} seconds",
+  connectFailed: "Our server didn’t answer. Your plan hasn’t changed.",
 } as const;
 
 export type TextKey = keyof typeof en;

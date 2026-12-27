@@ -808,4 +808,20 @@ export const te: Partial<Record<TextKey, string>> = {
   planAskSupplier: "ముందు మీ సప్లయర్‌ని అడగండి.",
   planIfPaid: "{n} డబ్బు వస్తే {d} నాటికి మిగిలేది",
   planIfUnpaid: "{n} డబ్బు రాకపోతే {d} నాటికి మిగిలేది",
+
+  // Step 18: the MCP connector
+  connectTitle: "Sarvam ఏజెంట్ల కోసం సిద్ధం",
+  connectHelp: "Sarvam MCP కనెక్టర్‌తో AI ఏజెంట్ ఈ పేజీలోని లెక్కలను వాడుకోగలదు. ఏజెంట్ ప్రశ్నను అర్థం చేసుకుంటుంది, మొత్తాన్ని PennyFlow చెబుతుంది. అందుకే అది ఊహించాల్సిన పని లేదు.",
+  connectYou: "మీరు అడుగుతారు",
+  connectAsk: "నా ల్యాప్‌టాప్ ఎప్పటికి వస్తుంది?",
+  connectAgent: "Sarvam ఏజెంట్",
+  connectAgentHelp: "సరైన లెక్కను ఎంచుకుంటుంది",
+  connectReview: "Sarvam అనుమతి కోసం ఎదురుచూస్తున్నాం",
+  connectEngine: "మొత్తాన్ని లెక్కించి తిరిగి పంపుతుంది",
+  connectTry: "మా లైవ్ సర్వర్‌ను అడగండి",
+  connectCalling: "అడుగుతున్నాం…",
+  connectAgain: "మళ్లీ అడగండి",
+  connectNote: "ఇది ఏజెంట్ లేకుండా నేరుగా మా MCP సర్వర్‌ను అడుగుతుంది. దానికి శాంపిల్ ప్లాన్ మాత్రమే తెలుసు, మీ మార్పులు తెలియవు.",
+  connectFrom: "{n} {s} సెకన్లలో జవాబిచ్చింది",
+  connectFailed: "మా సర్వర్ జవాబు ఇవ్వలేదు. మీ ప్లాన్ మారలేదు.",
 };

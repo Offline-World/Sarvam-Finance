@@ -83,6 +83,8 @@ It offers ten read-only tools. Each takes `plan`: `me`, `delivery` or `business`
 
 ### Switch it on
 
+With a sample open, the **Plan** page has a button that calls the live server and shows what it answered.
+
 It is off, and answers 404, unless `PENNYFLOW_MCP=1`. Set that in `.env.local` and restart, or in the hosting environment and redeploy. Then, with the local app running:
 
 ```bash
