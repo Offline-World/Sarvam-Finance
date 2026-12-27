@@ -47,11 +47,13 @@ export class BudgetError extends Error {
   }
 }
 
+/** What token prices are multiplied by today. A limit for one question has to grow with it. */
+export const priceIncrease = () => (todayFrom(new Date()) > INTRODUCTORY_THROUGH ? AFTER_INTRODUCTORY : 1);
+
 export function tokenCost(model: string, input: number, output: number): number {
   const price = TOKEN_PRICES[model as keyof typeof TOKEN_PRICES];
   if (!price) throw new BudgetError(`No price is recorded for ${model}`);
-  const increase = todayFrom(new Date()) > INTRODUCTORY_THROUGH ? AFTER_INTRODUCTORY : 1;
-  return ((input * price.input + output * price.output) / 1_000_000) * increase * GST;
+  return ((input * price.input + output * price.output) / 1_000_000) * priceIncrease() * GST;
 }
 
 /** The most a text request can cost. A token is at least one byte, so bytes never undercount. */

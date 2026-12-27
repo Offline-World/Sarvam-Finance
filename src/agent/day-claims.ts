@@ -46,7 +46,7 @@ function delaysIn(value: unknown, cut?: string): Delay[] {
 }
 
 /** Where each name is spoken of. One telling word is enough: "the car goal" means "Car down payment". */
-function mentions(text: string, names: string[]): Mention[] {
+export function mentions(text: string, names: string[]): Mention[] {
   const words = new Map(names.map((name) => [name, name.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((word) => word.length > 2 && !COMMON.has(word))]));
   return names.flatMap((name) =>
     words.get(name)!

@@ -29,9 +29,6 @@ const OFFERED: ReadonlySet<string> = new Set<ToolName>([
 
 const PAYMENT_IDS = (sampleStateForRole("business").dated ?? []).map((payment) => payment.id).join(", ");
 
-/** The rider sample has three years of weekly payouts, which the calling model would pay to read on every question. */
-const MOST_DATED_PAYMENTS = 8;
-
 const PLAN_SCHEMA = {
   type: "string",
   enum: SHOWN_ROLES,
@@ -44,7 +41,6 @@ const listed = toolCatalog.filter(({ name }) => OFFERED.has(name)).map(({ name, 
     `Made-up sample data, not anyone's real money. Read-only: nothing is ever paid, moved or sent. Today in the samples is ${SAMPLE_TODAY}.`,
     description,
     ...(name === "check_dispatch" ? [`The dated payment IDs in the business sample are ${PAYMENT_IDS}.`] : []),
-    ...(name === "get_overview" ? [`Lists only the next ${MOST_DATED_PAYMENTS} dated payments: laterDatedPaymentsNotListed counts the rest.`] : []),
   ].join(" "),
   inputSchema: {
     ...inputSchema,
@@ -94,12 +90,6 @@ function toolError(message: string) {
   return { content: [{ type: "text", text: message }], isError: true };
 }
 
-function shortened(facts: object): object {
-  if (!("datedPayments" in facts) || !Array.isArray(facts.datedPayments)) return facts;
-  const listedPayments = facts.datedPayments.slice(0, MOST_DATED_PAYMENTS);
-  return { ...facts, datedPayments: listedPayments, laterDatedPaymentsNotListed: facts.datedPayments.length - listedPayments.length };
-}
-
 async function callTool(name: string, args: Record<string, unknown>) {
   const parsed = planArguments.safeParse(args);
   if (!parsed.success) return toolError(`plan: give one of ${SHOWN_ROLES.join(", ")}.`);
@@ -108,7 +98,7 @@ async function callTool(name: string, args: Record<string, unknown>) {
   // No payslips: the tool that reads them isn't offered.
   const result = await runTool(sampleStateForRole(plan), name, rest, []);
   if (result.status !== "ok") return toolError(result.message);
-  const structuredContent = { plan, sampleDate: SAMPLE_TODAY, note: "Made-up sample. Nothing was paid, moved or sent.", facts: shortened(result.facts) };
+  const structuredContent = { plan, sampleDate: SAMPLE_TODAY, note: "Made-up sample. Nothing was paid, moved or sent.", facts: result.facts };
   return { content: [{ type: "text", text: JSON.stringify(structuredContent) }], structuredContent, isError: false };
 }
 

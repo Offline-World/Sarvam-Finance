@@ -1,7 +1,7 @@
-import { dayInMonth, monthlyDates, type ISODate } from "./dates";
-import { forecast, isBelowMinimum, lowestPoint, type Day } from "./forecast";
-import { forecastSaving } from "./goals";
-import { cashFlowSafety, monthlyTakeHome, summarizeForecast, type BalancePoint } from "./safety";
+import { addMonths, dayInMonth, monthlyDates, type ISODate } from "./dates";
+import { forecast, HORIZON_MONTHS, isBelowMinimum, lowestPoint, type Day } from "./forecast";
+import { forecastSaving, savingWithoutGoal } from "./goals";
+import { cashFlowSafety, monthlyDatedPayments, monthlyTakeHome, summarizeForecast, type BalancePoint } from "./safety";
 import { DAYS_PER_MONTH, daysLater, monthlySurplus } from "./savings";
 import type { MoneyState, Payment, Recurring } from "./types";
 
@@ -16,6 +16,7 @@ export function moneyOverview(state: MoneyState) {
   const leftBeforeSaving = monthlySurplus(state);
   const income = monthlyTakeHome(state);
   const spending = income - leftBeforeSaving;
+  const datedPayments = monthlyDatedPayments(state);
   return {
     today: state.today,
     balance: state.balance,
@@ -34,7 +35,8 @@ export function moneyOverview(state: MoneyState) {
     monthlyTotals: {
       income,
       bills: total(bills),
-      dailySpending: spending - total(bills),
+      datedPayments,
+      dailySpending: spending - total(bills) - datedPayments,
       leftBeforeSaving,
       movedToSavings: state.monthlySaving,
       leftAfterSaving: leftBeforeSaving - state.monthlySaving,
@@ -102,7 +104,7 @@ export interface Change {
   newBill?: { amount: number; dayOfMonth: number };
   /** One amount received or paid once. */
   oneOff?: { direction: "in" | "out"; amount: number; date: ISODate };
-  /** Money moved out of the balance today, straight into one goal or the reserve. */
+  /** Money moved out of the balance into one goal or the reserve: today, or on the day a one-off amount comes in. */
   moveToGoal?: { goalId: string; amount: number };
   monthlySaving?: number;
   /** Months from now with no income at all. */
@@ -122,7 +124,6 @@ function changed(state: MoneyState, change: Change): MoneyState {
   const addTo = <T extends { saved: number }>(item: T, id: string) => (move?.goalId === id ? { ...item, saved: item.saved + move.amount } : item);
   return {
     ...state,
-    balance: state.balance - (move?.amount ?? 0),
     monthlySaving: change.monthlySaving ?? state.monthlySaving,
     recurring: [
       ...state.recurring.map((item) => ({ ...item, amount: amounts.get(item.id) ?? item.amount })),
@@ -136,6 +137,10 @@ function changed(state: MoneyState, change: Change): MoneyState {
     goals: state.goals.map((goal) => addTo(goal, goal.id)),
   };
 }
+
+/** A bonus can only be moved to a goal once it has arrived. */
+const movesOn = (state: MoneyState, { oneOff, moveToGoal }: Change): ISODate =>
+  moveToGoal && oneOff?.direction === "in" ? oneOff.date : state.today;
 
 const point = (value: BalancePoint | null) => value && { date: value.date, amount: Math.round(value.amount) };
 
@@ -157,14 +162,25 @@ export function whatIf(state: MoneyState, change: Change) {
   const { oneOff } = change;
   // Money received is a payment below zero.
   const payments: Payment[] = oneOff ? [{ date: oneOff.date, amount: oneOff.direction === "in" ? -oneOff.amount : oneOff.amount }] : [];
-  const play = (plan: MoneyState) => outlook(plan, forecast(plan, { payments, monthsWithoutIncome: change.monthsWithoutIncome }));
+  const movedOn = movesOn(state, change);
+  if (change.moveToGoal) payments.push({ date: movedOn, amount: change.moveToGoal.amount });
+  const through = addMonths(state.today, HORIZON_MONTHS);
+  const play = (plan: MoneyState) => {
+    // A new monthly amount leaves the balance even if no goal is left to take it.
+    const extra = plan.monthlySaving === state.monthlySaving ? [] : savingWithoutGoal(plan, through);
+    return outlook(plan, forecast(plan, { payments: [...payments, ...extra], monthsWithoutIncome: change.monthsWithoutIncome }));
+  };
   const planned = forecastSaving(state);
   const goalDates = (plan: MoneyState) => {
     const saving = forecastSaving(plan);
-    const moved = (from: ISODate | null, to: ISODate | null) => ({ plannedDate: from, newDate: to, daysSooner: daysLater(to, from) });
+    // A goal the moved money fills isn't reached before that money arrives.
+    const moved = (id: string, from: ISODate | null, reached: ISODate | null) => {
+      const to = id === change.moveToGoal?.goalId && reached && reached < movedOn && !(from && from < movedOn) ? movedOn : reached;
+      return { plannedDate: from, newDate: to, daysSooner: daysLater(to, from) };
+    };
     return {
-      emergencyReserve: { ...plan.reserve, ...moved(planned.reserveFullOn, saving.reserveFullOn) },
-      goals: saving.goals.map((goal, i) => ({ id: goal.id, name: goal.name, ...moved(planned.goals[i].reachedOn, goal.reachedOn), wantedBy: state.goals[i].wantedBy, missingOnWantedDate: goal.shortBy })),
+      emergencyReserve: { ...plan.reserve, ...moved("reserve", planned.reserveFullOn, saving.reserveFullOn) },
+      goals: saving.goals.map((goal, i) => ({ id: goal.id, name: goal.name, ...moved(goal.id, planned.goals[i].reachedOn, goal.reachedOn), wantedBy: state.goals[i].wantedBy, missingOnWantedDate: goal.shortBy })),
     };
   };
 

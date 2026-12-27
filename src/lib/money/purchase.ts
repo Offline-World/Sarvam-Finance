@@ -57,6 +57,16 @@ export function coversPrice(emi: NonNullable<PurchaseRequest["emi"]>, price: num
   return emi.payToday + emi.months * emi.perMonth >= price - emi.months;
 }
 
+/**
+ * Whether an EMI is checked past the last payout in the plan. Someone paid by the week has a list of payouts,
+ * not a monthly amount, and after the last one every day would look short.
+ */
+export function outlastsPay(state: MoneyState, { months }: NonNullable<PurchaseRequest["emi"]>): boolean {
+  if (state.recurring.some((item) => item.direction === "in")) return false;
+  const last = (state.dated ?? []).filter((item) => item.direction === "in" && !item.held).reduce((latest, { date }) => (date > latest ? date : latest), "");
+  return last !== "" && paymentWindow(state.today, false, addMonths(state.today, months)).safeThrough > last;
+}
+
 /** Compare every way to buy it. Safe options first, best at the top. */
 export function comparePurchase(state: MoneyState, request: PurchaseRequest): PurchaseOption[] {
   const { price, cheaperPrice, emi } = request;

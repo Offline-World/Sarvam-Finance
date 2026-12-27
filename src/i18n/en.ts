@@ -216,6 +216,7 @@ export const en = {
   cheaperPrice: "A cheaper one costs",
   errPrice: "Enter a price above 0.",
   errEmiLow: "Those EMIs add up to less than the price. Check the months and the monthly amount.",
+  errEmiLong: "Your plan doesn’t show pay for that long. Try fewer months.",
   errEmi: "An EMI needs the months (1 to 120) and the monthly amount.",
   errCheaper: "The cheaper price must be below the price.",
 

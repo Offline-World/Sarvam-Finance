@@ -39,6 +39,17 @@ function split(amount: number, open: { need: number; share: number }[]): number[
   return given;
 }
 
+/**
+ * What still has to leave the balance each month for the whole amount to be saved.
+ * `forecastSaving` stops moving money once the reserve and goals are full, or when there are none.
+ */
+export function savingWithoutGoal(state: MoneyState, through: ISODate): Payment[] {
+  const moved = new Map(forecastSaving(state).transfers.map(({ date, amount }) => [date, amount]));
+  return monthlyDates(state.today, through, state.savingDay)
+    .map((date) => ({ date, amount: state.monthlySaving - (moved.get(date) ?? 0) }))
+    .filter(({ amount }) => amount > 0);
+}
+
 /** Fill the reserve first, then share monthly savings between goals until each is reached. */
 export function forecastSaving(
   state: MoneyState,
