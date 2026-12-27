@@ -711,6 +711,17 @@ export const en = {
   payoutErrWeek: "A week is up to 7 days. Check its first and last day.",
   payoutErrPaidOn: "The payout date can’t be before the week starts.",
   payoutErrPlatform: "Leave phone, vehicle, account and ID numbers out of the platform name.",
+  payoutWillChange: "{d}: {a} becomes {b}",
+  payoutSame: "{d} is already {a}, so no amount in your plan changes.",
+  payoutWeekOver: "This week’s money is already in your balance, so your plan stays the same.",
+  payoutNoMatch: "No payout in your plan is due that week, so your plan stays the same.",
+  payoutTaken: "You’ve already added a statement for this week.",
+  payoutPaperKept: "The paper is kept.",
+  payoutUsed: "Your plan counts {a} on {d}.",
+  payoutNotUsed: "Your plan isn’t using this statement now. To use it, change it and confirm it again.",
+  payoutBack: "{d} is back to {a}.",
+  payoutDeletedBack: "Paper deleted. {d} is back to {a}.",
+  payoutSeeToday: "Open Today",
 
   // Today's balance, asked again when own numbers are from an earlier day
   balanceAsk: "What’s your bank balance today?",

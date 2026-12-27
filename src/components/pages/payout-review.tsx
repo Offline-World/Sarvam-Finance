@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { TextKey } from "@/i18n";
+import { formatMoney, type TextKey } from "@/i18n";
 import { partsDiffer } from "@/lib/money/payout";
 import type { OwnFile } from "../app/paper-review";
 import { Button, Field, FileButton, Icon } from "../app/ui";
@@ -12,6 +13,8 @@ import {
   isPayoutDate,
   payoutFieldNames,
   payoutFields,
+  payoutOutcome,
+  payoutResult,
   payoutTitle,
   readPayoutForm,
   typedPayout,
@@ -50,7 +53,7 @@ export function PayoutReview({
         <h1 ref={heading} tabIndex={-1}>
           {t(ready ? "bizConfirmed" : paper.sample || paper.read ? "isThisRight" : "bizTypeIn")}
         </h1>
-        {!ready && <p className="lead">{t(help)}</p>}
+        <p className="lead">{ready ? payoutResult(view.app, paper, view) : t(help)}</p>
       </div>
       <div className="columns">
         {!paper.sample && !file && (
@@ -75,7 +78,10 @@ export function PayoutReview({
           <PayoutForm key={paper.status} view={view} paper={paper} />
           {ready && (
             <div className="row">
-              <Button onClick={() => changePayout(paper.id)}>{t("bizChange")}</Button>
+              <Link className="button button-main" href="/today">
+                {t("payoutSeeToday")}
+              </Link>
+              <Button onClick={() => changePayout(paper.id, view)}>{t("bizChange")}</Button>
             </div>
           )}
         </div>
@@ -84,7 +90,8 @@ export function PayoutReview({
   );
 }
 
-function PayoutForm({ view: { t }, paper }: { view: AppView; paper: PayoutPaper }) {
+function PayoutForm({ view, paper }: { view: AppView; paper: PayoutPaper }) {
+  const { t, app, longDate } = view;
   const [error, setError] = useState<TextKey | null>(null);
   /** The boxes as they are now, for the checks shown while typing. */
   const [typed, setTyped] = useState(paper.fields);
@@ -96,13 +103,25 @@ function PayoutForm({ view: { t }, paper }: { view: AppView; paper: PayoutPaper 
     deductions: amount(typed.deductions),
     net: amount(typed.netPayout),
   });
+  const outcome = payoutOutcome(app, paper.id, typed);
+  /** Shown before Confirm, so nobody is surprised by what it does. */
+  const change = () => {
+    if (outcome.kind === "incomplete") return null;
+    if (outcome.kind === "taken") return t("payoutTaken");
+    if (outcome.kind === "over") return t("payoutWeekOver");
+    if (outcome.kind === "none") return t("payoutNoMatch");
+    const day = { d: longDate(outcome.date), a: formatMoney(outcome.from) };
+    return outcome.from === outcome.to ? t("payoutSame", day) : t("payoutWillChange", { ...day, b: formatMoney(outcome.to) });
+  };
+  const preview = ready ? null : change();
 
   const confirm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const checked = readPayoutForm(new FormData(event.currentTarget));
     if (typeof checked === "string") return setError(checked);
+    if (payoutOutcome(app, paper.id, checked.fields).kind === "taken") return setError("payoutTaken");
     setError(null);
-    confirmPayout(paper.id, checked.fields);
+    confirmPayout(paper.id, checked.fields, view);
   };
 
   return (
@@ -127,6 +146,7 @@ function PayoutForm({ view: { t }, paper }: { view: AppView; paper: PayoutPaper 
         ))}
       </div>
       {!ready && differs && <p className="note">{t("payoutSumsDiffer")}</p>}
+      <div role="status">{preview && <p className="note">{preview}</p>}</div>
       <p className="error" role="alert">
         {error && t(error)}
       </p>

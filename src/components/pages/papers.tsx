@@ -11,7 +11,7 @@ import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
 import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
-import { payoutPaper, payoutTitle, type PayoutPaper } from "./payout-papers";
+import { deletePayout, payoutPaper, payoutTitle, type PayoutPaper } from "./payout-papers";
 import { PayoutReview } from "./payout-review";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
@@ -114,10 +114,7 @@ export function PapersPage() {
   const titleOf = (paper: Paper | BusinessPaper | PayoutPaper) =>
     paper.kind === "payout" ? payoutTitle(paper, view) : paper.title;
   const remove = (paper: Paper | BusinessPaper | PayoutPaper) => {
-    if (paper.kind === "payout")
-      return update((draft) => {
-        draft.payouts = draft.payouts.filter(({ id }) => id !== paper.id);
-      }, t("paperDeleted"));
+    if (paper.kind === "payout") return deletePayout(paper.id, view);
     if (isBusinessPaper(paper)) return deleteBusinessPaper(paper.id, t);
     update((draft) => {
       draft.papers = draft.papers.filter(({ id }) => id !== paper.id);

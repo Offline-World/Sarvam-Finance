@@ -123,7 +123,8 @@ export function ownApp(app: AppState, core: Core): AppState {
     core,
     papers: app.papers.filter((item) => !item.sample),
     businessPapers: app.businessPapers.filter((item) => !item.sample),
-    payouts: app.payouts.filter((item) => !item.sample),
+    // The plan is new, so no statement has set anything in it.
+    payouts: app.payouts.filter((item) => !item.sample).map((item) => ({ ...item, applied: undefined })),
   };
 }
 
