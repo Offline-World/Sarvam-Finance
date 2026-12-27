@@ -1,12 +1,14 @@
 import { addDays, daysBetween, type ISODate } from "./dates";
 import { forecast, isSafe } from "./forecast";
 import { forecastSaving } from "./goals";
-import { monthlyTakeHome } from "./safety";
+import { monthlyDatedPayments, monthlyTakeHome } from "./safety";
 import type { Cut, Entry, Flexibility, Habit, MoneyState, Payment } from "./types";
 
 export const DAYS_PER_MONTH = 365 / 12;
 const HABIT_WINDOW_DAYS = 30;
 const MAX_CUTS = 3;
+/** Each combination replays a year or more. All groups of up to 3 from 8 make 92. */
+const CUTS_TRIED = 8;
 
 export interface Category {
   id: string;
@@ -31,13 +33,13 @@ export function habitsFromEntries(entries: Entry[], today: ISODate, categories: 
   });
 }
 
-/** What is left in a normal month after bills and daily spending, before saving. Can be negative. */
+/** What is left in a normal month after bills, dated payments and daily spending, before saving. Can be negative. */
 export function monthlySurplus(state: MoneyState): number {
   const bills = state.recurring
     .filter((item) => item.direction === "out" && (!item.endsOn || item.endsOn > state.today))
     .reduce((sum, item) => sum + item.amount, 0);
   const daily = state.habits.reduce((sum, habit) => sum + habit.perDay, 0) * DAYS_PER_MONTH;
-  return Math.floor(monthlyTakeHome(state) - bills - daily);
+  return Math.floor(monthlyTakeHome(state) - bills - monthlyDatedPayments(state) - daily);
 }
 
 /** Every single change the user has said they could make. */
@@ -58,13 +60,13 @@ export function possibleCuts(state: MoneyState): Cut[] {
   });
 }
 
-/** Fewest cuts (up to 3), then the smallest, that make these payments safe. Null if none do. */
+/** Fewest cuts (up to 3), then the smallest, that make these payments safe. Only the largest cuts are tried. Null if none do. */
 export function findCuts(
   state: MoneyState,
   payments: Payment[],
   passes = (cuts: Cut[]) => isSafe(state, forecast(state, { payments, cuts })),
 ): Cut[] | null {
-  const pool = possibleCuts(state);
+  const pool = possibleCuts(state).sort((a, b) => b.savedPerMonth - a.savedPerMonth).slice(0, CUTS_TRIED);
   const total = (cuts: Cut[]) => cuts.reduce((sum, cut) => sum + cut.savedPerMonth, 0);
   for (let size = 1; size <= MAX_CUTS; size++) {
     const working = combinations(pool, size)

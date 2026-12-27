@@ -9,7 +9,7 @@ import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from
 import { forecast, HORIZON_MONTHS, isSafe } from "../lib/money/forecast";
 import { forecastSaving } from "../lib/money/goals";
 import { mostSaving } from "../lib/money/most-saving";
-import { comparePurchase, coversPrice } from "../lib/money/purchase";
+import { comparePurchase, coversPrice, outlastsPay } from "../lib/money/purchase";
 import { cashFlowSafety, monthlyTakeHome } from "../lib/money/safety";
 import { daysLater, monthlySurplus, savingIdeas } from "../lib/money/savings";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
@@ -99,10 +99,13 @@ const change = z.strictObject({
   newBill: z.strictObject({ amount, dayOfMonth: z.number().int().min(1).max(31).optional() }).optional().describe("A monthly cost that isn't in the plan yet."),
   oneOff: z.strictObject({ direction: z.enum(["in", "out"]), amount, date: date.optional() }).optional()
     .describe("Money received or paid once, such as a bonus. Today if there is no date."),
-  moveToGoal: z.strictObject({ goalId: id, amount }).optional().describe('Money moved from the balance into a goal today. Use "reserve" for the emergency reserve.'),
+  moveToGoal: z.strictObject({ goalId: id, amount }).optional().describe('Money moved from the balance into a goal: today, or on the oneOff date when oneOff is money coming in. Use "reserve" for the emergency reserve.'),
   monthlySaving: money.nonnegative().optional().describe("New total moved to savings each month."),
   monthsWithoutIncome: z.number().int().min(1).max(HORIZON_MONTHS).optional().describe("Months from now with no income at all."),
 });
+
+/** The rider sample has three years of weekly payouts, which the model would pay to read on every question. */
+const MOST_DATED_PAYMENTS = 8;
 
 /** A rider's or a shop's money comes on dates, not as a monthly amount. With no monthly amount, the whole year is checked. */
 function hasIncome(state: MoneyState): boolean {
@@ -274,6 +277,9 @@ const tools = {
       if (request.payOn && (request.payOn <= state.today || request.payOn > addMonths(state.today, HORIZON_MONTHS))) {
         return needs("payOn", `Today is ${state.today}. Use a later day, at most ${HORIZON_MONTHS} months ahead, or leave it out for today.`);
       }
+      if (request.emi && outlastsPay(state, request.emi)) {
+        return needs("emi.months", "Their plan doesn't show pay for that long, so this EMI can't be checked. Say so, and offer to check one with fewer months.");
+      }
       // They come best first, so the model and the card on the screen recommend the same one.
       const options = comparePurchase(state, request).map((option, i) => {
         return { ...option, recommended: i === 0 && option.safe, firstPaymentDate: option.payments[0].date };
@@ -317,11 +323,15 @@ const tools = {
       "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), dated one-off payments (including any held income), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
       "Examples: \"How much is my rent?\", \"When is my salary paid?\", \"Which bill is biggest?\", \"Give me a summary of my finances\", \"What should I fix first?\".",
       "Start here for any question about what they earn, pay, spend or have left. For advice on what to fix, also call find_savings.",
+      `Lists only the next ${MOST_DATED_PAYMENTS} dated payments: laterDatedPaymentsNotListed counts the rest.`,
     ].join(" "),
     effect: "read",
     input: emptyInput,
-    facts: z.custom<ReturnType<typeof moneyOverview>>(),
-    run: (state) => ok(moneyOverview(state)),
+    facts: z.custom<ReturnType<typeof moneyOverview> & { laterDatedPaymentsNotListed: number }>(),
+    run(state) {
+      const { datedPayments, ...overview } = moneyOverview(state);
+      return ok({ ...overview, datedPayments: datedPayments.slice(0, MOST_DATED_PAYMENTS), laterDatedPaymentsNotListed: Math.max(0, datedPayments.length - MOST_DATED_PAYMENTS) });
+    },
   }),
   explain_balance: defineTool({
     description: [

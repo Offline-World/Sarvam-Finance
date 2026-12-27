@@ -48,13 +48,13 @@ The app reserves spend before calling Sarvam. The limit is ₹300 on the hosted 
 ## The full demo
 
 1. In **Me**, use **Today** to check what the salaried sample can safely spend. In **Ask**, try “How much can I spend today?” or compare ways to buy a ₹40,000 phone. Answers about a change to the plan, a slow week or Friday's payments also draw the result as a picture.
-2. In **Delivery**, look at the rider’s weekly payouts, room rent, and bike EMI. Compare a usual week with a slow week. The slow-week sample reaches **−₹420 on 11 January**.
+2. In **Delivery**, look at the rider’s weekly payouts, room rent, and bike EMI. Compare a usual week with a slow week. The slow-week sample reaches **−₹420 on 11 January**. In **Papers**, open **Weekly payout** and confirm the sample statement: the first payout goes from ₹5,200 to ₹3,700, and the plan now shows that slow week.
 3. In **Business**, open **Dispatch**. The sample has **₹10,000** left after Friday’s payroll with the full supplier advance. Try a different buyer payment date or a smaller supplier advance and see how the payroll forecast changes. With live mode on, open **Payment reminder preview** on the order to read and hear a reminder in the buyer’s language (Telugu in the sample). Nothing is sent.
 4. In Business **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Dispatch** to see the expected payment enter the forecast on its due date. In **Me**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**.
 5. With live mode on, switch the language to Telugu in **Ask**. Use the microphone to ask “ఈరోజు నేను ఎంత ఖర్చు చేయొచ్చు?” Check the transcript, send it, and tap **Listen** on the reply. Compare the spoken amount with the answer card. Use localhost or HTTPS for microphone access. Before answering a spoken purchase, emergency, expense, or change on Dispatch, the app shows the day and amount it understood, with **Yes** and **Change**. **Ask aloud** on the home page does the same, and a strip there names the steps (Saaras, DeepSeek, our engine, Bulbul) and marks the one running.
 6. No microphone or live AI? On the home page’s **Me** tab, **Hear an example** plays an answer recorded earlier and shows it on the board.
 
-You can also use **Plan** to change the balance, recurring bills, and goals, or **Savings** to compare monthly cuts before applying one.
+Open **Plan** to compare up to three ready-made plans and keep one: in **Me**, putting the laptop first brings it 7 months sooner for the same ₹15,000 a month. You can also change the balance, recurring bills, and goals there, or use **Savings** to compare monthly cuts before applying one.
 
 ## How Sarvam powers the app
 
@@ -81,12 +81,12 @@ PennyFlow has a small [MCP](https://modelcontextprotocol.io) server at `/api/mcp
 
 It offers ten read-only tools. Each takes `plan`: `me`, `delivery` or `business`. The expense draft and the document search aren't offered.
 
-### Switch it on
+### Try it
 
-It is off, and answers 404, unless `PENNYFLOW_MCP=1`. Set that in `.env.local` and restart, or in the hosting environment and redeploy. Then, with the local app running:
+It is live at `https://pennyflow-mcp.vercel.app/api/mcp`, on a hosting project of its own with no Sarvam key. With a sample open, the **Plan** page has a button that calls the live server and shows what it answered.
 
 ```bash
-curl http://localhost:3000/api/mcp \
+curl https://pennyflow-mcp.vercel.app/api/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_dispatch","arguments":{"plan":"business","date":"2027-01-08"}}}'
@@ -94,11 +94,13 @@ curl http://localhost:3000/api/mcp \
 
 In the reply, `result.structuredContent.facts.before` shows `"left":10000` and `"short":15000`.
 
-It speaks Streamable HTTP, MCP 2026-07-28 as well as 2025-11-25 and 2025-06-18. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
+Anywhere else it is off, and answers 404, unless `PENNYFLOW_MCP=1`. For a local copy, set that in `.env.local`, restart, and use `http://localhost:3000/api/mcp`.
+
+It speaks Streamable HTTP, MCP 2026-07-28 and the four versions before it. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
 
 ### Add it to a Sarvam agent
 
-These steps follow Sarvam's [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) and [quickstart](https://docs.sarvam.ai/managed-agents/quickstart) pages. **We haven't run them: this server has not been connected to or reviewed by Sarvam.** You need a Sarvam API key, `curl`, `jq`, and the server published at an `https://` address with the switch on.
+These steps follow Sarvam's [MCP connectors](https://docs.sarvam.ai/managed-agents/features/mcp-connectors) and [quickstart](https://docs.sarvam.ai/managed-agents/quickstart) pages. **We haven't run them: this server has not been connected to or reviewed by Sarvam.** You need a Sarvam API key, `curl` and `jq`. Asking the agent a question uses Sarvam credit.
 
 ```bash
 BASE=https://chat.sarvamclaw.sarvam.ai
@@ -108,7 +110,10 @@ AGENT_ID=$(curl -s -X POST "$BASE/v2/agents" "${H[@]}" \
   -d '{"name": "pennyflow-demo", "instructions": "Answer money questions using the PennyFlow tools. The plans are made-up samples. Say so."}' | jq -r .id)
 
 MCP_ID=$(curl -s -X POST "$BASE/v2/apps" "${H[@]}" \
-  -d '{"name": "pennyflow-sample", "serverUrl": "https://YOUR-SITE/api/mcp", "auth": {"type": "none"}}' | jq -r .id)
+  -d '{"name": "pennyflow-sample", "serverUrl": "https://pennyflow-mcp.vercel.app/api/mcp", "auth": {"type": "none"}}' | jq -r .id)
+
+# The tools Sarvam found: there should be ten.
+curl "$BASE/v1/apps/$MCP_ID/tools" "${H[@]}"
 
 # Sarvam reviews each new server and may refuse this until the review passes.
 curl -X POST "$BASE/v1/agents/$AGENT_ID/apps/$MCP_ID" "${H[@]}"

@@ -181,7 +181,7 @@ function SignedQuestion({ t, paper: { read, signed, signedRead, unsure } }: { t:
 }
 
 /** Shown from this browser's memory, so it's gone after a reload. */
-function FilePreview({ file, label }: { file: OwnFile; label: string }) {
+export function FilePreview({ file, label }: { file: OwnFile; label: string }) {
   return (
     <figure className="paper-file">
       {file.isPdf ? (

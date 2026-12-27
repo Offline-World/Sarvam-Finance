@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
 import { forecastSaving } from "@/lib/money/goals";
-import { coversPrice, type OptionKind, type PurchaseRequest } from "@/lib/money/purchase";
+import { coversPrice, outlastsPay, type OptionKind, type PurchaseRequest } from "@/lib/money/purchase";
 import { BalanceChart } from "../app/balance-chart";
 import { GoalList } from "../app/goal-list";
 import { Button, Field, readNumber, Safety } from "../app/ui";
@@ -106,6 +106,7 @@ function PurchaseForm({
     if (!Number.isNaN(cheaper) && !(cheaper > 0 && cheaper < price)) return setError("errCheaper");
     const emi = hasEmi ? { months, perMonth, payToday: Math.max(0, payToday || 0) } : undefined;
     if (emi && !coversPrice(emi, price)) return setError("errEmiLow");
+    if (emi && outlastsPay(state, emi)) return setError("errEmiLong");
     setError(null);
     const next: PurchaseRequest = {
       ...inputs,

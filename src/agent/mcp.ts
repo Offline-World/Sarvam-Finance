@@ -15,7 +15,8 @@ import { runTool, toolCatalog, type ToolName } from "./tools";
  */
 
 const NEWEST = "2026-07-28";
-const HANDSHAKE_VERSIONS = ["2025-11-25", "2025-06-18"];
+/** For listing and calling tools, the older ones work the same way. Many clients still ask for them. */
+const HANDSHAKE_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const VERSIONS = [NEWEST, ...HANDSHAKE_VERSIONS];
 const SERVER = { name: "pennyflow-sample", version: "0.1.0" };
 const INSTRUCTIONS = `PennyFlow's money calculations on made-up sample plans for India, amounts in rupees. It is nobody's real money, and nothing is ever paid, moved or sent. Today in the samples is ${SAMPLE_TODAY}.`;

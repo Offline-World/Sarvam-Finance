@@ -1,0 +1,154 @@
+/* A black board, like Dispatch: it keeps its colours in every theme. */
+.connector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  padding: clamp(24px, 3vw, 40px);
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--flap-plain);
+}
+
+.connector h2 {
+  color: inherit;
+  font-size: clamp(2rem, 1.75rem + 1vw, 2.75rem);
+}
+
+.connector-intro p {
+  max-width: 62ch;
+  margin-top: 12px;
+  font-size: 1.125rem;
+}
+
+/* The line a question travels, top to bottom on a phone. */
+.connector-line {
+  --stop: 22px;
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connector-line li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0 32px calc(var(--stop) + 16px);
+  overflow-wrap: anywhere;
+}
+
+.connector-line li:last-child {
+  padding-bottom: 0;
+}
+
+.connector-line li::before {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  left: 0;
+  width: var(--stop);
+  height: var(--stop);
+  border: 4px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.connector-line li:not(:last-child)::after {
+  position: absolute;
+  top: 2px;
+  bottom: -2px;
+  left: calc(var(--stop) / 2 - 2px);
+  border-left: 4px solid var(--accent);
+  content: "";
+}
+
+/* An open stop: the agent isn't on the line yet. */
+.connector-line [data-waiting]::before {
+  background: var(--board);
+}
+
+.connector-line b {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.connector-line small {
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+.connector-call {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid color-mix(in srgb, var(--flap-plain) 28%, transparent);
+}
+
+.connector-call .button {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.connector-call .button:focus-visible {
+  outline-color: var(--flap-plain);
+}
+
+.connector-answer:empty {
+  display: none;
+}
+
+.connector :is(.connector-date, .big-amount) {
+  margin-block: 4px 8px;
+  color: inherit;
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 2.25rem + 1.6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.connector :is(.connector-note, .connector-from) {
+  max-width: 62ch;
+  color: var(--board-muted);
+  overflow-wrap: anywhere;
+}
+
+.connector-failed {
+  display: flex;
+  gap: 8px;
+  color: var(--flap-held);
+  font-weight: 600;
+}
+
+.connector-failed .icon {
+  flex: none;
+  margin-top: 4px;
+}
+
+@media (min-width: 900px) {
+  .connector-line {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .connector-line li {
+    padding: calc(var(--stop) + 16px) 24px 0 0;
+  }
+
+  .connector-line li::before {
+    top: 0;
+  }
+
+  .connector-line li:not(:last-child)::after {
+    top: calc(var(--stop) / 2 - 2px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    border-top: 4px solid var(--accent);
+    border-left: 0;
+  }
+}

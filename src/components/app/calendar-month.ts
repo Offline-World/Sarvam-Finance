@@ -52,7 +52,9 @@ export function calendarMonth(first: ISODate, app: AppState, state: MoneyState, 
       items.push({ name: one.name, amount: one.amount, kind: one.direction, from: "bill" });
     }
 
-    const savedToday = !unknown && dayInMonth(first, 0, app.core.savingDay) === date ? app.core.monthlySaving : 0;
+    // A plan chosen later doesn't change what was moved before it.
+    const then = app.savingBefore?.find(({ through }) => date <= through) ?? app.core;
+    const savedToday = !unknown && dayInMonth(first, 0, then.savingDay) === date ? then.monthlySaving : 0;
     const saved = past ? savedToday : (transfers.get(date) ?? 0);
     if (saved > 0) items.push({ name: names.saved, amount: saved, kind: "saved", from: "plan" });
 

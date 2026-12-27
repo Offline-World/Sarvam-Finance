@@ -202,9 +202,13 @@ it("shows each role its own files, and an old payslip in Business until it's del
   const kinds = (app = store.getApp()) => filesFor(app).map(({ kind }) => kind);
   expect(kinds()).toEqual(["purchase_order", "invoice", "delivery_proof"]);
   expect(kinds(store.sampleApp("me"))).toEqual(["payslip", "tax"]);
-  expect(kinds(store.sampleApp("delivery"))).toEqual(["payslip", "tax"]);
+  expect(kinds(store.sampleApp("delivery"))).toEqual(["payout"]);
   const { samplePaper } = await import("../app/payslip");
   expect(kinds({ ...store.getApp(), papers: [samplePaper()] })).toEqual(["purchase_order", "invoice", "delivery_proof", "payslip"]);
+  // A rider who already saved a payslip or tax return keeps its file.
+  const rider = store.sampleApp("delivery");
+  expect(kinds({ ...rider, papers: [samplePaper()] })).toEqual(["payout", "payslip"]);
+  expect(kinds({ ...rider, papers: [{ ...samplePaper(), kind: "tax" }] })).toEqual(["payout", "tax"]);
 });
 
 it("keeps confirmed business papers from the payslip answers, mentions and other roles", async () => {

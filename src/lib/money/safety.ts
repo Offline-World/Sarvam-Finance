@@ -27,17 +27,23 @@ interface SafetyWindow {
   warningThrough: ISODate;
 }
 
+/** One-off amounts due in the next 12 months, as a monthly average. Held income isn't counted. */
+function datedPerMonth(state: MoneyState, direction: "in" | "out"): number {
+  const through = annualEnd(state.today);
+  const total = (state.dated ?? [])
+    .filter((item) => item.direction === direction && !(direction === "in" && item.held) && item.date > state.today && item.date <= through)
+    .reduce((sum, item) => sum + item.amount, 0);
+  return Math.round(total / HORIZON_MONTHS);
+}
+
+export const monthlyDatedPayments = (state: MoneyState) => datedPerMonth(state, "out");
+
 export function monthlyTakeHome(state: MoneyState): number {
   const recurring = state.recurring.reduce((total, item) => {
     if (item.direction !== "in" || (item.endsOn && item.endsOn <= state.today)) return total;
     return total + item.amount;
   }, 0);
-  const through = annualEnd(state.today);
-  const dated = (state.dated ?? []).reduce((total, item) => {
-    if (item.direction !== "in" || item.held || item.date <= state.today || item.date > through) return total;
-    return total + item.amount;
-  }, 0);
-  return recurring + Math.round(dated / HORIZON_MONTHS);
+  return recurring + datedPerMonth(state, "in");
 }
 
 export function annualEnd(startsOn: ISODate): ISODate {

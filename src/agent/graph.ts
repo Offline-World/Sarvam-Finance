@@ -5,7 +5,8 @@ import type { ConfirmedPayslip } from "../documents/payslip-figures";
 import { LANGUAGE_NAMES, type Language } from "../i18n/languages";
 import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
-import { BudgetError, openPurse, type Purse } from "./live";
+import { BudgetError, openPurse, priceIncrease, type Purse } from "./live";
+import { mentions } from "./day-claims";
 import { unsupportedNumbers } from "./numbers";
 import { PROMPT_VERSION, systemPrompt } from "./prompt";
 import { completeWithSarvam, rankWithPrism, SarvamInvalidResponseError } from "./sarvam";
@@ -22,7 +23,7 @@ const CALL_TIMEOUT_MS = 10_000;
 /** The backup model needs 5 to 7 seconds, so a shorter wait for the main one is quicker and better. */
 const MAX_WAIT_MS = 4_000;
 const PRISM_TIMEOUT_MS = 1_500;
-/** The most one question may cost, in rupees. Usually it is under ₹0.20. */
+/** The most one question may cost, in rupees at the introductory prices. Usually it is under ₹0.20. */
 const TURN_BUDGET = 2;
 
 type Message = SarvamAI.ChatCompletionRequestMessage;
@@ -97,6 +98,8 @@ const LAST_CALL: Message = { role: "user", content: "[Automatic note, not from t
 
 const NEW_AMOUNT = "[Automatic check, not from the person] My last message gave a new number, so earlier results don't apply to it. Call the tool that works it out. If no tool fits, answer without any date or amount from earlier answers. Don't mention this check.";
 
+const NO_GOAL_MONEY = "goalId was left out, because the question doesn't name that goal. No goal money was used here. If they meant to use it, say so and ask which goal.";
+
 function contextOf({ context }: Runtime) {
   if (!context) throw new Error("The graph was started without a turn");
   return context;
@@ -170,7 +173,7 @@ async function act({ reply, runs }: State, runtime: Runtime): Promise<Update> {
       const inputs = name === "check_purchase" ? withNamedGoalOnly(given, turn) : given;
       const run = { tool: name, inputs, result: await runTool(turn.state, name, inputs, turn.payslips) };
       done.push(run);
-      result = run.result;
+      result = "goalId" in given && !("goalId" in inputs) ? { ...run.result, note: NO_GOAL_MONEY } : run.result;
       if (run.result.status !== "ok") console.warn("A tool couldn't answer", { turnId: turn.turnId, tool: name, inputs: Object.keys(inputs), message: run.result.message });
     }
     results.push({ role: "tool", tool_call_id: id, content: JSON.stringify(result) });
@@ -222,7 +225,7 @@ export async function runAgent(turn: Turn): Promise<Outcome> {
   const startedAt = performance.now();
   try {
     signal.throwIfAborted();
-    purse = await openPurse(TURN_BUDGET);
+    purse = await openPurse(TURN_BUDGET * priceIncrease());
     const { outcome, runs, steps, model, corrections } = await graph.invoke(
       { model: PRIMARY, steps: 0, corrections: 0, messages: [{ role: "system", content: systemPrompt(turn.state, turn.language, turn.role) }, ...turn.history.flatMap(earlier), { role: "user", content: turn.text }] },
       // Every path through the graph is already bounded by MAX_STEPS. This stops a mistake in the edges.
@@ -256,7 +259,10 @@ function earlier({ text, reply, tool }: Earlier, i: number): Message[] {
 function withNamedGoalOnly(inputs: Record<string, unknown>, { text, state, history }: Turn) {
   const { goalId, ...rest } = inputs;
   if (goalId === undefined) return inputs;
-  const named = state.goals.some(({ id, name }) => id === goalId && name.trim() && text.toLowerCase().includes(name.trim().toLowerCase()));
+  const goal = state.goals.find(({ id }) => id === goalId);
+  // One telling word is enough: "my laptop savings" means "New laptop".
+  const named = goal && (text.toLowerCase().includes(goal.name.trim().toLowerCase())
+    || mentions(text, state.goals.map(({ name }) => name)).some(({ name }) => name === goal.name));
   return named || history.at(-1)?.tool?.arguments.goalId === goalId ? inputs : rest;
 }
 

@@ -1,4 +1,4 @@
-import type { BusinessPaperReading } from "@/documents/kinds/reading-types";
+import type { BusinessPaperReading, PayoutStatementReading } from "@/documents/kinds/reading-types";
 import { attachConfirmedPaperToOrders, findMatchingOrder } from "@/documents/kinds/match-order";
 import { sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
 import type { ReadFailure } from "@/documents/read-payslip";
@@ -187,12 +187,12 @@ export function deleteBusinessPaper(id: string, t: AppView["t"]) {
   );
 }
 
-/** Send one business paper to be read. Gives the reading, or why it couldn't be read. */
-export async function readBusinessFile(
+/** Send one business paper or payout statement to be read. Gives the reading, or why it couldn't be read. */
+export async function readBusinessFile<K extends OrderPaperKind | "payout_statement">(
   file: File,
-  kind: OrderPaperKind,
+  kind: K,
   signal: AbortSignal,
-): Promise<BusinessPaperReading | ReadFailure | "offline"> {
+): Promise<Extract<BusinessPaperReading | PayoutStatementReading, { kind: K }> | ReadFailure | "offline"> {
   const sent = await fitToSend(file).catch(() => null);
   if (!sent) return "unreadable";
   if (sent.size > MAX_FILE_BYTES) return "too_large";
@@ -206,6 +206,6 @@ export async function readBusinessFile(
   });
   if (!response) return "offline";
   const body = await response.json().catch(() => null);
-  if (response.ok && body) return body as BusinessPaperReading;
+  if (response.ok && body) return body as Extract<BusinessPaperReading | PayoutStatementReading, { kind: K }>;
   return (body as { code?: ReadFailure } | null)?.code ?? "failed";
 }

@@ -11,7 +11,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("./redis", () => ({ redis: vi.fn() }));
 
 const outcome: Outcome = { kind: "answer", text: "Start with eating out.", runs: [] };
-const suggestion: Turn = { turnId: "t", text: "Where can I save?", language: "en", state: sampleState(SAMPLE_TODAY), payslips: [], history: [] };
+/** The state is what the server gets: JSON leaves out anything undefined. */
+const suggestion: Turn = { turnId: "t", text: "Where can I save?", language: "en", state: JSON.parse(JSON.stringify(sampleState(SAMPLE_TODAY))), payslips: [], history: [] };
 const model = vi.fn(async (): Promise<Outcome> => outcome);
 
 beforeEach(() => {

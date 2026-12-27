@@ -30,6 +30,31 @@ export interface PurchaseOrderReading {
   unsure: ("orderNumber" | "buyer" | "date" | "total" | "daysToPay")[];
 }
 
+export type PayoutField =
+  | "platform"
+  | "weekStart"
+  | "weekEnd"
+  | "grossEarnings"
+  | "incentives"
+  | "deductions"
+  | "netPayout"
+  | "payoutDate";
+
+/** A delivery platform's earnings statement for one week. */
+export interface PayoutStatementReading {
+  kind: "payout_statement";
+  platform: string | null;
+  weekStart: ISODate | null;
+  weekEnd: ISODate | null;
+  grossEarnings: number | null;
+  /** Incentives and tips. */
+  incentives: number | null;
+  deductions: number | null;
+  netPayout: number | null;
+  payoutDate: ISODate | null;
+  unsure: PayoutField[];
+}
+
 export type BusinessPaperReading =
   | DeliveryProofReading
   | InvoiceReading

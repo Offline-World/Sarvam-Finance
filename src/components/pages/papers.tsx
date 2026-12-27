@@ -11,8 +11,12 @@ import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
 import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, type FileKind } from "./cupboard";
+import { deletePayout, payoutPaper, payoutTitle, samplePayoutPaper, type PayoutPaper } from "./payout-papers";
+import { PayoutReview } from "./payout-review";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
+
+const helpFor = { me: "papersHelp", delivery: "payoutHelp", business: "bizHelp" } as const;
 
 const troubles: Record<Trouble, TextKey> = {
   unsupported_type: "readWrongType",
@@ -40,7 +44,8 @@ export function PapersPage() {
   const { app, t } = view;
   const paperOpen = app.papers.find((paper) => paper.id === openId);
   const businessOpen = app.businessPapers.find((paper) => paper.id === openId);
-  const open = paperOpen ?? businessOpen;
+  const payoutOpen = app.payouts.find((paper) => paper.id === openId);
+  const open = paperOpen ?? businessOpen ?? payoutOpen;
   if (open) {
     const shared = {
       view,
@@ -53,6 +58,7 @@ export function PapersPage() {
         setOpenId(null);
       },
     };
+    if (payoutOpen) return <PayoutReview key={open.id} paper={payoutOpen} {...shared} />;
     return businessOpen ? (
       <BusinessReview key={open.id} paper={businessOpen} {...shared} />
     ) : (
@@ -63,10 +69,11 @@ export function PapersPage() {
   const openFile = filesFor(app).some(({ kind }) => kind === chosenFile) ? chosenFile : null;
 
   /** Into the numbers that were open when it began, even if the person has switched since. */
-  const add = (paper: Paper | BusinessPaper, file?: File) => {
+  const add = (paper: Paper | BusinessPaper | PayoutPaper, file?: File) => {
     if (file) files.keep(paper.id, file);
     updateIn(app.role, (draft) => {
-      if (isBusinessPaper(paper)) draft.businessPapers.unshift(paper);
+      if (paper.kind === "payout") draft.payouts.unshift(paper);
+      else if (isBusinessPaper(paper)) draft.businessPapers.unshift(paper);
       else draft.papers.unshift(paper);
     });
     setTrouble(null);
@@ -79,14 +86,18 @@ export function PapersPage() {
     setTrouble(null);
     setReading({ file, kind });
     try {
-      const result = isBusinessFile(kind)
-        ? await readBusinessFile(file, kind, current.signal)
-        : await readPayslipFile(file, current.signal);
+      const result =
+        kind === "payout"
+          ? await readBusinessFile(file, "payout_statement", current.signal)
+          : isBusinessFile(kind)
+            ? await readBusinessFile(file, kind, current.signal)
+            : await readPayslipFile(file, current.signal);
       if (current.signal.aborted) return;
       if (typeof result === "string") {
         setTrouble({ file, kind, why: result });
         setOpenFile(kind);
-      } else add("orderNumber" in result ? businessPaper(result.kind, file.name, result) : ownPaper(file.name, result), file);
+      } else if (result.kind === "payout_statement") add(payoutPaper(result), file);
+      else add("orderNumber" in result ? businessPaper(result.kind, file.name, result) : ownPaper(file.name, result), file);
     } catch (error) {
       // Stopped by the person. Nothing was added.
       if (!current.signal.aborted) throw error;
@@ -96,15 +107,28 @@ export function PapersPage() {
   };
 
   /** The person types it in from the file that couldn't be read. */
-  const blank = ({ file, kind }: { file: File; kind: FileKind }) =>
-    isBusinessFile(kind) ? businessPaper(kind, file.name) : { ...ownPaper(file.name), kind: kind === "tax" ? kind : undefined };
+  const blank = ({ file, kind }: { file: File; kind: FileKind }) => {
+    if (kind === "payout") return payoutPaper();
+    return isBusinessFile(kind) ? businessPaper(kind, file.name) : { ...ownPaper(file.name), kind: kind === "tax" ? kind : undefined };
+  };
+  const titleOf = (paper: Paper | BusinessPaper | PayoutPaper) =>
+    paper.kind === "payout" ? payoutTitle(paper, view) : paper.title;
+  const remove = (paper: Paper | BusinessPaper | PayoutPaper) => {
+    if (paper.kind === "payout") return deletePayout(paper.id, view);
+    if (isBusinessPaper(paper)) return deleteBusinessPaper(paper.id, t);
+    update((draft) => {
+      draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
+    }, t("paperDeleted"));
+  };
   const inside = papersIn(app, openFile);
   const business = openFile !== null && isBusinessFile(openFile);
+  /** Every paper but a payslip or tax return is worded as a paper, not as numbers. */
+  const asPaper = business || openFile === "payout";
   return (
     <div className="page stack">
       <div className="page-head">
         <h1>{t("papers")}</h1>
-        <p className="lead">{t(app.role === "business" ? "bizHelp" : "papersHelp")}</p>
+        <p className="lead">{t(helpFor[app.role])}</p>
       </div>
       <Cupboard
         view={view}
@@ -123,7 +147,7 @@ export function PapersPage() {
             {inside.map((paper) => (
               <li key={paper.id}>
                 <span className="long-name">
-                  <b>{paper.title}</b>
+                  <b>{titleOf(paper)}</b>
                   <small>{t(paper.status === "ready" ? "paperReady" : "paperWaiting")}</small>
                 </span>
                 <Button
@@ -133,16 +157,7 @@ export function PapersPage() {
                 >
                   {t(paper.status === "ready" ? "open" : "checkIt")}
                 </Button>
-                <Button
-                  aria-label={`${t("delete")}: ${paper.title}`}
-                  onClick={() =>
-                    isBusinessPaper(paper)
-                      ? deleteBusinessPaper(paper.id, t)
-                      : update((draft) => {
-                          draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
-                        }, t("paperDeleted"))
-                  }
-                >
+                <Button aria-label={`${t("delete")}: ${titleOf(paper)}`} onClick={() => remove(paper)}>
                   {t("delete")}
                 </Button>
               </li>
@@ -159,14 +174,14 @@ export function PapersPage() {
           {trouble?.kind === openFile && trouble && (
             <div className="note row between">
               <span>
-                <b>{t(business && trouble.why === "not_payslip" ? "bizNothingRead" : troubles[trouble.why])}</b>{" "}
-                {t(business ? "bizReadInstead" : "readInstead")}
+                <b>{t(asPaper && trouble.why === "not_payslip" ? "bizNothingRead" : troubles[trouble.why])}</b>{" "}
+                {t(asPaper ? "bizReadInstead" : "readInstead")}
               </span>
               <Button
                 look="main"
                 onClick={() => add(blank(trouble), trouble.file)}
               >
-                {t(business ? "bizTypeIn" : "typeItIn")}
+                {t(asPaper ? "bizTypeIn" : "typeItIn")}
               </Button>
             </div>
           )}
@@ -178,6 +193,11 @@ export function PapersPage() {
           {app.mode === "sample" && openFile === "payslip" && (
             <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
               {t("addSample")}
+            </Button>
+          )}
+          {app.mode === "sample" && openFile === "payout" && (
+            <Button disabled={reading !== null} onClick={() => add(samplePayoutPaper())}>
+              {t("bizAddSample")}
             </Button>
           )}
           {app.mode === "sample" && business && (

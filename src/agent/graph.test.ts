@@ -2,7 +2,8 @@ import { SarvamAIError } from "sarvamai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_TODAY, sampleState } from "../lib/money/sample";
 import { modelCalls, modelSays } from "./fake-model";
-import { runAgent, type Turn } from "./graph";
+import { runAgent, type Outcome, type Turn } from "./graph";
+import { priceIncrease } from "./live";
 import { completeWithSarvam, rankWithPrism } from "./sarvam";
 
 vi.mock("server-only", () => ({}));
@@ -42,6 +43,29 @@ describe("the agent", () => {
     modelSays("Stopping the gym frees ₹1,500 a month.");
     const outcome = await ask("How can I get my laptop sooner?");
     expect(outcome).toMatchObject({ kind: "answer", runs: [{ tool: "get_goals" }, { tool: "find_savings" }, { tool: "what_if", result: { status: "ok" } }] });
+  });
+
+  it.each([
+    ["Can I buy an 80,000 laptop using my laptop savings?", true],
+    ["Can I buy an 80,000 phone?", false],
+  ])("uses a goal's money only when the question names it: %s", async (text, named) => {
+    modelCalls(["check_purchase", { price: 80_000, goalId: "laptop" }]);
+    modelSays("Here are your options.");
+    const { runs } = (await ask(text)) as Extract<Outcome, { kind: "answer" }>;
+    expect(runs[0].inputs.goalId).toBe(named ? "laptop" : undefined);
+    const told = expect.stringContaining("No goal money was used");
+    expect(sent(1).messages.at(-1)?.content).toEqual(named ? expect.not.stringContaining("No goal money was used") : told);
+  });
+
+  it("raises the limit for one question with the token prices", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-02T06:00:00Z"), toFake: ["Date"] });
+    try {
+      expect(priceIncrease()).toBe(2);
+      vi.setSystemTime(new Date("2026-12-29T06:00:00Z"));
+      expect(priceIncrease()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("lets the model fix inputs a tool refused", async () => {

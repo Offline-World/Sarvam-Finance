@@ -8,6 +8,7 @@ import type { Outcome, Turn } from "./graph";
 import { PROMPT_VERSION } from "./prompt";
 import { redis } from "./redis";
 
+const asSent = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 const KEEP_SECONDS = 24 * 60 * 60;
 const suggested = new Set(LANGUAGES.flatMap((language) => sampleQuestions("me", language)));
 
@@ -18,7 +19,8 @@ const suggested = new Set(LANGUAGES.flatMap((language) => sampleQuestions("me", 
 function placeFor({ text, language, state, payslips, history }: Turn, role: Role = "me"): string | undefined {
   if (role !== "me") return undefined;
   if (!process.env.VERCEL || !suggested.has(text) || history.length || payslips.length) return undefined;
-  if (!isDeepStrictEqual(state, sampleState(state.today))) return undefined;
+  // The state came as JSON, which leaves out anything undefined.
+  if (!isDeepStrictEqual(asSent(state), asSent(sampleState(state.today)))) return undefined;
   // A new deployment may answer differently, so it starts again.
   return ["answer", PROMPT_VERSION, process.env.VERCEL_DEPLOYMENT_ID, role, language, state.today, text].join(":");
 }

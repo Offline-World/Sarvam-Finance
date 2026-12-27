@@ -5,8 +5,8 @@ import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
 import type { DispatchRequest } from "@/lib/money/dispatch-check";
 import type { Picture } from "./answer-picture";
-import { coversPrice, type PurchaseRequest } from "@/lib/money/purchase";
-import type { Dated } from "@/lib/money/types";
+import { coversPrice, outlastsPay, type PurchaseRequest } from "@/lib/money/purchase";
+import type { Dated, Recurring } from "@/lib/money/types";
 import { paperField } from "../app/payslip";
 import type { PaperField, Turn } from "../app/store";
 import { DAY, isExactly, readDays } from "./named-day";
@@ -157,11 +157,13 @@ export interface Context {
   today: ISODate;
   /** Payments on a date, which decide the week a weekday belongs to. */
   dated?: Dated[];
+  /** Monthly pay and bills, to know whether pay lasts as long as an EMI. */
+  recurring?: Recurring[];
   turns: Turn[];
   mentioned: { id: string; type: "goal" | "bill" | "paper" }[];
 }
 
-export function understand(question: string, { today, dated, turns, mentioned }: Context): Understood {
+export function understand(question: string, { today, dated, recurring, turns, mentioned }: Context): Understood {
   const text = normalise(question);
   const previous = turns.at(-1)?.result;
   const last = turns.findLast((turn) => turn.result.tool === "purchase" || turn.result.tool === "break")?.result;
@@ -208,7 +210,8 @@ export function understand(question: string, { today, dated, turns, mentioned }:
     if (payOn === null) return { tool: "unknown" };
     const cheaperPrice = cheaper && cheaper < amount ? cheaper : undefined;
     // Instalments that don't add up to the price were misread or mistyped, so the person is asked for them.
-    const real = emi && coversPrice(emi, amount) ? emi : undefined;
+    // One that runs past the pay in the plan can't be checked, so they are asked for a shorter one.
+    const real = emi && coversPrice(emi, amount) && !outlastsPay({ today, dated, recurring }, emi) ? emi : undefined;
     return { tool: "purchase", inputs: { price: amount, emi: real, cheaperPrice, payOn }, wantsEmi: asksEmi && !real };
   }
 
@@ -231,7 +234,7 @@ export function understand(question: string, { today, dated, turns, mentioned }:
     const price = amount || last.inputs.price;
     const lower = cheaper || last.inputs.cheaperPrice;
     const nextEmi = emi ?? (amount ? undefined : last.inputs.emi);
-    const real = nextEmi && coversPrice(nextEmi, price) ? nextEmi : undefined;
+    const real = nextEmi && coversPrice(nextEmi, price) && !outlastsPay({ today, dated, recurring }, nextEmi) ? nextEmi : undefined;
     return {
       tool: "purchase",
       inputs: {

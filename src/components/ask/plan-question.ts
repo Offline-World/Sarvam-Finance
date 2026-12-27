@@ -264,5 +264,5 @@ export function answerInWords(
   { state, language, turns, mentioned }: Pick<Context, "turns" | "mentioned"> & { state: MoneyState; language: Language },
 ): Answer {
   const planned = mentioned.length ? undefined : answerPlanQuestion(question, state, language);
-  return planned ?? { result: understand(question, { today: state.today, dated: state.dated, turns, mentioned }) };
+  return planned ?? { result: understand(question, { today: state.today, dated: state.dated, recurring: state.recurring, turns, mentioned }) };
 }

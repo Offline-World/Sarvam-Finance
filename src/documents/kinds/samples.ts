@@ -1,6 +1,8 @@
+import { SLOW_WEEK_PAYOUT } from "../../lib/money/samples/delivery";
 import type {
   DeliveryProofReading,
   InvoiceReading,
+  PayoutStatementReading,
   PurchaseOrderReading,
 } from "./reading-types";
 
@@ -37,6 +39,22 @@ export function samplePurchaseOrder(): PurchaseOrderReading {
     date: "2026-12-20",
     total: 1_20_000,
     daysToPay: 22,
+    unsure: [],
+  };
+}
+
+/** A made-up statement for the week of the rider sample's first payout, in which work was slow. */
+export function samplePayoutStatement(): PayoutStatementReading {
+  return {
+    kind: "payout_statement",
+    platform: "Sample Delivery Company",
+    weekStart: "2026-12-22",
+    weekEnd: "2026-12-28",
+    grossEarnings: 3_600,
+    incentives: 450,
+    deductions: 350,
+    netPayout: SLOW_WEEK_PAYOUT,
+    payoutDate: "2026-12-28",
     unsure: [],
   };
 }
