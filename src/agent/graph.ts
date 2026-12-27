@@ -194,7 +194,7 @@ function check({ reply, runs, corrections, steps }: State, runtime: Runtime): Up
     corrections: corrections + 1,
     messages: [
       { role: "assistant", content: text },
-      { role: "user", content: `[Automatic check, not from the person] These numbers aren't in any tool result: ${madeUp.join(", ")}. Write the whole answer again without them, or call a tool that gives them. Don't mention this check.` },
+      { role: "user", content: `[Automatic check, not from the person] These numbers aren't in any tool result, or belong to another goal or cut: ${madeUp.join(", ")}. Write the whole answer again without them, or call a tool that gives them. Don't mention this check.` },
     ],
   };
 }
