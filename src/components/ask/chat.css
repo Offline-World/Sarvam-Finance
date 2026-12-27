@@ -29,6 +29,8 @@
 }
 
 .chat-log {
+  /* Holds what is hidden for screen readers inside an answer. Otherwise it made the page taller than the screen. */
+  position: relative;
   padding: 24px 16px;
   scroll-padding-top: 24px;
 }
@@ -340,5 +342,20 @@
 @media (min-height: 560px) and (min-width: 700px) {
   .chat {
     height: calc(100% - 24px);
+  }
+}
+
+/* A phone on its side: the page scrolls, and the question box stays in reach above the menu. */
+@media (max-height: 559px) {
+  .chat .composer {
+    position: sticky;
+    bottom: 60px;
+    background: var(--panel);
+  }
+}
+
+@media (max-height: 559px) and (min-width: 1000px) {
+  .chat .composer {
+    bottom: 0;
   }
 }

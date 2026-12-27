@@ -42,6 +42,14 @@ export function filesFor(app: AppState): { kind: FileKind; name: TextKey }[] {
   return [...roleFiles, ...ownFiles.filter(({ kind }) => papersIn(app, kind).length > 0)];
 }
 
+/** The orders whose paper of this kind was ticked in Dispatch, with no file added here. */
+export function tickedOnly(app: AppState, kind: FileKind | null): string[] {
+  if (!kind || !isBusinessFile(kind)) return [];
+  return app.orders
+    .filter(({ papers }) => papers.some((paper) => paper.kind === kind && paper.status === "have" && !paper.paperId))
+    .flatMap(({ paymentId }) => app.core.dated?.find(({ id }) => id === paymentId)?.name ?? []);
+}
+
 /** One tied file for each kind of paper. Pressing one takes it off the shelf and opens it. */
 export function Cupboard({
   view: { app, t },
@@ -92,7 +100,7 @@ export function Cupboard({
                 <button type="button" className="file" data-kind={kind} onClick={() => onOpen(kind)}>
                   <span className="file-label">
                     <b>{t(name)}</b>{" "}
-                    <span>{inside.length > 0 ? t("fileInside", { n: String(inside.length) }) : t("fileEmpty")}</span>
+                    <span>{inside.length > 0 ? t("fileInside", { n: String(inside.length) }) : t(tickedOnly(app, kind).length > 0 ? "fileTicked" : "fileEmpty")}</span>
                   </span>{" "}
                   {slip && (
                     // A new one when the file goes back on the shelf too, so the turn is seen.

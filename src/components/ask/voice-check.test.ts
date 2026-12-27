@@ -44,7 +44,7 @@ function fakeTurn(card: CardEvent) {
   return fetch;
 }
 
-const question = { turnId: "voice", text: "What if order 204 pays Monday?", app, state: plan.state, mentions: [], before: [] };
+const question = { turnId: "voice", text: "What if order 204 pays Monday?", app, language: "en" as const, state: plan.state, mentions: [], before: [] };
 
 it("keeps the dispatch input and releases the same streamed answer only after Yes", async () => {
   const fetch = fakeTurn(payment);

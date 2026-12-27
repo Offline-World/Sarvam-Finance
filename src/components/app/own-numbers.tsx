@@ -8,7 +8,8 @@ import { sampleCategories } from "@/lib/money/sample";
 import type { Goal, Habit, Recurring } from "@/lib/money/types";
 import { confirmedPaper } from "./payslip";
 import { newId, replaceApp, sampleApp, todayInIndia, type AppState } from "./store";
-import { Button, Dialog, Field, readNumber } from "./ui";
+import { sampleName } from "./sample-names";
+import { Button, Dialog, Field, readNumber, unreadable } from "./ui";
 import { useApp, type AppView } from "./use-app";
 
 const usualBills: TextKey[] = ["billRent", "billPower", "billPhone"];
@@ -192,6 +193,8 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const wrong = unreadable(event.currentTarget);
+    if (wrong) return setError(wrong);
     const rows = { bills: bills.map(({ id }) => id), goals };
     const read = readOwnNumbers(new FormData(event.currentTarget), rows, { salary: t("ownSalary"), other: t("other") });
     if ("error" in read) return setError(read.error);
@@ -245,7 +248,7 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
         </Group>
         <Group title={t("everyday")} help={t("ownDailyHelp")}>
           <div className="fields">
-            {sampleCategories.map(({ id, name }) => (
+            {sampleCategories.map(({ id, name }) => [id, sampleName(name, language)]).map(([id, name]) => (
               <Box key={id} name={`daily-${id}`} label={name} />
             ))}
             <Box name="daily-other" label={t("other")} />

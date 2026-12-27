@@ -20,7 +20,7 @@ const decide = (tool: string, args: object, answer = "Here is what I found.") =>
   modelSays(answer);
 };
 const ask = (text: string, app: AppState = sampleApp(), before: Turn[] = [], mentions: string[] = []) =>
-  askServer({ turnId: "t1", text, app, state: moneyState(app), mentions, before }, new AbortController().signal, () => {});
+  askServer({ turnId: "t1", text, app, language: app.language, state: moneyState(app), mentions, before }, new AbortController().signal, () => {});
 /** An answer from the server, not a reason there isn't one. */
 const answered = async (...question: Parameters<typeof ask>) => {
   const answer = await ask(...question);

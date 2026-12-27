@@ -25,6 +25,7 @@ async function screen(language: Language, confirmed = false) {
     return {
       app,
       state: moneyState(app),
+      savedState: moneyState(app),
       language,
       t: (key, values) => translate(language, key, values),
       date: (date) => formatDate(date!, language),

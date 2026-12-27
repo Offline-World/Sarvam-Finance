@@ -23,6 +23,7 @@ const facts = z.object({
   shortEarlier: dayCheck.nullable(),
   changedDays: z.array(z.object({ date, endBalance: money })),
   held: z.array(z.object({ id, name: z.string(), amount: money })),
+  onlyIfReleased: z.array(z.string()),
   mostToPayIfOnlyOneIsLowered: z.array(z.object({
     id, name: z.string(), planned: money, amount: money,
     whilePayingInFull: z.array(z.object({ name: z.string(), amount: money })),
@@ -34,7 +35,7 @@ export const checkDispatch = {
   description: [
     "Checks whether the dated payments due by a day, such as staff pay, can be made while keeping the minimum balance, also when a payment comes later, changes or stops being held.",
     "Returns before (the plan as it is) and after (with the changes, or null): left is the money after everything due that day and before anything that comes in, short is how far below the minimum that is.",
-    "Also returns shortEarlier (an earlier day that already drops below), changedDays (the balance at the end of each changed payment's day), held money that isn't counted, and mostToPayIfOnlyOneIsLowered: for each payment going out, the most it can be while the ones in whilePayingInFull are paid in full, so that every payment through mostToPayKeepsThrough can still be made. These are alternatives: join them with \"or\", never \"and\". Never say more than this can be paid, even if one day alone looks clear.",
+    "Also returns shortEarlier (an earlier day that already drops below), changedDays (the balance at the end of each changed payment's day), held money that isn't counted, onlyIfReleased (held payments the change counts as paid: when it isn't empty, always say the answer only holds once what is holding that payment up, such as a missing paper, is settled), and mostToPayIfOnlyOneIsLowered: for each payment going out, the most it can be while the ones in whilePayingInFull are paid in full, so that every payment through mostToPayKeepsThrough can still be made. These are alternatives: join them with \"or\", never \"and\". Never say more than this can be paid, even if one day alone looks clear.",
     "Examples: \"Can I pay everyone Friday?\", \"What if the buyer pays Monday?\" (that payment's new date and released true), \"What can I pay the supplier now?\" (date is payday).",
     "Send days like \"Monday\" or \"Friday\" as YYYY-MM-DD. If you don't know the payday, call get_overview first.",
     "Not for buying something (check_purchase), for why a balance changes (explain_balance), or for monthly bills and income (what_if).",

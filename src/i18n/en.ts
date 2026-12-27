@@ -789,6 +789,32 @@ export const en = {
   connectNote: "This calls our MCP server directly, without an agent. It knows only the sample plan, not your changes.",
   connectFrom: "Answered by {n} in {s} seconds",
   connectFailed: "Our server didn’t answer. Your plan hasn’t changed.",
+
+  // Step 19: fixes from the phone test
+  nameGroceries: "Groceries",
+  nameEatingOut: "Eating out",
+  nameTransport: "Transport",
+  nameShopping: "Shopping",
+  nameLaptop: "New laptop",
+  nameCar: "Car down payment",
+  nameRoomRent: "Room rent",
+  nameFuelFood: "Fuel and food",
+  nameWeek: "Week {n} payout",
+  nameOrder: "Order {n}",
+  nameSupplier: "Supplier advance",
+  namePayroll: "Payroll",
+  nameShop: "The shop",
+  namePartner: "Delivery partner",
+  todayTap: "Tap a month to see its amount.",
+  errAmountShape: "Check the amounts. Write them like 140000 or 1,40,000, up to ₹1,000 crore.",
+  errDateShape: "Check the date. That day doesn’t exist, or its year is too far away.",
+  errMinimum: "The minimum must be 0 or more, such as 5,000. It hasn’t changed.",
+  errDayRange: "Choose a day from {a} to {b}.",
+  tryingPaid: "{n} paid on {d}.",
+  tryingPay: "{n}: {a}.",
+  fileTicked: "You have it, no file",
+  fileTickedHelp: "{n}: Dispatch says you have this paper. There’s no file of it here yet.",
+  picOnlyIf: "This only works once {n} is released. Still missing: {p}.",
 } as const;
 
 export type TextKey = keyof typeof en;

@@ -13,11 +13,13 @@ export const paperNames: Record<Order["papers"][number]["kind"], TextKey> = {
 };
 
 /** One order: what it brings in, its papers, and which one is missing. */
-export function OrderPanel({ view, order, payment, heading }: {
+export function OrderPanel({ view, order, payment, heading, onSave }: {
   view: AppView;
   order: Order;
   payment: Dated;
   heading: Ref<HTMLHeadingElement>;
+  /** A paper was ticked, which is saved. Anything only being tried has to end, so the two are never mixed. */
+  onSave: () => void;
 }) {
   const { t, longDate } = view;
   const missing = order.papers.filter(({ status }) => status === "missing");
@@ -55,7 +57,10 @@ export function OrderPanel({ view, order, payment, heading }: {
               <Button
                 look={have ? "link" : "main"}
                 aria-label={`${t(have ? "markMissing" : "markReceived")}: ${name}`}
-                onClick={() => markPaper(order.id, kind, have ? "missing" : "have", t("saved"))}
+                onClick={() => {
+                  markPaper(order.id, kind, have ? "missing" : "have", t("saved"));
+                  onSave();
+                }}
               >
                 {t(have ? "markMissing" : "markReceived")}
               </Button>

@@ -2,19 +2,19 @@ import type { ISODate } from "@/lib/money/dates";
 import { en, type TextKey } from "./en";
 import { formatDate as writtenDate, formatMoney as writtenMoney, monthName } from "./format";
 import { hi } from "./hi";
-import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
-import { otherLanguages } from "./others";
+import { LANGUAGE_NAMES, SCREEN_LANGUAGES, type Language } from "./languages";
 import { te } from "./te";
 
 export type { Language, TextKey };
 export type Values = Record<string, string | number>;
 
-export const languages = LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] }));
+/** For the language menu. */
+export const languages = SCREEN_LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] }));
 
-const text: Record<Language, Partial<Record<TextKey, string>>> = { en, hi, te, ...otherLanguages };
+const text: Partial<Record<Language, Partial<Record<TextKey, string>>>> = { en, hi, te };
 
 export function translate(language: Language, key: TextKey, values: Values = {}): string {
-  const template = text[language][key] ?? en[key];
+  const template = text[language]?.[key] ?? en[key];
   const filled = template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   return filled.replace(/\b1 (month|day|number)s\b/g, "1 $1");
 }

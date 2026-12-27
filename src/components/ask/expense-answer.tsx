@@ -3,7 +3,8 @@ import { useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
 import { sampleCategories } from "@/lib/money/sample";
 import { changesBalance, lastDay, newId, update } from "../app/store";
-import { Button, Field, readNumber, Select } from "../app/ui";
+import { sampleName } from "../app/sample-names";
+import { Button, Field, readNumber, Select, unreadable } from "../app/ui";
 import { changeTurn, type AnswerProps } from "./answer-parts";
 import { Verdict } from "./replies";
 
@@ -28,6 +29,8 @@ export function ExpenseAnswer({ turn, result: { draft }, view }: AnswerProps<"ex
     );
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const wrong = unreadable(event.currentTarget);
+    if (wrong) return setError(wrong);
     const form = new FormData(event.currentTarget);
     const amount = readNumber(form.get("amount"));
     const date = String(form.get("date"));
@@ -42,7 +45,7 @@ export function ExpenseAnswer({ turn, result: { draft }, view }: AnswerProps<"ex
     }, t("expenseSaved"));
   };
   const options = [
-    ...sampleCategories.map(({ id, name }) => ({ value: id, label: name })),
+    ...sampleCategories.map(({ id, name }) => ({ value: id, label: sampleName(name, view.language) })),
     { value: "other", label: t("other") },
   ];
   return (

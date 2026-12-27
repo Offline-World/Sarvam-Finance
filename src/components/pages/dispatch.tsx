@@ -84,6 +84,10 @@ function Dispatch({ view }: { view: AppView }) {
   const trying = paidOn !== null || paying !== null;
   const waiting = (trial.dated ?? []).filter((item) => item.direction === "in" && item.held);
   const late = (trial.dated ?? []).filter((item) => item.direction === "in" && !item.held && item.date >= answer.date);
+  const stopTrying = () => {
+    setPaidText("");
+    setAdvance(null);
+  };
   const openOrder = (id: string) => {
     setChosen(id);
     heading.current?.focus();
@@ -96,6 +100,19 @@ function Dispatch({ view }: { view: AppView }) {
         <h1>{t("dispatchTitle")}</h1>
         <p className="lead">{t("dispatchHelp")}</p>
       </div>
+      {/* Above the board, because the board shows what is being tried as if it were true. */}
+      {trying && (
+        <p className="note dispatch-trying" role="status">
+          <span>
+            <b>{t("tryingNote")}</b>{" "}
+            {[
+              paidOn && payment && t("tryingPaid", { n: payment.name, d: longDate(paidOn) }),
+              supplier && paying !== null && t("tryingPay", { n: supplier.name, a: formatMoney(paying) }),
+            ].filter(Boolean).join(" ")}
+          </span>
+          <Button look="link" onClick={stopTrying}>{t("tryingStop")}</Button>
+        </p>
+      )}
       <div className="dispatch-top">
         <DispatchBoard view={view} rows={rows} onOrder={openOrder} />
         <div className="dispatch-answer" role="status">
@@ -109,24 +126,10 @@ function Dispatch({ view }: { view: AppView }) {
             waiting.map((item) => <p key={item.id}>{t("dayHeld", { n: item.name, a: formatMoney(item.amount) })}</p>)}
           {answer.short > 0 &&
             late.map((item) => <p key={item.id}>{t("dayLate", { n: item.name, d: longDate(item.date) })}</p>)}
-          {trying && (
-            <p className="note">
-              {t("tryingNote")}{" "}
-              <Button
-                look="link"
-                onClick={() => {
-                  setPaidText("");
-                  setAdvance(null);
-                }}
-              >
-                {t("tryingStop")}
-              </Button>
-            </p>
-          )}
         </div>
       </div>
 
-      {order && payment && <OrderPanel view={view} order={order} payment={payment} heading={heading} />}
+      {order && payment && <OrderPanel view={view} order={order} payment={payment} heading={heading} onSave={stopTrying} />}
 
       <div className="dispatch-tools">
         <section className="panel is-padded stack">
@@ -140,6 +143,7 @@ function Dispatch({ view }: { view: AppView }) {
               onChange={(event) => setPaydayText(event.target.value)}
             />
           </Field>
+          {paydayText !== null && !inYear(paydayText) && <p className="error" role="alert">{t("errDayRange", { a: longDate(first), b: longDate(last) })}</p>}
           <p>{t("leftOnDay", { d: longDate(payday), a: formatMoney(day.left) })}</p>
           {earlier}
         </section>
@@ -156,6 +160,7 @@ function Dispatch({ view }: { view: AppView }) {
                 onChange={(event) => setPaidText(event.target.value)}
               />
             </Field>
+            {paidText !== "" && !inYear(paidText) && <p className="error" role="alert">{t("errDayRange", { a: longDate(first), b: longDate(last) })}</p>}
             {paidDay ? (
               <div role="status">
                 <p>{t("lateResult", { d: longDate(payday), a: formatMoney(day.left), b: formatMoney(now.left) })}</p>

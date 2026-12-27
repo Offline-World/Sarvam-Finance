@@ -1,5 +1,6 @@
 import type { TurnEvent } from "@/agent/events";
 import type { Earlier } from "@/agent/graph";
+import type { Language } from "@/i18n/languages";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Change } from "@/lib/money/explain";
 import type { MoneyState } from "@/lib/money/types";
@@ -19,6 +20,8 @@ interface Question {
   /** The question, with the names of anything attached to it. */
   text: string;
   app: AppState;
+  /** What to answer in. */
+  language: Language;
   state: MoneyState;
   /** Goals, bills and papers the person pointed at. */
   mentions: string[];
@@ -38,7 +41,7 @@ export async function askServer(
   onStage: (stage: Stage) => void,
   onCard?: (card: CardEvent) => void | Promise<void>,
 ): Promise<Answer | NoAi> {
-  const { turnId, text, app, state, mentions, before } = question;
+  const { turnId, text, app, language, state, mentions, before } = question;
   const papers = confirmedPayslips(app);
   const pointedAt = papers.filter(({ id }) => mentions.includes(id));
   if (text.length > MAX_QUESTION) return failed("tooLong", false);
@@ -49,7 +52,7 @@ export async function askServer(
     body: JSON.stringify({
       conversationId: app.turns[0]?.id ?? turnId,
       turnId,
-      language: app.language,
+      language,
       input: { kind: "text", text },
       state,
       role: app.role,
@@ -76,7 +79,7 @@ export async function askServer(
         await onCard?.(event);
         signal.throwIfAborted();
       } else if (event.type === "clarify")
-        answer = { result: { tool: "message" }, reply: { text: event.text, language: app.language, asks: true } };
+        answer = { result: { tool: "message" }, reply: { text: event.text, language, asks: true } };
       else if (event.type === "text") answer = textAnswer(event, card, question);
       else if (event.type === "error") {
         // Reading the question by matching words beats an error when Sarvam is busy or the credit is used up.

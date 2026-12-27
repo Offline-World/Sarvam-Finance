@@ -37,8 +37,9 @@ export function BalanceQuestion({ view, today }: { view: AppView; today: ISODate
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const text = String(new FormData(event.currentTarget).get("balance")).trim();
     const balance = readNumber(new FormData(event.currentTarget).get("balance"));
-    if (!Number.isFinite(balance)) return setError("errBalance");
+    if (!Number.isFinite(balance)) return setError(text ? "errAmountShape" : "errBalance");
     update((draft) => setBalance(draft, balance), t("saved"));
   };
 
