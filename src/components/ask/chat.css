@@ -342,3 +342,29 @@
     height: calc(100% - 24px);
   }
 }
+
+.buyer-reminder summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.buyer-reminder-body {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+
+.buyer-reminder-body select {
+  max-inline-size: 100%;
+}
+
+.buyer-reminder-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.buyer-reminder-body audio {
+  display: block;
+  max-inline-size: 100%;
+}

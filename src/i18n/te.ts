@@ -579,4 +579,11 @@ export const te: Partial<Record<TextKey, string>> = {
   voiceAgain: "ఇంకోటి అడగండి",
   voiceAnswerIn: "జవాబు {x}లో కావాలి",
   voiceDetails: "పూర్తి వివరాలు చూడండి",
+
+  // Step 8
+  voiceModelSteps: "వాయిస్ దశలు",
+  voiceModelEngine: "మా ఇంజిన్",
+  reminderPreview: "పేమెంట్ రిమైండర్ ప్రివ్యూ",
+  reminderCreate: "ప్రివ్యూ తయారు చేయండి",
+  reminderOrder: "ఆర్డర్",
 };

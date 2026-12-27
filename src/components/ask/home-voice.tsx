@@ -14,6 +14,7 @@ import type { AppView } from "../app/use-app";
 import { FailedAnswer } from "./replies";
 import { useAsk } from "./use-ask";
 import { useDictation } from "./use-dictation";
+import { VoiceModelStrip } from "./voice-model-strip";
 import "./home-voice.css";
 
 /** Where a spoken question has got to. Each one is a real event, never a timer. */
@@ -35,7 +36,7 @@ interface Props {
 /** Ask aloud, check the words, then hear the answer. The question is kept in Ask like any other. */
 export function HomeVoice({ view, onMoment }: Props) {
   const { app, t, language } = view;
-  const { ask, retry, stop, workingId, reached, overLimit } = useAsk(view, []);
+  const { ask, retry, stop, workingId, workingStage, reached, overLimit } = useAsk(view, []);
   const dictation = useDictation(language);
   const [recording, setRecording] = useState(false);
   const [words, setWords] = useState<string | null>(null);
@@ -59,7 +60,7 @@ export function HomeVoice({ view, onMoment }: Props) {
   const phase: VoicePhase =
     dictation.stage === "status.listening" ? "listening"
     : dictation.stage === "status.understanding" ? "writing"
-    : workingId ? (reached.includes("status.calculating") ? "calculating" : "understanding")
+    : workingId ? (workingStage ?? "ready")
     : words !== null ? "checking"
     : speaking ? "speaking"
     : turn ? "answered"
@@ -141,6 +142,8 @@ export function HomeVoice({ view, onMoment }: Props) {
         </span>
         {workingId && <Button onClick={stop}>{t("cancel")}</Button>}
       </div>
+
+      <VoiceModelStrip phase={phase} label={t("voiceModelSteps")} engine={t("voiceModelEngine")} />
 
       {words !== null && !recording && (
         <form

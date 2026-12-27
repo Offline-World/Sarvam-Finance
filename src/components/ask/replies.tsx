@@ -53,7 +53,7 @@ export function Verdict({ view, title, turn, children }: VerdictProps) {
 function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: Turn; text: string }) {
   const [note, setNote] = useState("");
   const [playing, setPlaying] = useState(false);
-  const playback = useRef<Playback | null>(null);
+  const playback = useRef<Pick<Playback, "done" | "stop"> | null>(null);
   const spoken = turn?.reply?.language ?? language;
   useEffect(() => () => playback.current?.stop(), []);
 

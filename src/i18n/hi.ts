@@ -579,4 +579,11 @@ export const hi: Partial<Record<TextKey, string>> = {
   voiceAgain: "कुछ और पूछें",
   voiceAnswerIn: "जवाब {x} में चाहिए",
   voiceDetails: "पूरी जानकारी देखें",
+
+  // Step 8
+  voiceModelSteps: "आवाज़ के चरण",
+  voiceModelEngine: "हमारा इंजन",
+  reminderPreview: "पेमेंट रिमाइंडर का प्रीव्यू",
+  reminderCreate: "प्रीव्यू बनाएँ",
+  reminderOrder: "ऑर्डर",
 };
