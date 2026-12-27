@@ -95,6 +95,35 @@
   }
 }
 
+/* An old payslip can make four files, which are too many for a phone's shelf at once. */
+.cupboard[data-many] {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* Three files leave little room on a narrow shelf, so each gets a wider label of its own, over the one in the picture. */
+@container (max-width: 900px) {
+  .cupboard[data-many] > li {
+    min-width: 74px;
+  }
+
+  .cupboard[data-many] .file-label {
+    inset: 9% 9% auto 5%;
+    min-height: 36%;
+    padding: 3px 2px;
+    border-radius: 3px;
+    background: #ecd9b0;
+    box-shadow: 0 1px 2px #0006;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .cupboard[data-many] .file-label b {
+    font-size: 14px;
+  }
+}
+
 /* A slip of paper showing above the file, when something in it needs the person. */
 .file-slip {
   position: absolute;
@@ -198,4 +227,17 @@
 
 .sheet .button-link {
   padding: 0;
+}
+
+/* "Did the buyer sign it?" on a delivery proof. */
+.signed-question {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signed-question legend {
+  padding: 0;
+  font-weight: 600;
 }

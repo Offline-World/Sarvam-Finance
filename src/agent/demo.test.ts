@@ -7,6 +7,7 @@ import { completeWithSarvam } from "./sarvam";
 import { modelCalls, modelSays } from "./fake-model";
 import { samplePayslips } from "./payslip";
 import { createSampleSnapshot } from "./sample";
+import { runTool } from "./tools";
 import { SAMPLE_TODAY } from "../lib/money/sample";
 import { businessSampleState, deliverySampleState } from "../lib/money/samples";
 import { readAnswer } from "../voice/answers";
@@ -41,12 +42,63 @@ afterEach(() => {
   vi.mocked(completeWithSarvam).mockReset();
 });
 
+describe("people without a monthly salary", () => {
+  it.each([
+    ["delivery", "earns weekly delivery payouts"], ["business", "runs a small business"], [undefined, "personal salary"],
+  ])("tells the model whose money it is: %s", async (role, note) => {
+    modelSays("Hello.");
+    await (await ask("Hi", "en", { role })).text();
+    expect(vi.mocked(completeWithSarvam).mock.calls[0][0].messages[0].content).toContain(note);
+  });
+  it("tells a rider to wait for the day a purchase is safe", async () => {
+    expect(await runTool(deliverySampleState(), "check_purchase", { price: 500 })).toMatchObject({
+      status: "ok",
+      facts: { options: [
+        { kind: "wait", safe: true, recommended: true, firstPaymentDate: "2027-01-12" },
+        { kind: "payNow", safe: false, shortfall: { cause: "caused_by_this" } },
+      ] },
+    });
+  });
+  it("tells a shop that Friday was already short", async () => {
+    expect(await runTool(businessSampleState(), "check_purchase", { price: 8_000 })).toMatchObject({
+      status: "ok", facts: { options: [{ kind: "payNow", safe: false, shortfall: { cause: "already_there" } }] },
+    });
+  });
+  it("covers a rider's repair only from what is spare", async () => {
+    expect(await runTool(deliverySampleState(), "plan_break", { type: "urgent", amount: 500, date: SAMPLE_TODAY })).toMatchObject({
+      status: "ok", facts: { funded: 80, uncovered: 420, balanceFloorSafe: true },
+    });
+  });
+  it("compares a rider's usual week with a slow one", async () => {
+    expect(await runTool(deliverySampleState(), "check_slow_week", {})).toMatchObject({
+      status: "ok", facts: {
+        usualPayout: 5_200, slowPayout: 3_700, extraNeeded: 1_420,
+        slowFirstShort: { date: "2027-01-10", left: 0 }, slowTightest: { date: "2027-01-11", left: -420 }, usualTightest: { left: 1_080 },
+      },
+    });
+    expect(await runTool(businessSampleState(), "check_slow_week", {})).toMatchObject({ status: "not_found" });
+  });
+  it("shows the model which day each payment falls on, for the next two months", async () => {
+    modelSays("Hello.");
+    await (await ask("Hi", "en", { role: "business", state: { ...createSampleSnapshot(), ...businessSampleState() } })).text();
+    const prompt = vi.mocked(completeWithSarvam).mock.calls[0][0].messages[0].content;
+    expect(prompt).toContain('{"id":"payroll","name":"Payroll","direction":"out","date":"2027-01-08","weekday":"Friday"}');
+    expect(prompt).toContain('"id":"order-204","name":"Order 204","direction":"in","date":"2027-01-11","weekday":"Monday"');
+  });
+  it("still asks when no money is coming in at all", async () => {
+    const state = { ...deliverySampleState(), dated: [] };
+    for (const [tool, args] of [
+      ["check_purchase", { price: 500 }], ["plan_break", { type: "treat", amount: 500, date: SAMPLE_TODAY }], ["get_cash_flow", {}],
+    ] as const) expect(await runTool(state, tool, args)).toMatchObject({ status: "needs_input", field: "takeHome" });
+  });
+});
+
 describe("sample tool routes", () => {
   it("publishes only the implemented tools and their input descriptions", async () => {
     const catalog = await getTools().json();
     expect(catalog.tools.map(({ name }: { name: string }) => name)).toEqual([
       "plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents",
-      "get_overview", "explain_balance", "what_if",
+      "get_overview", "explain_balance", "what_if", "check_dispatch", "check_slow_week",
     ]);
     expect(catalog.tools[0]).toMatchObject({ description: expect.stringContaining("unplanned"), inputSchema: {
       additionalProperties: false, required: ["type", "amount", "date"],
@@ -56,7 +108,7 @@ describe("sample tool routes", () => {
   it.each([
     ["get_cash_flow", {}, { safeSpendingToday: 10_240 }],
     ["get_goals", { goalId: "laptop" }, { goals: [expect.objectContaining({ id: "laptop" })] }],
-    ["find_savings", {}, { monthlySurplus: 18_208, unassigned: 3208 }],
+    ["find_savings", {}, { monthlySurplus: 18_208, unassigned: 3208, mostPerMonth: 18_200 }],
     ["check_purchase", { price: 8000 }, { options: expect.arrayContaining([expect.objectContaining({ safe: true, kind: "payNow" })]) }],
     ["draft_expense", { amount: 180, category: "Lunch", date: SAMPLE_TODAY }, { amount: 180, category: "Lunch" }],
   ])("runs %s against the request-local sample", async (tool, args, facts) => {

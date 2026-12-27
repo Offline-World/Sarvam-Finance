@@ -3,6 +3,7 @@ import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { SarvamAIError, type SarvamAI } from "sarvamai";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
 import { LANGUAGE_NAMES, type Language } from "../i18n/languages";
+import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
 import { BudgetError, openPurse, type Purse } from "./live";
 import { unsupportedNumbers } from "./numbers";
@@ -59,6 +60,8 @@ export interface Turn {
   state: MoneyState;
   payslips: ConfirmedPayslip[];
   history: Earlier[];
+  /** Whose money it is. "me" if it is missing. */
+  role?: Role;
   signal?: AbortSignal;
   onCalculating?: () => void;
 }
@@ -221,7 +224,7 @@ export async function runAgent(turn: Turn): Promise<Outcome> {
     signal.throwIfAborted();
     purse = await openPurse(TURN_BUDGET);
     const { outcome, runs, steps, model, corrections } = await graph.invoke(
-      { model: PRIMARY, steps: 0, corrections: 0, messages: [{ role: "system", content: systemPrompt(turn.state, turn.language) }, ...turn.history.flatMap(earlier), { role: "user", content: turn.text }] },
+      { model: PRIMARY, steps: 0, corrections: 0, messages: [{ role: "system", content: systemPrompt(turn.state, turn.language, turn.role) }, ...turn.history.flatMap(earlier), { role: "user", content: turn.text }] },
       // Every path through the graph is already bounded by MAX_STEPS. This stops a mistake in the edges.
       { context: { turn, purse, signal }, signal, recursionLimit: MAX_STEPS * 3 + 2 },
     );

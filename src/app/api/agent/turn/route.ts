@@ -46,10 +46,10 @@ function readRequest(text: string) {
 }
 
 /** Tools whose result the page can draw. */
-const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents"]);
+const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "find_savings", "check_purchase", "draft_expense", "search_documents", "check_dispatch"]);
 
 /** Cards about one decision. They still fit when the model looked something else up as well. */
-const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense"]);
+const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense", "check_dispatch"]);
 
 /**
  * The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them.
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
       try {
         emit({ type: "status", stage: "understanding" });
         const outcome = await answerOnce({
-          turnId, text: input.text, language, state, payslips: body.payslips, history, signal,
+          turnId, text: input.text, language, state, payslips: body.payslips, history, role: body.role, signal,
           onCalculating: () => emit({ type: "status", stage: "calculating" }),
         }, runAgent, body.role ?? "me");
         signal.throwIfAborted();

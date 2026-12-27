@@ -15,7 +15,8 @@ export default function PrivacyPage() {
       <h2>What we keep</h2>
       <p>
         The amounts, goals, bills, questions and payslip and tax return numbers you enter are kept in this browser, on this device. We
-        don’t save them on our server.
+        don’t save them on our server. The same goes for the details of purchase orders, invoices and delivery proofs you add in
+        Business.
       </p>
       <h2>When you ask a question</h2>
       <p>
@@ -41,6 +42,11 @@ export default function PrivacyPage() {
         don’t save the file. Its name and the numbers are kept in this browser. We send the file without its name, and we
         don’t ask for your PAN, Aadhaar or account numbers, but Sarvam AI receives the whole page. Sarvam AI’s own
         policy covers what it keeps.
+      </p>
+      <p>
+        A purchase order, invoice or delivery proof you choose in Business is sent and read in the same way. Sarvam AI reads its
+        order and invoice numbers, the buyer’s name, the dates, the total, the days to pay and whether it’s signed. Those
+        details are kept in this browser, and aren’t sent when you ask a question.
       </p>
       <h2>Deleting everything</h2>
       <p>

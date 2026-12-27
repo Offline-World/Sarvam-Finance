@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from "react";
 import { LANGUAGES, type Language } from "@/i18n/languages";
 import type { ISODate } from "@/lib/money/dates";
-import { sampleOrders, syncHeldPayments, withPaperStatus, type Order, type OrderPaper } from "@/lib/money/orders";
+import {
+  ORDER_PAPER_KINDS,
+  sampleOrders,
+  syncHeldPayments,
+  withPaperStatus,
+  type Order,
+  type OrderPaper,
+  type OrderPaperKind,
+} from "@/lib/money/orders";
 import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
 import { SAMPLE_TODAY, sampleEntries } from "@/lib/money/sample";
 import { sampleStateForRole } from "@/lib/money/samples";
@@ -35,6 +43,8 @@ export interface AppState {
   papers: Paper[];
   /** Business only: what each buyer ordered, and the papers they pay against. */
   orders: Order[];
+  /** Business only, and apart from `papers`, so nothing that reads payslips ever sees them. */
+  businessPapers: BusinessPaper[];
   turns: Turn[];
 }
 
@@ -69,6 +79,35 @@ export interface Paper {
   unsure?: PaperField[];
   /** The hard-to-read field was compared with the paper. */
   checked: boolean;
+}
+
+export type BusinessField =
+  | "orderNumber"
+  | "invoiceNumber"
+  | "buyer"
+  | "date"
+  | "dueDate"
+  | "receivedOn"
+  | "total"
+  | "daysToPay";
+
+/** A purchase order, invoice or delivery proof. It counts for an order only once it is "ready". */
+export interface BusinessPaper {
+  id: string;
+  title: string;
+  sample: boolean;
+  kind: OrderPaperKind;
+  status: "needs_review" | "ready";
+  /** Only what is on the paper, as the boxes hold it. */
+  fields: Partial<Record<BusinessField, string>>;
+  /** Delivery proof: what the person said. Missing until they do. */
+  signed?: boolean;
+  /** Delivery proof: what the AI saw. Null when it couldn't tell. */
+  signedRead?: boolean | null;
+  /** AI read these from the file. Otherwise the person typed them in. */
+  read?: boolean;
+  /** What the AI was least sure of. */
+  unsure?: (BusinessField | "signed")[];
 }
 
 export interface Turn {
@@ -123,6 +162,7 @@ export function sampleApp(first: ShownRole | Language = "me", second: Language =
     ideas: [],
     papers: [],
     orders: role === "business" ? sampleOrders() : [],
+    businessPapers: [],
     turns: [],
   };
 }
@@ -136,10 +176,12 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "turns"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "turns"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
   if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
     throw new Error("an order is incomplete");
+  if (saved.businessPapers?.some((paper) => !ORDER_PAPER_KINDS.includes(paper?.kind) || typeof paper.fields !== "object" || !paper.fields))
+    throw new Error("a business paper is incomplete");
   return { ...sampleApp(role, saved.language), ...saved, role };
 }
 
