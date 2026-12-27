@@ -8,9 +8,10 @@ import type { AppState, BusinessPaper, Paper } from "../app/store";
 import { Button } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { paperNames } from "../dispatch/order";
+import type { PayoutPaper } from "./payout-papers";
 import "./cupboard.css";
 
-export type FileKind = "payslip" | NonNullable<Paper["kind"]> | OrderPaperKind;
+export type FileKind = "payslip" | NonNullable<Paper["kind"]> | OrderPaperKind | PayoutPaper["kind"];
 
 /** Left to right. A new kind of paper needs one line here. */
 const ownFiles: { kind: FileKind; name: TextKey }[] = [
@@ -25,14 +26,21 @@ const businessFiles: { kind: OrderPaperKind; name: TextKey }[] = [
 export const isBusinessFile = (kind: FileKind): kind is OrderPaperKind => businessFiles.some((file) => file.kind === kind);
 
 /** A paper without a kind is a payslip. */
-export const fileOf = (paper: Paper | BusinessPaper): FileKind => paper.kind ?? "payslip";
+export const fileOf = (paper: Paper | BusinessPaper | PayoutPaper): FileKind => paper.kind ?? "payslip";
 
 export const papersIn = (app: AppState, kind: FileKind | null) =>
-  [...app.papers, ...app.businessPapers].filter((paper) => fileOf(paper) === kind);
+  [...app.papers, ...app.businessPapers, ...app.payouts].filter((paper) => fileOf(paper) === kind);
 
-/** The files for the open role. A payslip saved in Business before it had its own files keeps its file until it's deleted. */
-export const filesFor = (app: AppState): { kind: FileKind; name: TextKey }[] =>
-  app.role === "business" ? [...businessFiles, ...ownFiles.filter(({ kind }) => papersIn(app, kind).length > 0)] : ownFiles;
+/**
+ * The files for the open role. A payslip or tax return saved in Business or Delivery,
+ * before the role had its own files, keeps its file until it's deleted.
+ */
+export function filesFor(app: AppState): { kind: FileKind; name: TextKey }[] {
+  if (app.role === "me") return ownFiles;
+  const roleFiles: { kind: FileKind; name: TextKey }[] =
+    app.role === "business" ? businessFiles : [{ kind: "payout", name: "filePayout" }];
+  return [...roleFiles, ...ownFiles.filter(({ kind }) => papersIn(app, kind).length > 0)];
+}
 
 /** One tied file for each kind of paper. Pressing one takes it off the shelf and opens it. */
 export function Cupboard({
@@ -70,7 +78,7 @@ export function Cupboard({
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
       <div className="cupboard-room">
-        <ul ref={shelf} className="cupboard" data-many={files.length > 2 || undefined} inert={open !== null}>
+        <ul ref={shelf} className="cupboard" data-many={files.length > 2 || app.role === "delivery" || undefined} inert={open !== null}>
           {files.map(({ kind, name }) => {
             const inside = papersIn(app, kind);
             const waiting = inside.filter(({ status }) => status === "needs_review").length;

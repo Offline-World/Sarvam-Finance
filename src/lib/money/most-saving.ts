@@ -1,5 +1,6 @@
 import { addMonths } from "./dates";
 import { forecast, isSafe } from "./forecast";
+import { savingWithoutGoal } from "./goals";
 import { monthlySurplus } from "./savings";
 import type { MoneyState } from "./types";
 
@@ -13,7 +14,7 @@ export function mostSaving(state: MoneyState): number {
   const through = addMonths(state.today, MONTHS_CHECKED);
   const safe = (steps: number) => {
     const tried = { ...state, monthlySaving: steps * STEP };
-    return isSafe(tried, forecast(tried, { through }));
+    return isSafe(tried, forecast(tried, { through, payments: savingWithoutGoal(tried, through) }));
   };
   // Saving more never leaves more in the balance on any day, so the answer can be found by halving.
   let low = 0;

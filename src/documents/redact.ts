@@ -28,3 +28,14 @@ export function redactPiiText(input: string): string {
     });
 }
 
+/** Four digits in a row, six digits however spaced, an address with "@", or something already blanked out. */
+const HOLDS_NUMBER_RE = /\d{4}|(?:\d[\s().+-]*){6}|@|_REDACTED\]/;
+
+/**
+ * A company's name as it can be kept. Null when it carries what could be a phone, vehicle,
+ * account or ID number, so none of those is ever saved with it.
+ */
+export function nameWithoutNumbers(text: string): string | null {
+  const name = text.trim();
+  return !name || HOLDS_NUMBER_RE.test(name) ? null : name;
+}
