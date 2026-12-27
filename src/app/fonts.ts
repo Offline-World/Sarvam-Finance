@@ -9,6 +9,7 @@ import {
   Anek_Odia,
   Anek_Tamil,
   Anek_Telugu,
+  Khand,
 } from "next/font/google";
 
 /** One family, Anek, for English and the ten Indian scripts. The Indian ones load only when used. */
@@ -31,7 +32,11 @@ const gujarati = Anek_Gujarati({ variable: "--font-gujarati", subsets: ["gujarat
 const gurmukhi = Anek_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukhi"], preload: false });
 const odia = Anek_Odia({ variable: "--font-odia", subsets: ["oriya"], preload: false });
 
+/** The station's sign and board lettering. */
+const display = Khand({ variable: "--font-display", subsets: ["latin", "devanagari"], weight: ["600", "700"] });
+
 export const fontVariables = [
+  display,
   latin,
   devanagari,
   telugu,
