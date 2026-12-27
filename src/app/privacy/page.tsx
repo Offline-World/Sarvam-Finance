@@ -49,13 +49,36 @@ export default function PrivacyPage() {
           order and invoice numbers, the buyer’s name, the dates, the total, the days to pay and whether it’s signed. Those
           details are kept in this browser, and aren’t sent when you ask a question.
         </p>
+        <h2>Counting visits</h2>
+        <p>
+          We count visits, so we know how many people use PennyFlow and whether it’s working. While a page is open and you can see
+          it, your browser tells our server four things about once a minute: which of our pages it is, whether you’ve just opened
+          it, whether you’re in Me, Delivery or Business, and a random number for that open page.
+        </p>
+        <p>
+          The random number is only in the page’s memory. It isn’t in a cookie or saved in your browser, and you get a new one each
+          time you load the site, so it can’t show who you are or that you came back. We never count your name, amounts,
+          questions or files, or save your internet address with a visit. The random number is deleted within three minutes of you
+          leaving. The totals, such as views for each page, are deleted after 14 days.
+        </p>
+        <p>
+          We also count how many questions and other requests go to Sarvam AI, how long they take, how much they use and whether they
+          fail. Those totals never include what was asked, and are deleted after 14 days too.
+        </p>
+        <p>
+          If your browser has Do Not Track or Global Privacy Control switched on, it sends nothing for counting visits, and
+          everything else works the same.
+        </p>
         <h2>Deleting everything</h2>
         <p>
           Choose “Sample data” or “My numbers” at the top, then “Start again with sample data”. Clearing this site’s data in your browser also removes
           everything.
         </p>
         <h2>What we don’t do</h2>
-        <p>There are no ads, no trackers and no accounts in this version. We’ll update this page before that changes.</p>
+        <p>
+          There are no ads, no accounts and no trackers that follow you or work out who you are. Nobody else counts your visits: there
+          are no analytics from other companies. We’ll update this page before that changes.
+        </p>
       </main>
     </>
   );
