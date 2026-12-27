@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { redis } from "./redis";
-import { BudgetError, listeningCost, mostTokenCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
+import { BudgetError, listeningCost, mostTokenCost, readingCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./redis", () => ({ redis: vi.fn() }));
@@ -37,8 +37,19 @@ describe("the limit on one laptop", () => {
     await expect(reserve(0.01)).rejects.toThrow("₹75.00 of ₹75 is used");
   });
   it("refuses once the known prices run out", async () => {
-    vi.setSystemTime(new Date("2026-12-31T18:31:00Z"));
+    vi.setSystemTime(new Date("2027-01-31T18:29:00Z")); // 11:59 PM in India
+    await expect(reserve(0.01)).resolves.toBeTypeOf("function");
+    vi.setSystemTime(new Date("2027-01-31T18:31:00Z"));
     await expect(reserve(0.01)).rejects.toThrow("2027");
+  });
+  it("counts text at double from 1 January in India, and leaves speech alone", async () => {
+    const costs = () => [tokenCost("deepseekv4.1-flash-1214", 1_000_000, 0), tokenCost("sarvam-105b", 0, 1_000_000), listeningCost(60), speakingCost("bulbul:v4-flash", 1_000), readingCost(1)];
+    vi.setSystemTime(new Date("2026-12-31T18:29:00Z"));
+    const [deepseek, sarvam, ...others] = costs();
+    vi.setSystemTime(new Date("2026-12-31T18:31:00Z"));
+    expect(costs()).toEqual([deepseek * 2, sarvam * 2, ...others]);
+    vi.setSystemTime(new Date("2027-01-05T06:00:00Z"));
+    await expect(reserve(0.01)).resolves.toBeTypeOf("function");
   });
   it("refuses instead of starting from zero when the record is damaged", async () => {
     writeFileSync(process.env.SARVAM_LEDGER!, '{"rupees":"none"}');
