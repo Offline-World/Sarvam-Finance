@@ -3,21 +3,36 @@
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { TextKey } from "@/i18n";
-import type { Paper } from "../app/store";
+import type { OrderPaperKind } from "@/lib/money/orders";
+import type { AppState, BusinessPaper, Paper } from "../app/store";
 import { Button } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { paperNames } from "../dispatch/order";
 import "./cupboard.css";
 
-export type FileKind = "payslip" | NonNullable<Paper["kind"]>;
+export type FileKind = "payslip" | NonNullable<Paper["kind"]> | OrderPaperKind;
 
-/** The files in the cupboard, left to right. A new kind of paper needs one line here. */
-const files: { kind: FileKind; name: TextKey }[] = [
+/** Left to right. A new kind of paper needs one line here. */
+const ownFiles: { kind: FileKind; name: TextKey }[] = [
   { kind: "payslip", name: "payslip" },
   { kind: "tax", name: "fileTax" },
 ];
+const businessFiles: { kind: OrderPaperKind; name: TextKey }[] = [
+  { kind: "purchase_order", name: paperNames.purchase_order },
+  { kind: "invoice", name: paperNames.invoice },
+  { kind: "delivery_proof", name: paperNames.delivery_proof },
+];
+export const isBusinessFile = (kind: FileKind): kind is OrderPaperKind => businessFiles.some((file) => file.kind === kind);
 
 /** A paper without a kind is a payslip. */
-export const fileOf = (paper: Paper): FileKind => paper.kind ?? "payslip";
+export const fileOf = (paper: Paper | BusinessPaper): FileKind => paper.kind ?? "payslip";
+
+export const papersIn = (app: AppState, kind: FileKind | null) =>
+  [...app.papers, ...app.businessPapers].filter((paper) => fileOf(paper) === kind);
+
+/** The files for the open role. A payslip saved in Business before it had its own files keeps its file until it's deleted. */
+export const filesFor = (app: AppState): { kind: FileKind; name: TextKey }[] =>
+  app.role === "business" ? [...businessFiles, ...ownFiles.filter(({ kind }) => papersIn(app, kind).length > 0)] : ownFiles;
 
 /** One tied file for each kind of paper. Pressing one takes it off the shelf and opens it. */
 export function Cupboard({
@@ -49,14 +64,15 @@ export function Cupboard({
     putBack.current = open;
     onOpen(null);
   };
+  const files = filesFor(app);
   const place = files.findIndex(({ kind }) => kind === open);
 
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
       <div className="cupboard-room">
-        <ul ref={shelf} className="cupboard" inert={open !== null}>
+        <ul ref={shelf} className="cupboard" data-many={files.length > 2 || undefined} inert={open !== null}>
           {files.map(({ kind, name }) => {
-            const inside = app.papers.filter((paper) => fileOf(paper) === kind);
+            const inside = papersIn(app, kind);
             const waiting = inside.filter(({ status }) => status === "needs_review").length;
             const slip = reading === kind ? t("fileReading") : waiting > 0 && t("fileToCheck", { n: String(waiting) });
             return (
