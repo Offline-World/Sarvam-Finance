@@ -6,14 +6,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LANGUAGE_NAMES, type Language } from "@/i18n/languages";
 import { translate } from "@/i18n/translate";
-import { playAnswer, unlockPlayer, type Playback } from "@/voice/player";
-import { VoiceError } from "@/voice/shared";
+import { unlockPlayer } from "@/voice/player";
 import { getApp, update, type Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { FailedAnswer } from "./replies";
 import { useAsk } from "./use-ask";
 import { useDictation } from "./use-dictation";
+import { useReplyPlayback } from "./use-reply-playback";
+import { VoiceCheckLine } from "./voice-check";
 import { VoiceModelStrip } from "./voice-model-strip";
 import "./home-voice.css";
 
@@ -36,15 +37,14 @@ interface Props {
 /** Ask aloud, check the words, then hear the answer. The question is kept in Ask like any other. */
 export function HomeVoice({ view, onMoment }: Props) {
   const { app, t, language } = view;
-  const { ask, retry, stop, workingId, workingStage, reached, overLimit } = useAsk(view, []);
+  const { ask, retry, stop, check, workingId, workingStage, reached, overLimit } = useAsk(view, []);
   const dictation = useDictation(language);
   const [recording, setRecording] = useState(false);
   const [words, setWords] = useState<string | null>(null);
   const [spoken, setSpoken] = useState<Language | null>(null);
   const [askedId, setAskedId] = useState<string | null>(null);
-  const [speaking, setSpeaking] = useState(false);
-  const [trouble, setTrouble] = useState("");
-  const playback = useRef<Playback | null>(null);
+  const { play, speaking, trouble, clearTrouble, stopPlaying } = useReplyPlayback(language);
+  const audioZone = useRef<HTMLElement>(null);
   const here = useRef(true);
   const ring = useRef<HTMLSpanElement>(null);
 
@@ -52,7 +52,6 @@ export function HomeVoice({ view, onMoment }: Props) {
     here.current = true;
     return () => {
       here.current = false;
-      playback.current?.stop();
     };
   }, []);
 
@@ -60,6 +59,7 @@ export function HomeVoice({ view, onMoment }: Props) {
   const phase: VoicePhase =
     dictation.stage === "status.listening" ? "listening"
     : dictation.stage === "status.understanding" ? "writing"
+    : check ? "checking"
     : workingId ? (workingStage ?? "ready")
     : words !== null ? "checking"
     : speaking ? "speaking"
@@ -85,8 +85,8 @@ export function HomeVoice({ view, onMoment }: Props) {
 
   const speak = async () => {
     if (recording) return dictation.stop();
-    playback.current?.stop();
-    setTrouble("");
+    stopPlaying();
+    clearTrouble();
     setRecording(true);
     const heard = await dictation.start();
     if (!here.current) return;
@@ -95,21 +95,6 @@ export function HomeVoice({ view, onMoment }: Props) {
     setAskedId(null);
     setWords(heard.text);
     setSpoken(heard.detectedLanguage);
-  };
-
-  const play = async ({ id, reply }: Turn) => {
-    if (!reply?.speech) return;
-    setTrouble("");
-    setSpeaking(true);
-    const current = (playback.current = playAnswer(id, reply.speech));
-    try {
-      await current.done;
-    } catch (error) {
-      if (!(error instanceof VoiceError)) throw error;
-      setTrouble(translate(language, `error.${error.code}`));
-    } finally {
-      if (here.current && playback.current === current) setSpeaking(false);
-    }
   };
 
   /** Wait for the answer, show it, then read it aloud. */
@@ -126,7 +111,7 @@ export function HomeVoice({ view, onMoment }: Props) {
     if (!question) return;
     setWords(null);
     dictation.clear();
-    const asked = ask(question, []);
+    const asked = ask(question, [], undefined, question);
     // Asking adds the question straight away, before any answer.
     setAskedId(getApp().turns.at(-1)!.id);
     void finish(asked);
@@ -134,7 +119,7 @@ export function HomeVoice({ view, onMoment }: Props) {
 
   const busy = phase === "writing" || workingId !== undefined;
   return (
-    <section className="home-voice" data-phase={phase} aria-label={translate(language, "action.speak")}>
+    <section className="home-voice" data-phase={phase} aria-label={translate(language, "action.speak")} ref={audioZone} tabIndex={-1}>
       <div className="row">
         <span className="home-voice-ring" ref={ring}>
           <button type="button" className="home-voice-mic" aria-pressed={recording} disabled={busy} onClick={speak}>
@@ -184,6 +169,15 @@ export function HomeVoice({ view, onMoment }: Props) {
         </form>
       )}
 
+      {check && (
+        <VoiceCheckLine
+          check={check}
+          t={t}
+          onYes={() => audioZone.current?.focus({ preventScroll: true })}
+          onChange={(question) => { setAskedId(null); setWords(question); }}
+        />
+      )}
+
       {turn && (workingId || settled) && (
         <div className="home-voice-answer" aria-live="polite">
           <p className="muted">{turn.question}</p>
@@ -191,7 +185,7 @@ export function HomeVoice({ view, onMoment }: Props) {
           {settled && settled.result.tool !== "failed" && (
             <div className="row">
               {settled.reply?.speech && (
-                <Button onClick={() => (speaking ? playback.current?.stop() : void play(settled))}>
+                <Button onClick={() => (speaking ? stopPlaying() : void play(settled))}>
                   <Icon name={speaking ? "stop" : "listen"} /> {speaking ? translate(language, "action.stop") : t("listen")}
                 </Button>
               )}

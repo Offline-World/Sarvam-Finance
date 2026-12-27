@@ -1,3 +1,5 @@
+import type { z } from "zod";
+import type { checkDispatch } from "@/agent/dispatch-tool";
 import type { Language } from "@/i18n";
 import { parseMonthPeriod } from "@/documents/normalize";
 import { figureAsked, monthNamed, ON_A_RETURN, TAX_TAKEN, yearNamed } from "@/documents/payslip-figures";
@@ -22,9 +24,11 @@ export type Understood =
   | { tool: "document"; field: PaperField; paperId?: string; month?: string; year?: string }
   | { tool: "expense"; draft: ExpenseDraft }
   | { tool: "clarify"; about: Clarify; choices: number[] }
-  /** Only words, in the turn's reply. */
-  | { tool: "message" }
-  | { tool: "failed"; code: Failure; canRetry: boolean };
+  /** Only words, in the turn's reply. Keep dispatch inputs for confirmation and follow-ups. */
+  | { tool: "message"; dispatch?: DispatchInputs }
+  | { tool: "failed"; code: Failure; canRetry: boolean; transcript?: string };
+
+export type DispatchInputs = z.output<typeof checkDispatch.input>;
 
 export type Failure = "interrupted" | "offline" | "model" | "general" | "tooLong";
 

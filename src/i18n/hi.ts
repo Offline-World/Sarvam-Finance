@@ -681,4 +681,13 @@ export const hi: Partial<Record<TextKey, string>> = {
   bizChangeHeld: "जब तक आप इस काग़ज़ को दोबारा पक्का नहीं करते, ऑर्डर {n} अटका रहेगा।",
   bizChange: "बदलें",
   bizSeeOrder: "डिस्पैच खोलें",
+
+  // Step 8b
+  voiceCheckLabel: "क्या मैंने सही समझा?",
+  voiceCheckYes: "हाँ",
+  voiceCheckChange: "बदलें",
+  voiceCheckSpent: "आपका खर्च",
+  voiceCheckOrder: "ऑर्डर {n}",
+  voiceCheckPays: "{d} को पैसे आएँगे",
+  voiceCheckPayOn: "{d} को देंगे",
 };

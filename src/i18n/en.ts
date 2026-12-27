@@ -683,6 +683,15 @@ export const en = {
   reminderPreview: "Payment reminder preview",
   reminderCreate: "Create preview",
   reminderOrder: "Order",
+
+  // Step 8b
+  voiceCheckLabel: "Did I get that right?",
+  voiceCheckYes: "Yes",
+  voiceCheckChange: "Change",
+  voiceCheckSpent: "You spent",
+  voiceCheckOrder: "Order {n}",
+  voiceCheckPays: "Pays {d}",
+  voiceCheckPayOn: "Pay {d}",
 } as const;
 
 export type TextKey = keyof typeof en;
