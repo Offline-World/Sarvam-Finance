@@ -29,10 +29,14 @@ export function withDated(state: MoneyState, id: string, change: Partial<Pick<Da
   return { ...state, dated: state.dated.map((item) => (item.id === id ? { ...item, ...change } : item)) };
 }
 
-/** The most that can go out for one payment and still keep the minimum on `date`. */
+/** The most that can go out for one payment and still keep the minimum on every day from the payment through `date`. */
 export function mostToPay(state: MoneyState, id: string, date: ISODate): number {
   const item = state.dated?.find((one) => one.id === id && one.direction === "out");
   if (!item) throw new Error(`No outgoing payment has the ID "${id}"`);
   if (item.date > date) return item.amount;
-  return Math.max(0, item.amount - checkDay(state, date).short);
+  if (date < state.today) throw new Error(`${date} is before today (${state.today})`);
+  const worstShort = forecast(state, { through: date })
+    .filter((day) => day.date >= item.date)
+    .reduce((max, day) => Math.max(max, state.minimumBalance - day.low), 0);
+  return Math.max(0, item.amount - worstShort);
 }
