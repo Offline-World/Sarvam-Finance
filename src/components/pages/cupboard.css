@@ -1,0 +1,201 @@
+/* The filing cupboard on Papers. The pictures look the same in every theme, so words on them use their own colours. */
+
+.cupboard-room {
+  display: grid;
+  max-width: 1440px;
+}
+
+.cupboard-room > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.cupboard {
+  container-type: inline-size;
+  display: flex;
+  align-items: flex-end;
+  align-self: start;
+  gap: clamp(12px, 3%, 44px);
+  aspect-ratio: 1448 / 566;
+  min-height: 250px;
+  width: 100%;
+  padding: 0 4% max(16px, 2.5%) 9%;
+  border-radius: 6px;
+  /* The first picture has no size. It is here so the open file has already loaded when it is needed. */
+  background:
+    url("/papers/file-open.webp") 0 0 / 0 0 no-repeat,
+    #eeeade url("/papers/cupboard.webp") 0 0 / auto 100% no-repeat;
+  transition: filter 0.3s ease;
+}
+
+.cupboard[inert] {
+  filter: brightness(0.72);
+}
+
+.cupboard > li {
+  flex: 0 1 clamp(136px, 23cqw, 320px);
+  min-width: 0;
+}
+
+.file {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 876 / 1071;
+  color: #2a1d0c;
+  text-align: center;
+  transition: transform 0.2s ease;
+}
+
+.file::before {
+  position: absolute;
+  inset: 0;
+  background: url("/papers/file-closed.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px #0007);
+  content: "";
+}
+
+.file:hover {
+  transform: translateY(-6px);
+}
+
+.file:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid #21180c;
+  outline-offset: 4px;
+}
+
+/* Over the blank label in the picture. */
+.file-label {
+  position: absolute;
+  top: 16.5%;
+  right: 20.5%;
+  bottom: 61%;
+  left: 18.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* Room for the letters that hang below the line in Telugu and Hindi. */
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.file-label b {
+  font-size: clamp(15px, 2cqw, 26px);
+}
+
+.file-label span {
+  font-size: clamp(13px, 1.35cqw, 18px);
+}
+
+@container (max-width: 320px) {
+  .file-label b {
+    font-size: 14px;
+  }
+}
+
+/* A slip of paper showing above the file, when something in it needs the person. */
+.file-slip {
+  position: absolute;
+  right: 14%;
+  bottom: calc(100% - 6px);
+  padding: 5px 10px 9px;
+  border-radius: 3px 3px 0 0;
+  background: #fff3d2;
+  font-size: clamp(13px, 1.3cqw, 17px);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The open file. Its sheet of paper is the middle 49.6% of the picture, so narrow screens zoom in on it. */
+.open-file {
+  --spread: 1;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-self: center;
+  align-self: start;
+  width: min(100%, 940px);
+  min-height: 420px;
+  margin-top: clamp(16px, 2.5vw, 36px);
+  background: url("/papers/file-open.webp") center / calc(100% * var(--spread)) 100% no-repeat;
+  filter: drop-shadow(0 18px 22px #0008);
+}
+
+@media (min-width: 900px) {
+  .open-file {
+    aspect-ratio: 1392 / 876;
+  }
+}
+
+@media (max-width: 899px) {
+  .open-file {
+    --spread: 1.4;
+  }
+}
+
+@media (max-width: 599px) {
+  .open-file {
+    --spread: 1.92;
+  }
+}
+
+.sheet {
+  color-scheme: light;
+  --ink: #21180c;
+  --muted: #594830;
+  --card: #fff8e6;
+  --soft: #f3e2bd;
+  --line: #d3bd91;
+  --edge: #85704b;
+  --hover: #21180c12;
+  --button: #21180c;
+  --on-button: #fff8e6;
+  --focus: #21180c;
+  gap: 14px;
+  margin: 2.6% calc(50% - 24.8% * var(--spread));
+  padding: clamp(16px, 2.4vw, 28px);
+  color: var(--ink);
+}
+
+.sheet h2:focus {
+  outline: none;
+}
+
+/* A full file scrolls inside its sheet, so the picture never stretches out of shape. */
+.sheet .lines {
+  max-height: 270px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+
+.sheet .lines > li {
+  flex-wrap: wrap;
+}
+
+.sheet .lines > li > :first-child {
+  flex-basis: 130px;
+}
+
+/* On a phone the name has its own line, with both buttons under it. */
+@media (max-width: 599px) {
+  .sheet .lines > li > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+.sheet .lines small {
+  display: block;
+}
+
+.sheet .button {
+  min-height: 44px;
+  padding-inline: 14px;
+}
+
+.sheet .button-link {
+  padding: 0;
+}

@@ -442,6 +442,14 @@ export const te: Partial<Record<TextKey, string>> = {
   checkFirstWhy: "మీరు కన్ఫర్మ్ చేసిన అంకెల నుంచి మాత్రమే జవాబు ఇస్తాను.",
   openPapers: "పత్రాలు తెరవండి",
 
+  // Step 9
+  fileTax: "IT రిటర్న్",
+  fileInside: "లోపల {n}",
+  fileEmpty: "ఖాళీ",
+  fileToCheck: "{n} సరిచూడాలి",
+  fileReading: "చదువుతున్నాం",
+  filePutBack: "తిరిగి పెట్టేయండి",
+
   // Plan
   planHelp: "ప్రతి జవాబూ ఈ అంకెల నుంచే వస్తుంది.",
   minHelp: "బ్యాలెన్స్ ఎంత కంటే తగ్గకూడదో డయల్ తిప్పి పెట్టండి.",
