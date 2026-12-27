@@ -64,6 +64,28 @@ describe("the agent", () => {
     expect(warn).toHaveBeenCalledTimes(3);
   });
 
+  it("works out a new amount again instead of repeating an earlier date", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const history = [
+      { text: "₹40,000 ఫోన్ కొనొచ్చా?", reply: "2 మార్చి 2027 వరకు ఆగండి.", tool: { name: "check_purchase", arguments: { price: 40_000 } } },
+      { text: "ల్యాప్‌టాప్ కొనొచ్చా?", reply: "దాని ధర ఎంత?" },
+    ];
+    modelSays('2 మార్చి 2027 వరకు ఆగండి.\n(Shown on screen: check_purchase with {"price":60000})');
+    modelCalls(["check_purchase", { price: 60_000 }]);
+    modelSays("₹60,000 ల్యాప్‌టాప్ కోసం ఆగండి.");
+    const outcome = await ask("₹60,000", { language: "te", history });
+    expect(outcome).toMatchObject({ kind: "answer", text: "₹60,000 ల్యాప్‌టాప్ కోసం ఆగండి.", runs: [{ tool: "check_purchase", inputs: { price: 60_000 } }] });
+    expect(JSON.stringify(sent(0).messages)).not.toContain("Shown on screen");
+  });
+
+  it("doesn't trust an earlier date for a new amount, even after asking again", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const history = [{ text: "Can I buy a phone for 40000?", reply: "Wait until 2 March 2027." }];
+    modelSays("Wait until 2 March 2027.");
+    modelSays("Wait until 2 March 2027.");
+    expect(await ask("And one for 60000?", { history })).toEqual({ kind: "unchecked", runs: [] });
+  });
+
   it("switches model when Sarvam is busy, with Prism's hint", async () => {
     model.mockRejectedValueOnce(new SarvamAIError({ statusCode: 429 }));
     vi.mocked(rankWithPrism).mockResolvedValueOnce({ get_overview: 0.9, plan_break: 0.02 });

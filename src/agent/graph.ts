@@ -92,6 +92,8 @@ const tools: SarvamAI.ChatCompletionTool[] = [
 
 const LAST_CALL: Message = { role: "user", content: "[Automatic note, not from the person] No more tools can be called. Answer my question now from the results above, and say plainly if something couldn't be worked out. Don't mention this note." };
 
+const NEW_AMOUNT = "[Automatic check, not from the person] My last message gave a new number, so earlier results don't apply to it. Call the tool that works it out. If no tool fits, answer without any date or amount from earlier answers. Don't mention this check.";
+
 function contextOf({ context }: Runtime) {
   if (!context) throw new Error("The graph was started without a turn");
   return context;
@@ -177,9 +179,14 @@ async function act({ reply, runs }: State, runtime: Runtime): Promise<Update> {
 function check({ reply, runs, corrections, steps }: State, runtime: Runtime): Update {
   const { turn } = contextOf(runtime);
   const text = tidy(reply?.content ?? "");
-  const madeUp = unsupportedNumbers(text, [turn.text, turn.history, turn.state.today, runs]);
+  // A new amount needs a new calculation, so dates and amounts from earlier answers don't count for it.
+  const uncalculated = runs.length === 0 && turn.history.length > 0 && unsupportedNumbers(turn.text, [turn.history]).length > 0;
+  const madeUp = unsupportedNumbers(text, [turn.text, uncalculated ? [] : turn.history, turn.state.today, runs]);
   // Some replies ask for a detail in words instead of calling ask_user.
   if (runs.length === 0 && /^[^.!?।]+\?$/u.test(text)) return { outcome: { kind: "ask", question: text } };
+  if (uncalculated && corrections < MAX_CORRECTIONS && steps < MAX_STEPS) {
+    return { corrections: corrections + 1, messages: [{ role: "assistant", content: text }, { role: "user", content: NEW_AMOUNT }] };
+  }
   if (madeUp.length === 0 && /\p{L}/u.test(text)) return { outcome: { kind: "answer", text, runs } };
   console.warn("The answer had numbers from nowhere", { turnId: turn.turnId, numbers: madeUp, corrections });
   if (corrections >= MAX_CORRECTIONS || steps >= MAX_STEPS) return { outcome: { kind: "unchecked", runs } };
@@ -229,9 +236,17 @@ export async function runAgent(turn: Turn): Promise<Outcome> {
   }
 }
 
-function earlier({ text, reply, tool }: Earlier): Message[] {
-  const used = tool && `(Shown on screen: ${tool.name} with ${JSON.stringify(tool.arguments)})`;
-  return [{ role: "user", content: text }, { role: "assistant", content: [reply, used].filter(Boolean).join("\n") || "(No answer)" }];
+/** An earlier tool call is sent as a real one. Described in a sentence, the model copied the sentence instead of calling the tool. */
+function earlier({ text, reply, tool }: Earlier, i: number): Message[] {
+  const asked: Message = { role: "user", content: text };
+  if (!tool) return [asked, { role: "assistant", content: reply || "(No answer)" }];
+  const id = `earlier-${i}`;
+  return [
+    asked,
+    { role: "assistant", content: "", tool_calls: [{ id, type: "function", function: { name: tool.name, arguments: JSON.stringify(tool.arguments) } }] },
+    { role: "tool", tool_call_id: id, content: JSON.stringify({ status: "ok", message: "The result was shown on a card. Call the tool again for any new number." }) },
+    { role: "assistant", content: reply || "The answer is on the card." },
+  ];
 }
 
 /** Models sometimes link a purchase to a goal nobody mentioned. Goal money is only used when the goal is named. */
