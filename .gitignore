@@ -42,3 +42,12 @@ next-env.d.ts
 
 # local spending record (src/agent/live.ts)
 /.data/
+
+# private planning files and raw pictures
+/design/
+/image/
+/plan.md
+/agent-plan.md
+/integration_plan.md
+/deterministic_plan.md
+/LEARNED.md
