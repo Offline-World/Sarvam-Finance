@@ -519,6 +519,12 @@ export const en = {
 
   // Step 0.4
   noAiLimit: "This demo has used its AI limit. This question was read by matching words, so check that it was understood.",
+
+  // Step 1b
+  savedUnreadable: "Your saved numbers couldn’t be read, so this is the sample. They’re still in this browser, and changes you make now aren’t saved.",
+  keepCopyRestart: "Keep a copy and start again",
+  roleUnknown: "We couldn’t tell which numbers you opened last, so these are your personal ones. Nothing was changed.",
+  roleKeep: "Use these",
 } as const;
 
 export type TextKey = keyof typeof en;

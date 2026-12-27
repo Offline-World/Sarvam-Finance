@@ -511,6 +511,10 @@
   margin-bottom: 24px;
 }
 
+#content > .note {
+  margin: 0 var(--side) 20px;
+}
+
 .big-amount {
   display: block;
   font-size: clamp(76px, 8.6vw, 190px);

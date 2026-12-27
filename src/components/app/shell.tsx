@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
 import { Horizon } from "./horizon";
 import { OwnNumbers } from "./own-numbers";
-import { hideToast, undo, update, useToast } from "./store";
+import { hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { ThemePicker } from "./theme";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
@@ -76,6 +76,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main id="content">
         {!view && <Loading />}
+        <StorageNotice />
         {children}
         {path !== "/ask" && (
           <footer className="page-links">
@@ -95,6 +96,25 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       {editing && <OwnNumbers onClose={() => setEditing(false)} />}
       <Toasts />
+    </div>
+  );
+}
+
+/** Says when something saved in this browser couldn't be used. Nothing is replaced until the person presses the button. */
+export function StorageNotice() {
+  const view = useApp();
+  const trouble = useStorageTrouble();
+  if (!view || !trouble) return null;
+  const { t, app, language } = view;
+  const lost = trouble === "numbers";
+  return (
+    <div className="note row between" role="alert">
+      <span>{t(lost ? "savedUnreadable" : "roleUnknown")}</span>
+      <Button
+        onClick={() => (lost ? replaceApp(sampleApp(app.role, language), t("sampleBack")) : switchRole(app.role))}
+      >
+        {t(lost ? "keepCopyRestart" : "roleKeep")}
+      </Button>
     </div>
   );
 }
