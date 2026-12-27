@@ -81,7 +81,7 @@ In the reply, `result.structuredContent.facts.before` shows `"left":10000` and `
 
 Anywhere else it is off, and answers 404, unless `PENNYFLOW_MCP=1`. For a local copy, set that in `.env.local`, restart, and use `http://localhost:3000/api/mcp`.
 
-It speaks Streamable HTTP, MCP 2026-07-28 as well as 2025-11-25 and 2025-06-18. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
+It speaks Streamable HTTP, MCP 2026-07-28 and the four versions before it. It refuses bodies over 16 KB and any request with an `Origin` header, so web pages can't call it, and each server instance runs at most 120 tool calls a minute.
 
 ### Add it to a Sarvam agent
 

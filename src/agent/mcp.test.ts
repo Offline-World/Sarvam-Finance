@@ -68,7 +68,7 @@ describe("off switch", () => {
 });
 
 describe("handshake clients", () => {
-  it.each([["2025-06-18", "2025-06-18"], ["2025-11-25", "2025-11-25"], ["1999-01-01", "2025-11-25"]])(
+  it.each([["2024-11-05", "2024-11-05"], ["2025-03-26", "2025-03-26"], ["2025-06-18", "2025-06-18"], ["2025-11-25", "2025-11-25"], ["1999-01-01", "2025-11-25"]])(
     "initialize asking for %s gets %s", async (asked, given) => {
       expect(await rpc("initialize", { protocolVersion: asked, capabilities: {} })).toMatchObject({
         status: 200, id: 1,
@@ -222,9 +222,25 @@ describe("requests that are refused", () => {
   });
 
   it("refuses a protocol version it doesn't speak", async () => {
-    expect(await rpc("tools/list", {}, { "mcp-protocol-version": "2024-11-05" })).toMatchObject({
-      status: 400, error: { code: -32022, data: { supported: ["2026-07-28", "2025-11-25", "2025-06-18"] } },
+    expect(await rpc("tools/list", {}, { "mcp-protocol-version": "2024-01-01" })).toMatchObject({
+      status: 400, error: { code: -32022, data: { supported: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] } },
     });
+  });
+
+  it("lists the tools for a client that speaks an older version", async () => {
+    const { status, result } = await rpc("tools/list", {}, { "mcp-protocol-version": "2025-03-26" });
+    expect(status).toBe(200);
+    expect(result.tools).toHaveLength(TOOLS.length);
+  });
+
+  it("logs the client and the method, never what was asked", async () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    await call("get_overview", { plan: "delivery" });
+    expect(log).toHaveBeenCalledOnce();
+    const line = log.mock.calls[0].join(" ");
+    expect(line).toContain("tools/call");
+    expect(line).not.toContain("delivery");
+    log.mockRestore();
   });
 
   it("refuses any web page's Origin, on every method", async () => {
@@ -254,7 +270,7 @@ describe("2026-07-28 clients", () => {
   it("answers server/discover", async () => {
     expect(await modern("server/discover")).toMatchObject({
       status: 200,
-      result: { resultType: "complete", supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18"], capabilities: { tools: {} } },
+      result: { resultType: "complete", supportedVersions: ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], capabilities: { tools: {} } },
     });
   });
 
