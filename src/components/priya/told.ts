@@ -9,7 +9,7 @@ const amounts = z.array(z.number().int().nonnegative().max(1e9)).catch([]);
 
 /** What Dictate returns for `RULES`. */
 export const picked = z.object({
-  pay: amount, payday: z.number().int().min(1).max(31).nullable().catch(null), balance: amount, rent: amount,
+  pay: amount, payday: z.number().int().min(1).max(31).nullable().catch(null), balance: amount, minimum: amount, rent: amount,
   power: amounts, emis: amounts, groceries: amount, transport: amount, eatingOut: amount, otherSpending: amounts,
   goal_name: z.string().nullable().catch(null), goal_cost: amount,
 });
@@ -18,7 +18,7 @@ export type Picked = z.infer<typeof picked>;
 /** Told to Dictate. Our own code adds up the lists and checks every figure afterwards. */
 export const RULES =
   'Return JSON: {"pay": integer|null (rupees of salary each month), "payday": integer|null (day of the month, 1 to 31), ' +
-  '"balance": integer|null (rupees in the bank now), "rent": integer|null (rupees a month), ' +
+  '"balance": integer|null (rupees in the bank now), "minimum": integer|null (rupees the speaker wants to always keep in the bank as a minimum balance), "rent": integer|null (rupees a month), ' +
   '"power": integer[] (each electricity or internet bill said, rupees a month; [0] if the speaker says there are none; [] if not said), ' +
   '"emis": integer[] (each EMI said, rupees a month; [0] if the speaker says there are none; [] if not said), ' +
   '"groceries": integer|null (rupees a month), "transport": integer|null (rupees a month), "eatingOut": integer|null (rupees a month), ' +
@@ -43,6 +43,8 @@ export function answersFrom(found: Picked, said: string): Given {
   if (found.pay && heard(found.pay)) answers.pay = found.pay;
   if (found.payday !== null && parts(said).flatMap(daysIn).includes(found.payday)) answers.payday = found.payday;
   if (heard(found.balance)) answers.balance = found.balance;
+  // One figure said once is the balance, not also the minimum to keep.
+  if (heard(found.minimum) && (found.minimum !== found.balance || all.filter((one) => one === found.minimum).length > 1)) answers.minimum = found.minimum;
   if (heard(found.rent)) answers.rent = found.rent;
   for (const key of ["groceries", "transport", "eatingOut"] as const) {
     const value = found[key];

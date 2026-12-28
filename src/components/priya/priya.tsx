@@ -20,15 +20,15 @@ import { useVoice, type Line, type Saying } from "./use-voice";
 import "./priya.css";
 
 const QUESTIONS: Record<Step, TextKey> = {
-  pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", rent: "priyaQ4", power: "priyaQPower", emi: "priyaQ5", groceries: "priyaQ6", transport: "priyaQ7",
+  pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", minimum: "priyaQMin", rent: "priyaQ4", power: "priyaQPower", emi: "priyaQ5", groceries: "priyaQ6", transport: "priyaQ7",
   eatingOut: "priyaQ8", otherSpending: "priyaQ9", goal: "priyaQ10",
 };
 const LABELS: Record<Exclude<Step, Spending>, TextKey> = {
-  pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", rent: "billRent", power: "billPower", emi: "priyaEmis", goal: "priyaFor",
+  pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", minimum: "minKeep", rent: "billRent", power: "billPower", emi: "priyaEmis", goal: "priyaFor",
 };
 /** Her recordings are numbered as the questions first were. The one without a recording is voiced when it is asked. */
 const RECORDED: Record<Exclude<Step, "power">, Line> = {
-  pay: "q1", payday: "q2", balance: "q3", rent: "q4", emi: "q5", groceries: "q6", transport: "q7", eatingOut: "q8", otherSpending: "q9", goal: "q10",
+  pay: "q1", payday: "q2", balance: "q3", minimum: "minimum", rent: "q4", emi: "q5", groceries: "q6", transport: "q7", eatingOut: "q8", otherSpending: "q9", goal: "q10",
 };
 /** Several bills or expenses can be said in one answer. */
 const ADDED_UP: readonly Step[] = ["power", "emi", "otherSpending"];
@@ -113,7 +113,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     const request: SpokenRequest = {
       kind: "check", language, pay: all.pay, payday: all.payday, balance: all.balance, rent: all.rent, power: all.power, emi: all.emi,
       groceries: all.groceries, transport: all.transport, eatingOut: all.eatingOut, otherSpending: all.otherSpending,
-      goal: all.goal && { cost: all.goal.cost, by: goalDate() }, saving: all.saving, minimum: MINIMUM,
+      goal: all.goal && { cost: all.goal.cost, by: goalDate() }, saving: all.saving, minimum: all.minimum,
     };
     void sayNumbers(request, sentence(request));
   };
@@ -206,7 +206,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
               key={stage.step}
               view={view}
               title={title!}
-              hint={ADDED_UP.includes(stage.step) ? t("priyaAddUp") : isSpending(stage.step) ? t("priyaPerDay") : ""}
+              hint={stage.step === "minimum" ? t("priyaMinHint", { a: formatMoney(MINIMUM) }) : ADDED_UP.includes(stage.step) ? t("priyaAddUp") : isSpending(stage.step) ? t("priyaPerDay") : ""}
               reply={reply}
               saying={saying}
               waiting={landing}
@@ -241,7 +241,6 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
                 <Row label={t("ownSaving")} value={formatMoney(given.saving)} onChange={checking ? () => propose(given as Answers) : undefined} />
               </li>
             )}
-            {checking && <li><Row label={t("minKeep")} value={formatMoney(MINIMUM)} /></li>}
           </ul>
           <p className="muted small">{t("priyaPrivate")}</p>
           <Button look="link" onClick={onClose}>{t("cancel")}</Button>

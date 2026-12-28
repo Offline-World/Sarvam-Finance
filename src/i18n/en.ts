@@ -841,6 +841,8 @@ export const en = {
   priyaQ9: "Any other spending, like shopping or recharges? How much in total each month?",
   priyaQ10: "What are you saving for, and how much does it cost?",
   priyaQPower: "How much are your electricity and internet bills each month?",
+  priyaQMin: "How much should always stay in your bank, as your minimum balance?",
+  priyaMinHint: "If you’re not sure, skip this and I’ll keep {a}.",
   priyaAddUp: "You can say more than one amount, like “350 and 500”. I’ll add them up.",
   priyaPerDay: "You can also say “50 a day”.",
   priyaSaySpending: "Your spending each month is {x}.",

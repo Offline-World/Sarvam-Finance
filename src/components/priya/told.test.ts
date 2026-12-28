@@ -61,3 +61,9 @@ describe("having none", () => {
   it.each([["no rent", true], ["EMIs? None at all", true], ["ten thousand no no eleven thousand", false], ["no", false], ["", false]])(
     "%s", (said, none) => expect(saysNone(said)).toBe(none));
 });
+
+it("takes a minimum balance only when it was said as its own figure", () => {
+  const found = (balance: number, minimum: number) => picked.parse({ balance, minimum, power: [], emis: [], otherSpending: [] });
+  expect(answersFrom(found(30_000, 8_000), "30,000 in the bank, keep at least 8,000")).toMatchObject({ balance: 30_000, minimum: 8_000 });
+  expect(answersFrom(found(30_000, 30_000), "30,000 in the bank").minimum).toBeUndefined();
+});

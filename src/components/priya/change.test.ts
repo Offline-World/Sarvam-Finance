@@ -4,7 +4,7 @@ import { apply, linesOf, readChange, readNew, readYes, saferSaving } from "./cha
 import { planFrom } from "./plan";
 
 function mine(language: "en" | "te" | "hi" = "en"): AppState {
-  const plan = planFrom({ pay: 45_000, payday: 1, balance: 12_000, rent: 10_000, power: 1_200, emi: 4_000, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: language === "en" ? "Bike" : language === "te" ? "బైక్" : "बाइक", cost: 1_00_000 }, saving: 8_400 }, language);
+  const plan = planFrom({ pay: 45_000, payday: 1, balance: 12_000, minimum: 5_000, rent: 10_000, power: 1_200, emi: 4_000, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: language === "en" ? "Bike" : language === "te" ? "బైక్" : "बाइक", cost: 1_00_000 }, saving: 8_400 }, language);
   if ("error" in plan) throw new Error(plan.error);
   const app: AppState = { ...sampleApp("me", language), mode: "own", edited: true, entries: [], core: plan.core };
   app.core.recurring.push({ id: "gym", name: language === "en" ? "Gym" : language === "te" ? "జిమ్" : "जिम", direction: "out", amount: 1_500, day: 10, flexibility: "stoppable" });

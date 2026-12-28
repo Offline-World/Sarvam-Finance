@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { arrival, goalDate, MINIMUM, offerFor, planFrom, type Answers } from "./plan";
 import { sentence, spokenRequest } from "./readback";
 
-const said: Answers = { pay: 45_000, payday: 1, balance: 12_000, rent: 10_000, power: 0, emi: 0, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: "Bike", cost: 1_00_000 }, saving: 0 };
+const said: Answers = { pay: 45_000, payday: 1, balance: 12_000, minimum: 5_000, rent: 10_000, power: 0, emi: 0, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: "Bike", cost: 1_00_000 }, saving: 0 };
 
 describe("the plan from Priya's questions", () => {
   it("has a goal with a date, and leaves out what they don't have", () => {
@@ -15,6 +15,12 @@ describe("the plan from Priya's questions", () => {
     expect([monthly("groceries"), monthly("transport"), monthly("eating-out"), monthly("other")]).toEqual([4_000, 1_500, 2_000, 0]);
     // Known by name, so Savings can suggest cutting it.
     expect(plan.core.habits.find(({ id }) => id === "eating-out")).toMatchObject({ flexibility: "reducible" });
+  });
+  it("keeps the minimum balance they gave, which changes what is safe to save", () => {
+    const plan = planFrom({ ...said, minimum: 20_000, saving: 0 }, "en");
+    if ("error" in plan) throw new Error(plan.error);
+    expect(plan.core.minimumBalance).toBe(20_000);
+    expect(offerFor({ ...said, minimum: 40_000, saving: 0 }, "en")!.most).toBeLessThan(offerFor({ ...said, saving: 0 }, "en")!.most);
   });
   it("keeps electricity and internet as a monthly bill", () => {
     const plan = planFrom({ ...said, power: 1_700 }, "en");
