@@ -4,7 +4,7 @@
 
 **[Open the live demo](https://sarvam-finance.vercel.app)** · [How the engine works](#how-the-money-engine-works) · [The twelve tools](#the-twelve-tools) · [MCP server](#connect-an-ai-agent-mcp) · [Architecture guide](ARCHITECTURE.md)
 
-![The front page: a worried man looking into his wallet, beside the question Can Srishanth afford a ₹40,000 phone?](docs/images/story.webp)
+![The front page: Priya waves and says hello, with buttons to start, watch the video or be shown around](docs/images/story.webp)
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
@@ -12,7 +12,7 @@ Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
 You don't need to sign up. The front page opens with one question: **can Srishanth afford a ₹40,000 phone?** He is one of three made-up people. **Srishanth** has a monthly salary, **Ravi** is a delivery rider and **Lakshmi** runs a shop.
 
-1. **Try it with your own money.** Press **Skip, try it with my money** and tell Priya about it, by voice or by typing. She builds your year from the answers. [More about Priya](#priya-fills-in-your-plan)
+1. **Try it with your own money.** Press **Start with my money** and tell Priya about it, by voice or by typing. She builds your year from the answers. [More about Priya](#priya-fills-in-your-plan)
 2. **See the same phone on two dates.** On the front page, choose **How it works**. Srishanth is below his minimum for 181 days if he buys the phone on 2 January, and never if he waits until 2 October. Open **Look at any day** to move through his year.
 3. **Ask about a slow week.** Choose **Ravi**, open **Ask** and tap “What if this week is slow?” He ends up at **−₹420 on 11 January** if this week pays ₹3,700 instead of ₹5,200, and the answer draws both weeks.
 4. **Pay everyone on Friday.** Choose **Lakshmi**, which opens **Pay everyone**. Try a smaller supplier advance or a later buyer payment and watch what is left after payroll.
@@ -226,9 +226,9 @@ curl -X POST "$BASE/v2/agents/$AGENT_ID/deploy" "${H[@]}" -d '{"version": 1}'
 4. In Lakshmi’s **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Pay everyone** to see the expected payment enter the forecast on its due date. As **Srishanth**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**.
 5. With live mode on, switch the language to Telugu in **Ask**. Use the microphone to ask “ఈరోజు నేను ఎంత ఖర్చు చేయొచ్చు?” Check the transcript, send it, and tap **Listen** on the reply. Compare the spoken amount with the answer card. Use localhost or HTTPS for microphone access. Before answering a spoken purchase, emergency, expense, or change on Pay everyone, the app shows the day and amount it understood, with **Yes** and **Change**. **Ask aloud** on the home page does the same, and a strip there names the steps (Saaras, DeepSeek, our engine, Bulbul) and marks the one running.
 6. No microphone or live AI? Near the end of the home page, press one of the example questions to hear an answer recorded earlier.
-7. On **Plan**, as Srishanth, press **Talk to Priya** and answer her questions. Typing works without live mode. With it, you can also speak, and she reads your numbers back aloud. **Today** then shows your own year. To go back to Srishanth, press **My numbers**, then **Start again with sample data**.
+7. On **Plan**, as Srishanth, press **Ask Priya** and answer her questions. For Ravi, Lakshmi, or your own numbers, the same button changes one amount, such as the weekly payout or the supplier advance. Typing works without live mode. With it, you can also speak, and she reads your numbers back aloud. **Today** then shows your own year. To go back to Srishanth, press **My numbers**, then **Start again with sample data**.
 
-Open **Plan** to compare up to three ready-made plans and keep one: for Srishanth, putting the laptop first brings it 7 months sooner for the same ₹15,000 a month. You can also change the balance, recurring bills, and goals there, or use **Savings** to compare monthly cuts before applying one.
+Open **Plan** to compare up to three ready-made plans and keep one: for Srishanth, putting the laptop first brings it 7 months sooner for the same ₹15,000 a month. You can also change the balance, recurring bills, and goals there, or use **Savings**: press **Tell me what I can save**, and Priya says how much, from what, and what it changes. The options come after that, for all three people.
 
 ## Run locally
 
@@ -239,7 +239,9 @@ npm ci
 npm run dev
 ```
 
-Open the app and choose a sample plan. Today, Savings, Plan, Pay everyone, sample papers, and supported typed questions in Ask are available without an API key. [Local app](http://localhost:3000)
+Open the app. Priya introduces herself and offers the story video, a walk through the page, or a start with your own money. The screens are in 11 languages. The newest Hindi and Telugu words are drafts, and the other eight languages are machine translated. No speaker has checked those yet.
+
+Choose a sample plan. Today, Savings, Plan, Pay everyone, sample papers, and supported typed questions in Ask are available without an API key. [Local app](http://localhost:3000)
 
 ### Enable live AI features
 

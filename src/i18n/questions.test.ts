@@ -38,13 +38,12 @@ describe("suggested questions", () => {
     );
   });
 
-  it("falls back to English", () => {
-    for (const language of LANGUAGES.filter((code) => !["en", "hi", "te"].includes(code))) {
-      const own = sampleQuestions("me", language);
-      expect(own[0]).not.toBe(sampleQuestions("me", "en")[0]);
-      expect(own.slice(1)).toEqual(sampleQuestions("me", "en").slice(1));
-      expect(sampleQuestions("delivery", language)).toEqual(sampleQuestions("delivery", "en"));
-      expect(sampleQuestions("business", language)).toEqual(sampleQuestions("business", "en"));
-    }
+  it("has a full list in each of the other languages", () => {
+    for (const language of LANGUAGES.filter((code) => code !== "en"))
+      for (const role of SHOWN_ROLES) {
+        const own = sampleQuestions(role, language);
+        expect(own.length).toBeGreaterThanOrEqual(5);
+        for (const question of own) expect(question).toMatch(/[\u0900-\u0D7F]/);
+      }
   });
 });

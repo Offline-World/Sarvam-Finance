@@ -59,7 +59,7 @@ html .home.station {
 }
 
 /* The opening starts behind the header, so the two make one screen. A storage notice above it pushes it down. */
-.home .hero:first-child {
+.home .welcome:first-child {
   margin-top: -80px;
 }
 
@@ -110,7 +110,7 @@ html .home.station {
   text-wrap: balance;
 }
 
-.home .home-title:is(:lang(hi), :lang(te)) {
+.home .home-title:not(:lang(en)) {
   font-size: clamp(1.625rem, 1rem + 2.4vw, 3.25rem);
   line-height: 1.3;
 }

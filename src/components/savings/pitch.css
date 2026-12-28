@@ -1,0 +1,280 @@
+/* Savings opens with Priya on the yellow sign. The options come in under her once she has spoken. */
+
+.pitch {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(16px, 4vw, 72px);
+  align-items: end;
+  overflow: hidden;
+  padding: clamp(18px, 2.4vw, 40px) clamp(16px, 4vw, 72px) 0;
+  border: 4px solid #111111;
+  border-radius: 6px;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.pitch .priya-picture {
+  align-self: end;
+  width: clamp(96px, 20vw, 300px);
+  height: clamp(190px, 30vw, 420px);
+  overflow: hidden;
+}
+
+.pitch .priya-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pitch-words {
+  align-self: center;
+  padding-bottom: clamp(18px, 2.4vw, 40px);
+}
+
+.pitch-says {
+  max-width: 46ch;
+  margin: 14px 0 0;
+  font-size: clamp(1.125rem, 0.95rem + 0.8vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.pitch-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 0;
+}
+
+.pitch-facts > div {
+  flex: 1 1 auto;
+  min-width: 170px;
+  max-width: 100%;
+  padding: 12px 18px 14px;
+  border-radius: 4px;
+  background: #111111;
+  color: #ffffff;
+}
+
+.pitch-facts dt,
+.pitch-facts dd + dd {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.pitch-facts dd {
+  margin: 0;
+}
+
+.pitch-facts dt + dd {
+  white-space: nowrap;
+  color: #ffc80a;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+  line-height: 1.25;
+}
+
+.pitch-act {
+  gap: 10px 22px;
+  margin-top: 24px;
+}
+
+.pitch-act .button-main {
+  min-height: 60px;
+  padding-inline: 26px;
+  border-color: #111111;
+  background: #111111;
+  color: #ffc80a;
+  font-size: 1.25rem;
+}
+
+.pitch-act .button-link {
+  color: #111111;
+}
+
+.savings-options {
+  margin-top: clamp(28px, 3vw, 52px);
+  animation: savings-in 0.5s ease-out;
+}
+
+.savings-options > h2 {
+  margin-bottom: 18px;
+  font-family: var(--display);
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.75rem);
+  line-height: 1.2;
+}
+
+@keyframes savings-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* A shop's two ways to keep more */
+
+.shop-savings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: clamp(20px, 4vw, 64px);
+  align-items: start;
+}
+
+.shop-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 24px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.shop-choice legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.shop-choice label {
+  display: grid;
+  flex: 1 1 90px;
+  align-content: center;
+  justify-items: center;
+  min-height: 76px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.shop-choice label b {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.shop-choice label:has(:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: inset 0 0 0 2px var(--on-accent);
+}
+
+.shop-choice label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.shop-savings .muted {
+  margin-top: 18px;
+}
+
+.shop-result {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.shop-result h2 b {
+  display: block;
+  font-family: var(--display);
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 3.5rem);
+  line-height: 1.1;
+}
+
+.shop-result p {
+  margin: 0;
+}
+
+@media (max-width: 759px) {
+  .pitch {
+    gap: 14px;
+    align-items: start;
+  }
+
+  .pitch-words {
+    display: contents;
+  }
+
+  .pitch h1 {
+    align-self: center;
+  }
+
+  .pitch > .priya-picture {
+    grid-area: 1 / 1;
+    height: 170px;
+  }
+
+  .pitch .pitch-words > :not(h1) {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .pitch-act {
+    padding-bottom: 20px;
+  }
+
+  .pitch-act .button-main {
+    width: 100%;
+  }
+
+  .shop-savings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .savings-options {
+    animation: none;
+  }
+}
+
+/* The sign beside a sentence, not above it. */
+.shop-result > p:has(.icon) {
+  display: flex;
+  gap: 8px;
+}
+
+.shop-result > p > .icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 479px) {
+  .shop-choice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shop-result .button {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .shop-choice label b:lang(ta),
+  .shop-choice label b:lang(ml) {
+    font-size: 1.125rem;
+  }
+
+  .pitch h1:not(:lang(en)) {
+    font-size: 1.5rem;
+  }
+
+  /* The button would leave a long word no room. */
+  .savings .cut-press:not(:lang(en)) {
+    padding-inline: 10px;
+    font-size: 0.9375rem;
+    white-space: normal;
+  }
+
+  .bottom[data-pages="6"]:not(:lang(en)) a {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}

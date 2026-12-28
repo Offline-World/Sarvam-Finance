@@ -34,8 +34,7 @@ function useOpenRole() {
   const path = usePathname();
   return (role: ShownRole) => {
     switchRole(role);
-    // A shop has Pay everyone where the others have Savings, so the reader stays at the same place in the menu.
-    if (role === "business" && path === "/savings") router.push("/dispatch");
+    // Only a shop has Pay everyone. Every other page is there for all three.
     if (role !== "business" && path === "/dispatch") router.push("/savings");
   };
 }

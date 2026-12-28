@@ -1,0 +1,204 @@
+/* The first screen: Priya on the yellow sign, what she says in a speech bubble, and what to do next. */
+
+.welcome {
+  /* The height of the home page header, which lies over the top of this screen. */
+  --bar: 80px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
+  align-items: end;
+  gap: clamp(20px, 4vw, 80px);
+  min-height: min(92svh, 860px);
+  padding: calc(var(--bar) + 24px) var(--side) 0;
+  overflow: hidden;
+  border-bottom: 12px double #111111;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.welcome-priya {
+  align-self: end;
+  justify-self: end;
+  width: clamp(220px, 27vw, 420px);
+  height: min(calc(92svh - 112px), 740px);
+}
+
+.welcome-priya img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.welcome-words {
+  position: relative;
+  align-self: center;
+  box-sizing: border-box;
+  max-width: 860px;
+  margin-bottom: 40px;
+  padding: clamp(24px, 3vw, 48px);
+  border: 4px solid #111111;
+  border-radius: 24px;
+  background: #fbfaf7;
+}
+
+/* The bubble's point, towards her face. */
+.welcome-words::before {
+  position: absolute;
+  top: 84px;
+  left: -20px;
+  width: 32px;
+  height: 32px;
+  border: solid #111111;
+  border-width: 0 0 4px 4px;
+  background: inherit;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.welcome h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 5rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.welcome h1:not(:lang(en)) {
+  font-size: clamp(2rem, 1.1rem + 2.6vw, 3.75rem);
+  line-height: 1.3;
+}
+
+.welcome-words > p {
+  max-width: 48ch;
+  margin: 14px 0 0;
+  font-size: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
+  line-height: 1.5;
+}
+
+.welcome-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.welcome-ways .station-button {
+  gap: 10px;
+  min-height: 58px;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.welcome-ways .welcome-main {
+  background: #111111;
+  color: #ffc80a;
+}
+
+.welcome-hear {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* A large screen, where the same sizes would leave most of the sign empty. */
+@media (min-width: 1700px) {
+  .welcome-priya {
+    width: clamp(420px, 23vw, 560px);
+    height: min(calc(92svh - 112px), 860px);
+  }
+
+  .welcome {
+    min-height: min(92svh, 980px);
+  }
+
+  .welcome-words {
+    max-width: clamp(980px, 52vw, 1340px);
+    padding: clamp(48px, 2.8vw, 72px);
+  }
+
+  .welcome h1 {
+    font-size: clamp(5rem, 4.2vw, 6.5rem);
+  }
+
+  .welcome-words > p {
+    max-width: 44ch;
+    font-size: clamp(1.75rem, 1.4vw, 2.25rem);
+  }
+
+  .welcome-ways .station-button {
+    min-height: 72px;
+    padding-inline: 34px;
+    font-size: 1.625rem;
+  }
+
+  .welcome-hear {
+    margin-top: 16px;
+    font-size: 1.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome[data-arrives] .welcome-priya img {
+    animation: welcome-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+
+  .welcome[data-arrives] .welcome-words > p span {
+    animation: welcome-word 0.25s calc(0.35s + var(--word) * 0.055s) backwards;
+  }
+}
+
+@keyframes welcome-up {
+  from {
+    transform: translateY(40%);
+  }
+}
+
+@keyframes welcome-word {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 759px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: start;
+    min-height: 0;
+    padding: calc(var(--bar) + 12px) var(--side) 22px;
+  }
+
+  .welcome-priya {
+    justify-self: center;
+    width: 190px;
+    height: 200px;
+    overflow: hidden;
+  }
+
+  .welcome-words {
+    margin: 0;
+    padding: 20px;
+  }
+
+  .welcome-words::before {
+    top: -20px;
+    left: calc(50% - 16px);
+    border-width: 4px 0 0 4px;
+  }
+
+  .welcome-ways .station-button {
+    flex: 1 1 100%;
+    min-height: 54px;
+  }
+}

@@ -2,12 +2,13 @@ import "server-only";
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
 import { SarvamAIError, type SarvamAI } from "sarvamai";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
+import { formatMoney, loadText, translate } from "../i18n";
 import { LANGUAGE_NAMES, type Language } from "../i18n/languages";
 import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
 import { BudgetError, openPurse, priceIncrease, type Purse } from "./live";
 import { mentions } from "./day-claims";
-import { unsupportedNumbers } from "./numbers";
+import { negativeAmount, unsupportedNumbers } from "./numbers";
 import { PROMPT_VERSION, systemPrompt } from "./prompt";
 import { completeWithSarvam, rankWithPrism, SarvamInvalidResponseError } from "./sarvam";
 import { isToolName, runTool, toolCatalog, type ToolName } from "./tools";
@@ -159,6 +160,12 @@ async function act({ reply, runs }: State, runtime: Runtime): Promise<Update> {
   if (question) {
     const { question: text } = (readJson(question.function.arguments) ?? {}) as { question?: unknown };
     if (typeof text === "string" && text.trim()) return { outcome: { kind: "ask", question: tidy(text) } };
+  }
+
+  const minus = calls.some(({ function: { name } }) => name === "check_purchase") ? negativeAmount(turn.text) : null;
+  if (minus !== null) {
+    await loadText(turn.language);
+    return { outcome: { kind: "ask", question: translate(turn.language, "askMinus", { a: formatMoney(minus) }) } };
   }
 
   turn.onCalculating?.();

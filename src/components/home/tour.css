@@ -1,0 +1,129 @@
+/* Priya at the bottom of the screen while she shows someone the page. */
+
+.tour {
+  position: fixed;
+  right: 0;
+  bottom: 20px;
+  left: 0;
+  z-index: 15;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  width: min(860px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 16px 56px 16px 18px;
+  border: 4px solid #ffc80a;
+  border-radius: 20px;
+  background: #111111;
+  color: #ffffff;
+  box-shadow: 0 18px 50px #11111166;
+  animation: tour-in 0.35s ease-out;
+}
+
+@keyframes tour-in {
+  from {
+    transform: translateY(120%);
+  }
+}
+
+.tour .priya-face {
+  width: 104px;
+  height: 104px;
+}
+
+.tour .priya-face[data-speaking]::after {
+  border-color: #ffc80a;
+  inset: -4px;
+  animation: none;
+}
+
+.tour p {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+  line-height: 1.45;
+}
+
+.tour-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-top: 12px;
+}
+
+.tour .station-button {
+  min-height: 46px;
+  border-color: #ffc80a;
+  background: #ffc80a;
+  color: #111111;
+  font-size: 1.125rem;
+}
+
+.tour :is(.tour-link, .tour-close) {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tour-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tour :focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.tour-act > span {
+  margin-left: auto;
+  color: #d5d1c6;
+}
+
+.tour-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+/* The part she is talking about. */
+.home [data-toured] {
+  scroll-margin-top: 0;
+}
+
+.home [data-toured]:not(.welcome) .home-title {
+  text-decoration: underline;
+  text-decoration-color: #ffc80a;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.18em;
+}
+
+@media (max-width: 599px) {
+  .tour {
+    bottom: 8px;
+    gap: 12px;
+    align-items: start;
+    padding: 14px 44px 12px 12px;
+  }
+
+  .tour .priya-face {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour {
+    animation: none;
+  }
+}

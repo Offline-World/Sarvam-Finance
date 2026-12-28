@@ -243,3 +243,104 @@ dialog:has(> .mode-sheet) {
 .coin-flag img {
   max-width: none;
 }
+
+/* Six pages, or a script with longer words, leave no room beside the menu for all three names. */
+@media (min-width: 1000px) and (max-width: 1499px) {
+  .top:has(.main-menu a:nth-child(6)) .mode-row {
+    display: none;
+  }
+
+  .top:has(.main-menu a:nth-child(6)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .top:has(.main-menu a:nth-child(6)) .main-menu {
+    margin-inline-start: 0;
+  }
+
+  .top:has(.main-menu a:nth-child(6)) .main-menu a {
+    padding-inline: 7px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* Tamil has the longest words of all. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .main-menu:lang(ta) a {
+    padding-inline: 3px;
+    font-size: 0.9375rem;
+  }
+
+  .top:lang(ta) .mode-now small {
+    display: none;
+  }
+
+  .shell .top:lang(ta) .brand {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1799px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .mode-row {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 2099px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .mode-row {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+/* Six long names don't fit in a row here, so the menu stays at the bottom, as on a phone. */
+@media (min-width: 1000px) and (max-width: 1499px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .main-menu {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .bottom[data-pages="6"] {
+    display: grid;
+  }
+}
+
+@media (max-width: 479px) {
+  .shell .top-tools {
+    min-width: 0;
+  }
+
+  .mode-now {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .mode-now :is(span, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shell :is(.safety, .button):not(:lang(en)) {
+    white-space: normal;
+  }
+
+  .mode-strip:not(:lang(en)) {
+    font-size: 0.875rem;
+  }
+
+  .mode-strip:not(:lang(en)) .button {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    text-align: end;
+    white-space: normal;
+  }
+}

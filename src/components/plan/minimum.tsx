@@ -4,7 +4,7 @@ import { forecast } from "@/lib/money/forecast";
 import { cashFlowSafety } from "@/lib/money/safety";
 import { firstUnsafeDay } from "../app/plan";
 import { update } from "../app/store";
-import { Button, Field, readNumber, Safety } from "../app/ui";
+import { Button, Field, isTooLarge, readNumber, Safety } from "../app/ui";
 import type { AppView } from "../app/use-app";
 
 const STEP = 500;
@@ -16,11 +16,11 @@ export function MinimumCard({ view: { app, state, t } }: { view: AppView }) {
   const [minimum, setMinimum] = useState(saved);
   const trial = useMemo(() => ({ ...state, minimumBalance: minimum }), [state, minimum]);
   const safe = useMemo(() => !firstUnsafeDay(trial, forecast(trial)), [trial]);
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState<"errMinimum" | "errTooLarge" | null>(null);
   // The slider shows the most it can, and the box takes the rest.
   const typed = (text: string) => {
     const amount = readNumber(text);
-    setWrong(!(amount >= 0));
+    setWrong(isTooLarge(text) ? "errTooLarge" : amount >= 0 ? null : "errMinimum");
     if (amount >= 0) setMinimum(Math.round(amount));
   };
   const max = Math.ceil(Math.max(20_000, saved * 1.5) / ROUND) * ROUND;
@@ -48,16 +48,20 @@ export function MinimumCard({ view: { app, state, t } }: { view: AppView }) {
           type="range"
           min={0}
           max={max}
-          step={STEP}
+          // Any amount can be typed, so the slider has to be able to stand on it.
+          step={1}
           value={Math.min(minimum, max)}
           aria-valuetext={formatMoney(minimum)}
           onChange={(event) => {
-            setWrong(false);
-            setMinimum(Number(event.target.value));
+            setWrong(null);
+            const to = Number(event.target.value);
+            // An arrow key moves by one, and sliding by many. Both land on a round amount.
+            const next = Math.abs(to - minimum) > 1 ? Math.round(to / STEP) : to > minimum ? Math.floor(minimum / STEP) + 1 : Math.ceil(minimum / STEP) - 1;
+            setMinimum(Math.min(max, Math.max(0, next * STEP)));
           }}
         />
       </label>
-      <p className="error" role="alert">{wrong && t("errMinimum")}</p>
+      <p className="error" role="alert">{wrong && t(wrong)}</p>
       <dl aria-live="polite">
         <div>
           <dt>{t("free")}</dt>

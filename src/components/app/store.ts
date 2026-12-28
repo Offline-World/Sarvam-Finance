@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { LANGUAGES, screenLanguage, type Language } from "@/i18n/languages";
+import { LANGUAGES, type Language } from "@/i18n/languages";
 import { addDays, type ISODate } from "@/lib/money/dates";
 import {
   ORDER_PAPER_KINDS,
@@ -192,8 +192,7 @@ function parseSaved(text: string, role: ShownRole): AppState {
     throw new Error("a business paper is incomplete");
   if (saved.payouts?.some((paper) => paper?.kind !== "payout" || typeof paper.fields !== "object" || !paper.fields))
     throw new Error("a payout statement is incomplete");
-  // Eight more languages used to be in the menu, with most of the site still in English.
-  const language = screenLanguage(saved.language ?? "en");
+  const language = saved.language ?? "en";
   return { ...sampleApp(role, language), ...saved, language, role };
 }
 

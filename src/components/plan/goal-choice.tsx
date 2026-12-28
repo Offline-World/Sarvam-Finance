@@ -27,6 +27,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
   const [plan, pick] = usePick(found);
   const now = plans[0];
   const first = plans.find(({ id }) => id === "first");
+  const less = plans.find(({ id }) => id === "less");
   const more = plans.find(({ id }) => id === "more");
 
   const named = (name: string) => start(short(name));
@@ -50,7 +51,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
     if (!canChoose) return t("planLate", { n: name });
     return isShort(goalNow.name) ? t("planGetTitle", { n: short(goalNow.name) }) : t("planReachTitle", { n: name });
   };
-  const lead = say(
+  const lead = !now.safe && !allSaved ? say(t("goalsUnsafe"), canChoose && t("planPickWay")) : say(
     !allSaved && (reachedNow ? t(goalNow ? "planLeadDate" : "planLeadFull", { d: date(reachedNow) }) : t("planLeadNever")),
     !allSaved && !!goalNow && t("planLeadWant", { d: date(goalNow.wantedBy) }),
     canChoose && t("planPickWay"),
@@ -64,6 +65,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
         ? t("planSayFirst", { ...values, m: sooner })
         : t("planSayFirstDate", { ...values, d: date(goalIn(first, focus)!.reachedOn) });
     }
+    if (less) return t("planSayLess", { a: formatMoney(less.state.monthlySaving), b: formatMoney(state.monthlySaving) });
     if (!now.safe) return t("planUnsafeHelp");
     if (more) {
       const gain = goalIn(more, focus)?.sooner;
@@ -76,6 +78,15 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
 
   const changeOf = (one: GoalPlan) => {
     const a = formatMoney(one.state.monthlySaving);
+    // The goals fill together, so without the shares the dates look as if they were in the wrong order.
+    const open = one.goals.filter(({ id }) => goalIn(now, id)?.reachedOn !== today);
+    const all = state.goals.filter(({ id }) => open.some((goal) => goal.id === id));
+    const shares = all.reduce((sum, { share }) => sum + share, 0);
+    if (one.id === "now" && all.length === 2 && shares > 0) {
+      const [x, y] = all;
+      const n = Math.round((100 * x.share) / shares);
+      return t("planShared", { a, x: short(x.name), n, y: short(y.name), m: 100 - n });
+    }
     if (one.id !== "first" || !one.firstGoal) return t("planSave", { a });
     const others = one.goals.filter(({ id }) => id !== focus);
     return others.length === 1
@@ -84,6 +95,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
   };
   const nameOf = ({ id, firstGoal }: GoalPlan) => {
     if (id === "now") return t("planNow");
+    if (id === "less") return t("planSaveLess");
     if (!firstGoal) return t("planSaveMore");
     return t(id === "more" ? "planFirstMore" : "planFirst", { n: named(firstGoal) });
   };
@@ -113,7 +125,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
           when: date(plan.reserveFullOn),
           date: plan.reserveFullOn,
           was: now.reserveFullOn,
-          trouble: plan.reserveFullOn === null,
+          trouble: plan.reserveFullOn === null || !plan.safe,
         }]
       : []),
     ...plan.goals
@@ -124,7 +136,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
         when: one.inTime || !one.reachedOn ? date(one.reachedOn) : t("planStopLate", { d: date(one.reachedOn) }),
         date: one.reachedOn,
         was: goalIn(now, one.id)?.reachedOn,
-        trouble: !one.inTime,
+        trouble: !one.inTime || !plan.safe,
         chosen: one.id === focus && plan.id !== "now",
       })),
   ];
@@ -149,8 +161,8 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
     plan.id !== "now" && (others.every(isSame) && plan.reserveFullOn === now.reserveFullOn
       ? t("planNothingMoves")
       : say(...others.slice(0, 2).map(moveOf))),
-    plan.id !== "now" && (extra > 0 ? t("planMoreAmount", { a: formatMoney(extra) }) : t("planSameAmount")),
-    !plan.safe && t("planFallsBelow"),
+    plan.id !== "now" && (extra > 0 ? t("planMoreAmount", { a: formatMoney(extra) }) : extra === 0 && t("planSameAmount")),
+    !plan.safe && t("goalsUnsafe"),
   );
 
   /** What changed against today's plan, for the small line under a fact. */
@@ -182,7 +194,7 @@ export function GoalChoice({ view, found }: { view: AppView; found: GoalPlans })
       onPick={pick}
       line={{ stops, scale: { from: today, to, ticks: newYears(today, to) }, dateName: date }}
       safe={isFine(plan)}
-      big={allSaved ? t("planSavedTitle", { n: name }) : reached ? t(goal ? "planOn" : "planReserveOn", { n: name, d: date(reached) }) : t("planNeverGoal", { n: name })}
+      big={!plan.safe && !allSaved ? t("planFallsBelow") : allSaved ? t("planSavedTitle", { n: name }) : reached ? t(goal ? "planOn" : "planReserveOn", { n: name, d: date(reached) }) : t("planNeverGoal", { n: name })}
       sub={sub}
       facts={facts}
       change={plan.change}

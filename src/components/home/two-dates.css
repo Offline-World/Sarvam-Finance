@@ -50,7 +50,7 @@
   line-height: 1;
 }
 
-.home .dates-way h3:is(:lang(hi), :lang(te)) {
+.home .dates-way h3:not(:lang(en)) {
   font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem);
   line-height: 1.3;
 }
@@ -383,7 +383,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dates-months:is(:lang(hi), :lang(te)) > :nth-child(even) {
+  .dates-months:not(:lang(en)) > :nth-child(even) {
     display: none;
   }
 }
@@ -418,11 +418,11 @@
   }
 
   /* Longer names than the English ones: January, April, July and October. */
-  .dates-months:is(:lang(hi), :lang(te)) > :not(:nth-child(3n + 1)) {
+  .dates-months:not(:lang(en)) > :not(:nth-child(3n + 1)) {
     display: none;
   }
 
-  .dates-months:is(:lang(hi), :lang(te)) > :nth-child(3n + 1) {
+  .dates-months:not(:lang(en)) > :nth-child(3n + 1) {
     display: inline;
   }
 

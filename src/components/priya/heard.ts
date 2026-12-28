@@ -1,3 +1,5 @@
+import * as more from "./more-words";
+
 /**
  * What a spoken answer means: an amount, "none", a day of the month, or a goal.
  * Saaras usually writes digits, but not always, so amounts in words are read too. Anything unclear is null, so
@@ -35,7 +37,9 @@ const UNITS: [RegExp, number][] = [
 ];
 /** The start of a unit in a form that isn't known. Skipping it would lose the biggest part of the amount. */
 const LIKE_UNIT = /^(thous|lak[hs]|lacs?|cror|हजा|लाख|करो|వెయ్|వేయి|వేల|లక్ష|కోటి|కోట్ల|వంద|నూరు|నూట)/;
-const unitOf = (word: string) => UNITS.find(([pattern]) => pattern.test(word))?.[1];
+/** The same units in the languages of ./more-words. */
+const MORE_UNITS: [RegExp, number][] = [[more.HUNDRED, 100], [more.THOUSAND, THOUSAND], [more.LAKH, LAKH], [more.CRORE, CRORE]];
+const unitOf = (word: string) => [...UNITS, ...MORE_UNITS].find(([pattern]) => pattern.test(word))?.[1];
 
 /** Words that change the number after them: साढ़े पाँच is 5.5. */
 const SHIFTS: Record<string, number> = { साढे: 0.5, सवा: 0.25, पौने: -0.25 };
@@ -49,8 +53,8 @@ export function plain(text: string): string {
     .normalize("NFC")
     .toLowerCase()
     .replace(/[\u093c\u200b-\u200d\u2060]/g, "")
-    .replace(/[०-९]/g, (digit) => String(digit.charCodeAt(0) - 0x966))
-    .replace(/[౦-౯]/g, (digit) => String(digit.charCodeAt(0) - 0xc66))
+    // Every Indian script here has its ten digits at the same place in its block.
+    .replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g, (digit) => String((digit.charCodeAt(0) % 0x80) - 0x66))
     .replace(/(\d),(?=\d)/g, "$1");
 }
 
@@ -92,6 +96,8 @@ export function amountsIn(text: string): { amounts: number[]; rest: string[] } |
       [total, open, lastUnit] = [1.5 * LAKH, true, LAKH];
       continue;
     }
+    // In these languages the number before it may be a word that isn't known. Reading "fifty thousand" as 1,000 would be a guess.
+    if (unit && part === null && shift === null && i > 0 && (more.OTHER_SCRIPT.test(word) || more.MARATHI_NUMBER.test(words[i - 1]))) return null;
     if (unit) {
       // सवा लाख: a quarter more than one.
       if (shift !== null) {
@@ -135,7 +141,7 @@ export function amountsIn(text: string): { amounts: number[]; rest: string[] } |
     const spoken = half === undefined ? NUMBERS.get(word) : halfOf(half);
     const value = digits ?? FIXED[word] ?? spoken;
     if (value === undefined) {
-      if (LIKE_UNIT.test(word)) return null;
+      if (LIKE_UNIT.test(word) || more.JOINED.test(word) || more.MARATHI_NUMBER.test(word)) return null;
       // "And" joins a number. Anything else ends it.
       if (word !== "and") {
         close();
@@ -164,7 +170,9 @@ function halfOf(stem: string): number | undefined {
   return undefined;
 }
 
-const NONE = /^(no|none|nothing|nope|nil|don't|dont|not|नहीं|नही|ना|లేవు|లేదు|లేవండి|లేదండి|లేను|వద్దు|కాదు|ఏమీ|ఏమి)$/;
+const OWN_NONE = /^(no|none|nothing|nope|nil|don't|dont|not|नहीं|नही|ना|లేవు|లేదు|లేవండి|లేదండి|లేను|వద్దు|కాదు|ఏమీ|ఏమి)$/;
+
+const NONE = { test: (word: string) => OWN_NONE.test(word) || more.NONE.test(word) };
 
 export type Heard = number | "none" | null;
 
@@ -182,8 +190,8 @@ export function readAmount(text: string): Heard {
   return amount <= MOST ? amount : null;
 }
 
-export const EVERY_DAY = /\b(daily|(a|per|each|every) ?day)\b|రోజు|रोज|दिन/;
-export const EVERY_WEEK = /\b(weekly|(a|per|each|every) ?week)\b|వార|हफ्त|सप्ताह/;
+export const EVERY_DAY = new RegExp(`\\b(daily|(a|per|each|every) ?day)\\b|రోజు|रोज|दिन|${more.EVERY_DAY.source}`);
+export const EVERY_WEEK = new RegExp(`\\b(weekly|(a|per|each|every) ?week)\\b|వార|हफ्त|सप्ताह|${more.EVERY_WEEK.source}`);
 
 /** Everyday spending as an amount a month, also when they say "50 a day" or "వారానికి 500". */
 export function readSpending(text: string): Heard {
@@ -206,8 +214,10 @@ export function parts(said: string): string[] {
 const SCALE = "\\d|hundred|thousand|lakh|వంద|వందలు|వేలు|వేల|లక్ష|सौ|हजार|लाख";
 /** Signs that the amounts aren't separate things to add: a choice, a range, a correction, a price for each, or a length of time. */
 const NOT_A_LIST = [
-  /\bor\b|లేదా|(^|\s)या(\s|$)/,
-  new RegExp(`(${SCALE})\\s*(to|నుంచి|నుండి|से)\\s+(\\d|\\p{L}+ (${SCALE}))`, "u"),
+  // A choice or a correction can't be told from a list in these scripts yet.
+  more.OTHER_SCRIPT,
+  /\bor\b|లేదా|(^|\s)(या|किंवा|अथवा)(\s|$)/,
+  new RegExp(`(${SCALE})\\s*(to|నుంచి|నుండి|से|ते)\\s+(\\d|\\p{L}+ (${SCALE}))`, "u"),
   /\b(wait|sorry|actually|i mean|rather)\b|కాదు|సారీ|सॉरी|मतलब/,
   /\beach\b(?! (month|week|day))|\bapiece\b|ఒక్కో|చెరో|हर एक|प्रत्येक/,
   /\d+ ?(days?|weeks?|months?|years?|రోజుల|వారాల|నెలల|दिन|हफ्त|महीने)/,

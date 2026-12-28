@@ -11,7 +11,6 @@ import { sampleName } from "../app/sample-names";
 import { changesBalance, newId, update } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { StartOwn } from "../priya/start";
 import { MinimumCard } from "./minimum";
 import { wordsFor } from "./words";
 import "./numbers.css";
@@ -59,7 +58,6 @@ export function Numbers({ view, editing, onEdit }: {
           <h2 id="numbers">{t("planNumbers")}</h2>
           <p className="muted">{t("planPressLine")}</p>
         </div>
-        <StartOwn view={view} />
       </div>
       <div className="numbers-columns">
         <div>

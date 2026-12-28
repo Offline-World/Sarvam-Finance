@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatMoney } from "@/i18n";
+import { formatMoney, type TextKey } from "@/i18n";
 import { getApp, update } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import type { AppView } from "../app/use-app";
@@ -8,6 +8,9 @@ import { Face } from "./face";
 import { Question, Row } from "./question";
 import { useReply } from "./use-reply";
 import { useVoice } from "./use-voice";
+
+/** An example that fits the person: the recorded opening line speaks of a salary. */
+const HINTS: Record<AppView["app"]["role"], TextKey> = { me: "priyaWhatHint", delivery: "hintRider", business: "hintShop" };
 
 type Stage =
   | { at: "what"; done: boolean }
@@ -30,7 +33,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
 
   useEffect(() => {
     // After this start has settled: in development React starts everything twice, and the first one is stopped.
-    const hello = setTimeout(() => void say("edit", t("priyaWhat"), t("priyaAloudWhat")));
+    const hello = setTimeout(() => void (app.role === "me" ? say("edit", t("priyaWhat"), t("priyaAloudWhat")) : say("change", t("priyaWhat"))));
     return () => clearTimeout(hello);
     // Said once, when she opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,7 +128,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
           <Question
             view={view}
             title={title()}
-            hint={stage.at === "what" ? t("priyaWhatHint") : stage.at === "right" ? t("priyaIsRight") : ""}
+            hint={stage.at === "what" ? t(HINTS[app.role]) : stage.at === "right" ? t("priyaIsRight") : ""}
             reply={reply}
             saying={saying}
             onAnswer={answer}

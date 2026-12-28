@@ -1,7 +1,7 @@
 import type { AppState } from "../app/store";
 
 /**
- * Her questions are about a salary. With their own numbers already there, she asks what changed instead.
- * Apart from start.tsx, so a page can ask without loading her.
+ * Whether she asks for everything from the start. Those questions are about a salary, so for a rider, a shop, or numbers
+ * that are already there, she asks what changed instead. Apart from start.tsx, so a page can ask without loading her.
  */
-export const canTalk = ({ role }: AppState) => role === "me";
+export const startsNew = ({ role, mode }: AppState) => role === "me" && mode === "sample";

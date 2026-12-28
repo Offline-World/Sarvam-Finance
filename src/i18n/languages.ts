@@ -3,12 +3,8 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const DEFAULT_LANGUAGE: Language = "en";
 
-/** Languages the whole site is written in. Only these are in the menu: a page that is half English helps nobody. */
-export const SCREEN_LANGUAGES = ["en", "hi", "te"] as const satisfies readonly Language[];
-
-/** For any language Sarvam can hear and answer in, what the screens are written in. */
-export const screenLanguage = (language: Language): Language =>
-  (SCREEN_LANGUAGES as readonly Language[]).includes(language) ? language : DEFAULT_LANGUAGE;
+/** For any language Sarvam can hear and answer in, what the screens are written in. All of them, since 28 December. */
+export const screenLanguage = (language: Language): Language => language;
 
 /** Each language's own name, for the language picker. */
 export const LANGUAGE_NAMES: Record<Language, string> = {

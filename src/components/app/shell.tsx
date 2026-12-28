@@ -15,8 +15,8 @@ import { useApp } from "./use-app";
 
 type MenuItem = { page: TextKey; icon: IconName };
 const menu: MenuItem[] = (["today", "ask", "savings", "papers", "plan"] as const).map((page) => ({ page, icon: page }));
-/** A shop has people to pay before it has goals to save for. */
-const shopMenu = menu.map((item): MenuItem => (item.page === "savings" ? { page: "dispatch", icon: "calendar" } : item));
+/** A shop also has people to pay, which comes before saving. */
+const shopMenu = menu.flatMap((item): MenuItem[] => (item.page === "savings" ? [{ page: "dispatch", icon: "calendar" }, item] : [item]));
 const TOAST_MS = 7_000;
 
 /** These pages work everything out from today's balance. Plan and Papers stay open, to change numbers or look things up. */
@@ -96,7 +96,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </footer>
         )}
       </main>
-      <nav className="bottom" aria-label={view.t("menu")}>
+      <nav className="bottom" data-pages={pages.length} aria-label={view.t("menu")}>
         {pages.map(({ page, icon }, i) => (
           <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
             <Icon name={icon} size={22} />

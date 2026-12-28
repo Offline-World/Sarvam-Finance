@@ -7,6 +7,7 @@ import { useApp, type AppView } from "../app/use-app";
 import { Connector } from "../plan/connector";
 import { Numbers } from "../plan/numbers";
 import { PlanChoice } from "../plan/plan-choice";
+import { AskPriya } from "../priya/start";
 
 export function PlanPage() {
   return <Plan view={useApp()} />;
@@ -18,6 +19,7 @@ function Plan({ view }: { view: AppView }) {
   const [editing, setEditing] = useState<Editing | null>(null);
   return (
     <div className="page plan">
+      <AskPriya view={view} />
       <PlanChoice key={`${app.role}-${app.mode}`} view={view} onAddGoal={() => setEditing({ kind: "goal" })} />
       <Numbers view={view} editing={editing} onEdit={setEditing} />
       {app.mode === "sample" && (

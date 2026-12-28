@@ -95,7 +95,7 @@ export default function OpenGraphImage() {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#161616", fontFamily: "Google Sans" }}>
       <div style={{ display: "flex", flexDirection: "column", height: 234, padding: "20px 48px 0", background: YELLOW, color: INK }}>
         <div style={{ display: "flex", alignItems: "center", fontSize: 62, lineHeight: "84px" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- next/image can't be drawn into a picture. */}
+          { }
           <img src={coin} alt="" width={88} height={88} />
           <div style={{ marginLeft: 20, paddingTop: 0 }}>PennyFlow</div>
         </div>

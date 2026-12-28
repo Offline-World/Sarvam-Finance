@@ -1,7 +1,7 @@
 import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
 import type { SavingForecast } from "@/lib/money/goals";
 import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
-import { cashFlowSafety } from "@/lib/money/safety";
+import { annualEnd, cashFlowSafety } from "@/lib/money/safety";
 import { daysLater, habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Cut, MoneyState } from "@/lib/money/types";
@@ -74,7 +74,9 @@ export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined 
 /** How today's balance is spoken for: what is needed before the lowest day, the minimum, and what is free. */
 export function spendingRoom(state: MoneyState) {
   const { safeSpendingToday: free, safeThrough, laterWarning } = cashFlowSafety(state);
-  const lowest = lowestPoint(forecast(state, { through: safeThrough }));
+  // With nothing free, the amount that is missing has to cover the whole year, or it would look smaller than it is.
+  const through = free > 0 ? safeThrough : annualEnd(state.today);
+  const lowest = lowestPoint(forecast(state, { through }));
   return {
     balance: state.balance,
     neededUntil: lowest.date,

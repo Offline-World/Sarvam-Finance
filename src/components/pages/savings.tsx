@@ -1,21 +1,29 @@
 "use client";
 
-import { possibleCuts } from "@/lib/money/savings";
-import { spendingItems } from "../app/plan";
+import { useState } from "react";
 import { SavingPlanner } from "../app/saving-planner";
-import { useApp } from "../app/use-app";
+import { useApp, type AppView } from "../app/use-app";
+import { PriyaPitch } from "../savings/priya-pitch";
+import { ShopSavings } from "../savings/shop-savings";
 
 export function SavingsPage() {
   const view = useApp();
-  const { app, state } = view;
-  const canCut = app.kept.length + app.ideas.length + possibleCuts(state).length > 0;
+  return <Savings key={`${view.app.role}-${view.app.mode}-${view.language}`} view={view} />;
+}
+
+/** Priya first. What to choose from comes after she has told them, or at once for someone who has already chosen. */
+function Savings({ view }: { view: AppView }) {
+  const { app, t } = view;
+  const [told, setTold] = useState(app.kept.length + app.ideas.length > 0);
   return (
     <div className="page savings">
-      <div className="page-head">
-        <h1>{view.t("saveTitle")}</h1>
-        {(canCut || spendingItems(state).length > 0) && <p className="lead">{view.t(canCut ? "saveLead" : "saveLeadSpending")}</p>}
-      </div>
-      <SavingPlanner key={`${app.role}-${app.mode}`} view={view} withIdeas />
+      <PriyaPitch view={view} told={told} onTold={() => setTold(true)} />
+      {told && (
+        <section className="savings-options" aria-labelledby="savings-options">
+          <h2 id="savings-options">{t("pitchOptions")}</h2>
+          {app.role === "business" ? <ShopSavings view={view} /> : <SavingPlanner view={view} withIdeas />}
+        </section>
+      )}
     </div>
   );
 }
