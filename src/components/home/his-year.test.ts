@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween } from "@/lib/money/dates";
 import { forecast } from "@/lib/money/forecast";
-import { dailySpending, dateOf, HIM, LAST, lowestDay, movesOn, YEARS } from "./his-year";
+import { comparePurchase } from "@/lib/money/purchase";
+import { BUSINESS_PAYROLL_DATE } from "@/lib/money/samples";
+import { dailySpending, dateOf, HIM, LAST, lowestDay, movesOn, SAME_FROM, YEARS } from "./his-year";
 import { PHONE_PRICE } from "./board-rows";
+import { STORY_PHONE_ON } from "./story";
 
 const { buys, waits } = YEARS;
 const moves = (date: string, phoneOn = buys.phoneOn) => movesOn(HIM, date, phoneOn).map(({ name, amount }) => [name, amount]);
@@ -44,6 +47,16 @@ describe("his two years", () => {
   it("have 181 days below his minimum if he buys on 2 January, and none if he waits", () => {
     expect([buys.below, waits.below]).toEqual([181, 0]);
   });
+  it("are the same from the day he waits for, and he buys on 2 January the day after his salary", () => {
+    expect(dateOf(SAME_FROM)).toBe(waits.phoneOn);
+    expect(buys.lows[SAME_FROM - 1]).toBeLessThan(waits.lows[SAME_FROM - 1]);
+    expect(buys.phoneOn).toBe(STORY_PHONE_ON);
+  });
+  it("move no goal if he waits, as the page says", () => {
+    const wait = comparePurchase(HIM, { price: PHONE_PRICE }).find(({ kind }) => kind === "wait")!;
+    expect([wait.safe, wait.payments[0].date]).toEqual([true, waits.phoneOn]);
+    expect(wait.goalDelays.every(({ days }) => days === 0)).toBe(true);
+  });
   it("leave him this much on the first days", () => {
     const dates = ["2026-12-26", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-05"];
     expect(dates.map((date) => low(buys, date))).toEqual([18_000, 15_240, 24_780, 320, -4_800]);
@@ -54,4 +67,8 @@ describe("his two years", () => {
     expect(tightest(buys)).toEqual(["2027-02-01", -21_820]);
     expect(tightest(waits)).toEqual(["2027-11-01", 7_400]);
   });
+});
+
+it("calls the shop's payday a Friday, as her door does", () => {
+  expect(new Date(BUSINESS_PAYROLL_DATE).getUTCDay()).toBe(5);
 });

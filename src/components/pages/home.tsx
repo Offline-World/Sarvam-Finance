@@ -6,20 +6,22 @@ import { translate } from "@/i18n";
 import { unlockPlayer } from "@/voice/player";
 import { Reveal } from "../home/reveal";
 import { HeroStory } from "../home/hero-story";
-import { Trust } from "../home/trust";
+import { Doors } from "../home/doors";
+import { Languages } from "../home/languages";
+import { TwoDates } from "../home/two-dates";
 import { Brand } from "../app/brand";
 import { OwnNumbers, Priya } from "../app/dialogs";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
 import { canTalk } from "../priya/can-talk";
-import { StationHero } from "../home/station-hero";
+import "../home/home.css";
 
 const never = () => () => {};
 const useStarted = () => useSyncExternalStore(never, () => true, () => false);
 
 export function HomePage() {
   const saved = useApp();
-  // The hero is drawn first and the station after it, so the 3D never holds up the first screen.
+  // The page is drawn with the sample first. What it saved is known only once the browser has started.
   const view = useStarted() ? saved : null;
   const [editing, setEditing] = useState(false);
   const [talking, setTalking] = useState(false);
@@ -36,6 +38,7 @@ export function HomePage() {
       <Reveal />
       <header className="home-bar">
         <Brand />
+        <a className="home-how" href="#how">{t("homeHow")}</a>
         <LanguagePicker align="right" />
       </header>
       <main>
@@ -47,13 +50,13 @@ export function HomePage() {
             setTalking(true);
           }} />
 
-        <StationHero view={view} t={t} onOwn={() => setEditing(true)} />
-
-        <Trust t={t} language={language} />
+        {/* The form asks about a salary, so a shop isn't offered it. */}
+        <Doors t={t} language={language} onOwn={view?.app.role === "business" ? undefined : () => setEditing(true)} />
+        <TwoDates t={t} language={language} />
+        <Languages view={view} t={t} />
       </main>
       <footer className="home-foot">
         <p>{t("footer")}</p>
-        <Link className="station-button" href="/ask">{t("homeAskAloud")}</Link>
         <nav aria-label={t("legal")}>
           <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>
         </nav>

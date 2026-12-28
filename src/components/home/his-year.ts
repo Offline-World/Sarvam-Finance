@@ -66,4 +66,6 @@ export type Choice = keyof ReturnType<typeof hisYears>;
 export const HIM = sampleState(SAMPLE_TODAY);
 export const YEARS = hisYears(HIM);
 export const LAST = YEARS.buys.lows.length - 1;
+/** From this day on the two years are the same: he has paid for the phone in both. */
+export const SAME_FROM = YEARS.buys.lows.findLastIndex((low, day) => low !== YEARS.waits.lows[day]) + 1;
 export const dateOf = (day: number) => addDays(HIM.today, day);
