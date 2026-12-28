@@ -119,6 +119,16 @@ dialog:has(> .priya) {
   cursor: default;
 }
 
+/* Appears as she says it. Hidden words keep their place, so nothing jumps. */
+.priya-word {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.priya-word[data-said] {
+  opacity: 1;
+}
+
 /* Kept in place while empty, so the button above it doesn't jump. */
 .priya-heard {
   min-height: 3em;
@@ -215,6 +225,12 @@ dialog:has(> .priya) {
   color: #6fe08f;
 }
 
+.priya-caption {
+  display: grid;
+  align-content: center;
+  min-height: 5.6em;
+}
+
 .priya-start {
   margin-bottom: 24px;
   display: grid;
@@ -251,6 +267,10 @@ dialog:has(> .priya) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .priya-word {
+    transition: none;
+  }
+
   .priya-face[data-speaking]::after {
     inset: -8px;
     animation: none;

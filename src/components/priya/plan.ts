@@ -7,7 +7,7 @@ import { readOwnNumbers } from "../app/own-numbers";
 import { todayInIndia, type AppState } from "../app/store";
 
 /** The questions, in order. */
-export const STEPS = ["pay", "payday", "balance", "rent", "emi", "groceries", "transport", "eatingOut", "otherSpending", "goal"] as const;
+export const STEPS = ["pay", "payday", "balance", "rent", "power", "emi", "groceries", "transport", "eatingOut", "otherSpending", "goal"] as const;
 export type Step = (typeof STEPS)[number];
 
 export interface Answers {
@@ -15,6 +15,8 @@ export interface Answers {
   payday: number;
   balance: number;
   rent: number;
+  /** Electricity and internet together. */
+  power: number;
   emi: number;
   /** Everyday spending is asked for a month, which is how people know it. */
   groceries: number;
@@ -26,8 +28,11 @@ export interface Answers {
   saving: number;
 }
 
+/** The answers so far. A question that wasn't answered isn't here. */
+export type Given = Partial<Answers>;
+
 /** What a skipped question means. Pay and the bank balance can't be skipped. */
-export const SKIPPED = { payday: 1, rent: 0, emi: 0, groceries: 0, transport: 0, eatingOut: 0, otherSpending: 0, goal: null } as const;
+export const SKIPPED = { payday: 1, rent: 0, power: 0, emi: 0, groceries: 0, transport: 0, eatingOut: 0, otherSpending: 0, goal: null } as const;
 
 /** The form's own starting minimum. */
 export const MINIMUM = 5_000;
@@ -41,11 +46,12 @@ export const goalDate = (): ISODate => addMonths(todayInIndia(), 12);
 /** Through the form's own code, so a plan by voice and the same plan typed in are identical. */
 export function planFrom(answers: Answers, language: Language): { error: TextKey } | { core: AppState["core"] } {
   const t = (key: TextKey) => translate(language, key);
-  const { pay, payday, balance, rent, emi, goal, saving } = answers;
+  const { pay, payday, balance, rent, power, emi, goal, saving } = answers;
   const form = new FormData();
   const fields: Record<string, string | number> = {
     pay, payday, balance, saving, minimum: MINIMUM,
     "bill-name-rent": t("billRent"), "bill-amount-rent": rent,
+    "bill-name-power": t("billPower"), "bill-amount-power": power,
     "bill-name-emi": "EMI", "bill-amount-emi": emi,
     "daily-groceries": aDay(answers.groceries),
     "daily-transport": aDay(answers.transport),
@@ -54,7 +60,7 @@ export function planFrom(answers: Answers, language: Language): { error: TextKey
     ...(goal && { "goal-name-goal": goal.name || t("priyaGoal"), "goal-cost-goal": goal.cost, "goal-by-goal": goalDate() }),
   };
   for (const [name, value] of Object.entries(fields)) form.set(name, String(value));
-  return readOwnNumbers(form, { bills: ["rent", "emi"], goals: goal ? ["goal"] : [] }, { salary: t("ownSalary"), other: t("other") });
+  return readOwnNumbers(form, { bills: ["rent", "power", "emi"], goals: goal ? ["goal"] : [] }, { salary: t("ownSalary"), other: t("other") });
 }
 
 export interface Offer {

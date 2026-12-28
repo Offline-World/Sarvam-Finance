@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAmount, readDay, readGoal, readSpending } from "./heard";
+import { readAmount, readDay, readGoal, readSpending, readTotal } from "./heard";
 
 describe("spoken amounts", () => {
   it.each([
@@ -31,6 +31,21 @@ describe("everyday spending", () => {
     ["4000", 4_000], ["four thousand a month", 4_000], ["50 a day", 1_521], ["500 every week", 2_167], ["నెలకు నాలుగు వేలు", 4_000], ["రోజుకు 50", 1_521], ["వారానికి 500", 2_167],
     ["महीने के 4 हज़ार", 4_000], ["रोज़ 50 रुपये", 1_521], ["हफ़्ते के 500", 2_167], ["లేదు", "none"], ["మరి", null],
   ])("%s", (said, month) => expect(readSpending(said)).toBe(month));
+});
+
+describe("several amounts in one answer", () => {
+  it.each([
+    ["It will cost 350 for recharge and 500 for shopping", 850], ["recharge 350, Netflix 200, shopping 1,000", 1_550], ["350 and 500", 850], ["350, 500", 850], ["350 500", 850],
+    ["three hundred fifty for recharge and five hundred for shopping", 850], ["350 and 500, so 850 in total", 850], ["350 for recharge and nothing else", 350],
+    ["recharge 350, shopping 500, nothing else", 850], ["రీచార్జ్ 350, షాపింగ్ 500", 850], ["రీచార్జ్‌కి మూడు వందల యాభై, షాపింగ్‌కి ఐదు వందలు", 850],
+    ["रिचार्ज 350 और शॉपिंग 500", 850], ["रिचार्ज के साढ़े तीन सौ और शॉपिंग के पाँच सौ", 850], ["350 for recharge and 50 a day for tea", 1_871], ["350", 350], ["nothing", "none"],
+  ])("%s", (said, total) => expect(readTotal(said, { everyday: true })).toBe(total));
+  it.each(["350 or 500", "350 to 500", "200-300", "350, no, 500", "350, sorry, 500", "350, no no, 500", "2 recharges of 350", "300 each for two phones, and 500", "350 for 28 days and 500", "350 లేదా 500", "350 కాదు 500", "350 या 500", "hello"])(
+    "asks again: %s", (said) => expect(readTotal(said, { everyday: true })).toBeNull());
+  it("adds up bills, but not a salary", () => {
+    expect(readTotal("Electricity 1,200 and internet 600")).toBe(1_800);
+    expect(readAmount("Electricity 1,200 and internet 600")).toBeNull();
+  });
 });
 
 describe("payday", () => {

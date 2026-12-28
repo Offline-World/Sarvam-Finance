@@ -4,9 +4,9 @@ import { BudgetError, listeningCost, reserve } from "../agent/live";
 import { fromSarvamCode, toSarvamCode, type Language } from "../i18n/languages";
 import { VoiceError, type ListenResult } from "./shared";
 
-const TIMEOUT_MS = 20_000;
+export const TIMEOUT_MS = 20_000;
 /** Sarvam's longest recording. The real length isn't reported, so each one is counted as this long. */
-const COUNTED_SECONDS = 30;
+export const COUNTED_SECONDS = 30;
 const MAX_ATTEMPTS = 2;
 
 /** Turn one recording into text. Spoken amounts come back as digits. */
@@ -16,9 +16,7 @@ export async function listen(audio: Blob, chosen: Language, { detect = true } = 
   const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const abortSignal = AbortSignal.timeout(TIMEOUT_MS);
 
-  // Browsers send "audio/webm;codecs=opus". Sarvam accepts only the part before the semicolon.
-  const type = audio.type.split(";")[0].trim();
-  const file = new File([audio], "recording", { type });
+  const file = recordingFile(audio);
   const send = async (language_code: SarvamAI.SpeechToTextLanguage) => {
     const startedAt = performance.now();
     const settle = await reserve(listeningCost(COUNTED_SECONDS) * MAX_ATTEMPTS);
@@ -51,10 +49,17 @@ export async function listen(audio: Blob, chosen: Language, { detect = true } = 
     if (!text) throw new VoiceError("notHeard", true);
     return { text, detectedLanguage };
   } catch (error) {
-    if (error instanceof VoiceError || error instanceof BudgetError) throw error;
-    const status = error instanceof SarvamAIError ? error.statusCode : undefined;
-    console.warn("Sarvam speech to text failed", { status, type, bytes: audio.size, errorType: error instanceof Error ? error.name : "unknown" });
-    if (status === 429) throw new VoiceError("tooManyRequests", true, { cause: error });
-    throw new VoiceError("general", true, { cause: error });
+    throw sarvamFailure(error, "speech to text", file);
   }
+}
+
+/** Browsers send "audio/webm;codecs=opus". Sarvam accepts only the part before the semicolon. */
+export const recordingFile = (audio: Blob) => new File([audio], "recording", { type: audio.type.split(";")[0].trim() });
+
+/** Sarvam's own errors, logged and turned into our codes. Ours pass through. */
+export function sarvamFailure(error: unknown, service: string, { type, size }: File): unknown {
+  if (error instanceof VoiceError || error instanceof BudgetError) return error;
+  const status = error instanceof SarvamAIError ? error.statusCode : undefined;
+  console.warn(`Sarvam ${service} failed`, { status, type, bytes: size, errorType: error instanceof Error ? error.name : "unknown" });
+  return new VoiceError(status === 429 ? "tooManyRequests" : "general", true, { cause: error });
 }

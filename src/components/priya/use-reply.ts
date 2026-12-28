@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { Language } from "@/i18n";
 import { unlockPlayer } from "@/voice/player";
+import { recordingToText } from "@/voice/recorder";
+import type { VoiceErrorCode } from "@/voice/shared";
 import { useDictation } from "../ask/use-dictation";
+
+type Write = (audio: Blob, language: Language, signal: AbortSignal) => Promise<{ text: string }>;
+const shortAnswer: Write = (audio, language, signal) => recordingToText(audio, language, signal, true);
 
 export type Reply = ReturnType<typeof useReply>;
 
 /** The person's answer, spoken or typed, and what to show about it. `quiet` stops Priya while they speak. */
-export function useReply(language: Language, quiet: () => void) {
+export function useReply(language: Language, quiet: () => void, { write = shortAnswer, onFail }: { write?: Write; onFail?: (code: VoiceErrorCode) => void } = {}) {
   const [heard, setHeard] = useState("");
   const [problem, setProblem] = useState("");
   const [typed, setTyped] = useState("");
   const [recording, setRecording] = useState(false);
-  const dictation = useDictation(language, { short: true });
+  const dictation = useDictation(language, { write, onFail });
   const here = useRef(true);
   useEffect(() => {
     here.current = true;
