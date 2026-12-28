@@ -365,7 +365,7 @@ export function update(change: (draft: AppState) => void, message?: string) {
   const before = current();
   const draft = structuredClone(before);
   change(draft);
-  keepBills(before, draft);
+  keepHistory(before, draft);
   draft.turns = draft.turns.slice(-MAX_TURNS);
   app = draft;
   if (message) {
@@ -377,14 +377,17 @@ export function update(change: (draft: AppState) => void, message?: string) {
   notify();
 }
 
-/** A changed bill or pay counts from today. The days before it keep what they had. */
-function keepBills(before: AppState, draft: AppState) {
-  if (JSON.stringify(before.core.recurring) === JSON.stringify(draft.core.recurring)) return;
+/** A changed bill, pay or saving counts from today. The days before it keep what they had. */
+function keepHistory(before: AppState, draft: AppState) {
   const through = addDays(lastDay(draft), -1);
-  const kept = draft.billsBefore ?? [];
   // After a second change on the same day, the days before both still have what they had before the first.
-  const last = kept.at(-1);
-  if (!last || last.through < through) draft.billsBefore = [...kept, { through, recurring: before.core.recurring }];
+  const isNew = (kept: { through: ISODate }[] = []) => (kept.at(-1)?.through ?? "") < through;
+  const { recurring, monthlySaving, savingDay } = before.core;
+  if (JSON.stringify(recurring) !== JSON.stringify(draft.core.recurring) && isNew(draft.billsBefore))
+    draft.billsBefore = [...(draft.billsBefore ?? []), { through, recurring }];
+  // An accepted plan has already recorded its own, so nothing is added for it here.
+  if ((monthlySaving !== draft.core.monthlySaving || savingDay !== draft.core.savingDay) && isNew(draft.savingBefore))
+    draft.savingBefore = [...(draft.savingBefore ?? []), { through, monthlySaving, savingDay }];
 }
 
 /** A paper arrived, or turned out to be missing. The order's payment is held or released to match. */
