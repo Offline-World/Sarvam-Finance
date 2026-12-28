@@ -538,7 +538,7 @@ export const en = {
   heroLine: "PennyFlow checks every day of his year before he pays. Then it can check yours.",
   heroWatch: "Watch his story",
   heroRead: "Read his story",
-  heroSeconds: "{n} seconds",
+  heroLength: "{m} min {s} s",
   heroSkip: "Skip, try it with my money",
   heroTry: "Try it with my money",
   heroAgain: "Watch again",

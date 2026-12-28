@@ -343,3 +343,19 @@
     animation: none;
   }
 }
+
+/* On a very wide screen both grow, so neither side is left empty. */
+@media (min-width: 1700px) {
+  .hero-words,
+  .hero-stage {
+    max-width: none;
+  }
+
+  .hero h1:not(:lang(hi), :lang(te)) {
+    font-size: clamp(4.25rem, 3.6vw, 6rem);
+  }
+
+  .hero p {
+    font-size: 1.5rem;
+  }
+}

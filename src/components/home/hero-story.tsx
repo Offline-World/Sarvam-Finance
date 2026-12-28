@@ -44,7 +44,7 @@ export function HeroStory({ t, language, onTry }: Props) {
           {scene === "picture" && (
             <button type="button" className="station-button hero-watch" onClick={watch}>
               {label}
-              {film && <small>{t("heroSeconds", { n: film.seconds })}</small>}
+              {film && <small>{t("heroLength", { m: Math.floor(film.seconds / 60), s: film.seconds % 60 })}</small>}
             </button>
           )}
           <button type="button" className="hero-skip" onClick={onTry}>{t("heroSkip")}</button>

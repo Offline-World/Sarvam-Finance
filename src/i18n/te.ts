@@ -544,7 +544,7 @@ export const te: Partial<Record<TextKey, string>> = {
   heroLine: "డబ్బు కట్టే ముందే, PennyFlow అతని ఏడాదిలో ప్రతి రోజూ చూస్తుంది. తర్వాత మీది కూడా చూస్తుంది.",
   heroWatch: "అతని కథ చూడండి",
   heroRead: "అతని కథ చదవండి",
-  heroSeconds: "{n} సెకన్లు",
+  heroLength: "{m} ని. {s} సె.",
   heroSkip: "వద్దు, నా డబ్బుతో చూస్తాను",
   heroTry: "నా డబ్బుతో చూస్తాను",
   heroAgain: "మళ్లీ చూడండి",

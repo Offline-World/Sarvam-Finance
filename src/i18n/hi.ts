@@ -544,7 +544,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   heroLine: "पैसे देने से पहले PennyFlow उनके साल का हर दिन देखता है। फिर आपका भी देख सकता है।",
   heroWatch: "उनकी कहानी देखें",
   heroRead: "उनकी कहानी पढ़ें",
-  heroSeconds: "{n} सेकंड",
+  heroLength: "{m} मिनट {s} सेकंड",
   heroSkip: "छोड़ें, अपने पैसों के साथ देखें",
   heroTry: "अपने पैसों के साथ देखें",
   heroAgain: "फिर से देखें",
