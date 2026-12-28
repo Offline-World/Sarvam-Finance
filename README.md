@@ -12,7 +12,7 @@ Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
 Everything uses made-up sample plans, so you don't need to sign up or enter anything.
 
-1. **Drag the train.** On the front page, move through one year of a salaried man's money. See how many days he is below his minimum if he buys a ₹40,000 phone today, and what happens if he waits.
+1. **Drag the train.** On the front page, move through one year of a salaried man's money. See how many days he is below his minimum if he buys a ₹40,000 phone on 2 January, and what happens if he waits.
 2. **Ask about a slow week.** Choose **Delivery**, open **Ask** and tap “What if this week is slow?” The rider ends up at **−₹420 on 11 January** if this week pays ₹3,700 instead of ₹5,200, and the answer draws both weeks.
 3. **Pay everyone on Friday.** Choose **Business** and open **Dispatch**. Try a smaller supplier advance or a later buyer payment and watch what is left after payroll.
 

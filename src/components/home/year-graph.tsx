@@ -55,7 +55,7 @@ export function YearGraph({ t, language, day, choice }: Props) {
     if (seen) drawn = true;
   }, [seen]);
 
-  // 0 is the year in which he buys today, 1 the one in which he waits. In between, every day is on its way.
+  // 0 is the year in which he buys on 2 January, 1 the one in which he waits. In between, every day is on its way.
   const goal = choice === "waits" ? 1 : 0;
   const mix = useMotionValue(goal);
   useEffect(() => {

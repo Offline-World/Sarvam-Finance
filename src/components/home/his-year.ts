@@ -48,13 +48,16 @@ export const dailySpending = (state: MoneyState) => state.habits.reduce((sum, ha
 /** The day with the least money, the first one if there are several. */
 export const lowestDay = (lows: number[]) => lows.indexOf(Math.min(...lows));
 
+/** The day he buys it without waiting: the day after his salary, as in his story video. */
+export const BUYS_ON: ISODate = "2027-01-02";
+
 /** The two years he can choose between. Each has the day the phone is paid for and the least he has on each of 365 days. */
 export function hisYears(state: MoneyState) {
   const year = (phoneOn: ISODate) => {
     const lows = yearAfterPhone(state, phoneOn);
     return { phoneOn, lows, below: lows.filter((low) => low < state.minimumBalance).length };
   };
-  return { buys: year(state.today), waits: year(phoneBestDay(state)) };
+  return { buys: year(BUYS_ON), waits: year(phoneBestDay(state)) };
 }
 
 export type Choice = keyof ReturnType<typeof hisYears>;

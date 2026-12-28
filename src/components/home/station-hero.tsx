@@ -16,7 +16,7 @@ import { Brand } from "../app/brand";
 import { LanguagePicker } from "../app/shell";
 import { HomeVoice, type VoiceMoment } from "../ask/home-voice";
 import { withSampleNames } from "../app/sample-names";
-import { switchRole } from "../app/store";
+import { hasOwnNumbers, switchRole } from "../app/store";
 import type { AppView } from "../app/use-app";
 import { StationBoard, type BoardRow } from "../station/station-board";
 import "../station/station.css";
@@ -27,10 +27,11 @@ import { boardMoves, fitRows, payrollAnswer, phoneAnswer, PHONE_ON, PHONE_PRICE,
 import "./station-hero.css";
 import "./station-answer.css";
 
-const PLATFORMS: Record<ShownRole, { name: TextKey; question: TextKey }> = {
-  me: { name: "homeMe", question: "homeAskMe" },
-  delivery: { name: "homeDelivery", question: "homeAskDelivery" },
-  business: { name: "homeBusiness", question: "homeAskBusiness" },
+/** A tab names the made-up person, or only the type once that type has the reader's own numbers. */
+const PLATFORMS: Record<ShownRole, { person: TextKey; type: TextKey; question: TextKey }> = {
+  me: { person: "homeMe", type: "homeTypeMe", question: "homeAskMe" },
+  delivery: { person: "homeDelivery", type: "homeTypeDelivery", question: "homeAskDelivery" },
+  business: { person: "homeBusiness", type: "homeTypeBusiness", question: "homeAskBusiness" },
 };
 
 /** A station sign says the same thing in several languages, whichever one you read. */
@@ -180,7 +181,7 @@ export function StationHero({ view, t, onOwn }: Props) {
           <div className="station-tabs" role="group" aria-label={t("homeWho")}>
             {SHOWN_ROLES.map((name, index) => (
               <button key={name} type="button" aria-pressed={name === role} onClick={() => switchRole(name)}>
-                <span aria-hidden="true">{index + 1}</span> {t(PLATFORMS[name].name)}
+                <span aria-hidden="true">{index + 1}</span> {t(PLATFORMS[name][view && hasOwnNumbers(name) ? "type" : "person"])}
               </button>
             ))}
           </div>
