@@ -1,0 +1,444 @@
+/* The same phone on two dates: both outcomes, and his year drawn under them. */
+
+.dates {
+  padding: clamp(40px, 5vw, 80px) var(--side) clamp(24px, 3.4vw, 56px);
+}
+
+.dates-card {
+  margin-top: clamp(16px, 2vw, 32px);
+  padding: 0 clamp(14px, 2.2vw, 40px) clamp(8px, 1.2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.dates-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+}
+
+.dates-way {
+  --tone: var(--bad);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.dates-way[data-safe] {
+  --tone: var(--good);
+}
+
+.dates-way + .dates-way {
+  padding-left: clamp(14px, 2.2vw, 40px);
+  border-left: 1px solid var(--line);
+}
+
+.dates-way img {
+  display: block;
+  width: clamp(76px, 10.3vw, 164px);
+  height: auto;
+}
+
+.home .dates-way h3 {
+  margin: 0;
+  color: var(--tone);
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 0.7rem + 2.4vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home .dates-way h3:is(:lang(hi), :lang(te)) {
+  font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem);
+  line-height: 1.3;
+}
+
+.dates-way p {
+  margin: 6px 0 0;
+  font-size: clamp(1rem, 0.85rem + 0.4vw, 1.3125rem);
+  line-height: 1.35;
+}
+
+.dates-way b {
+  display: block;
+  font-weight: 700;
+}
+
+.dates-year {
+  /* The amounts stand in this space, left of the first day. */
+  --gutter: 76px;
+  min-width: 0;
+  margin: 0;
+  padding-top: 20px;
+}
+
+.dates-year figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 12px;
+  color: var(--ink);
+  font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.125rem);
+}
+
+.dates-year figcaption span::before {
+  display: inline-block;
+  width: 40px;
+  margin-right: 10px;
+  border-top: 2px dotted #111111;
+  vertical-align: middle;
+  content: "";
+}
+
+.dates-plot {
+  position: relative;
+  height: clamp(250px, 25vw, 480px);
+  margin: 0 0 34px var(--gutter);
+  font-size: 0.9375rem;
+}
+
+.dates-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dates-plot path {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.dates-plot .dates-under {
+  fill: #f3c3b9;
+  stroke: none;
+}
+
+.dates-plot .dates-floor {
+  stroke: #111111;
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+
+.dates-plot .dates-waits {
+  stroke: #0b7a42;
+}
+
+.dates-plot .dates-buys {
+  stroke: #c22d12;
+}
+
+.dates-plot .dates-after {
+  stroke: #111111;
+}
+
+.dates-tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid var(--line);
+  /* The amount stands left of the line it belongs to. */
+  line-height: 0;
+  text-indent: calc(-1 * var(--gutter));
+}
+
+.dates-tick[data-zero] {
+  border-top: 2px solid #111111;
+}
+
+.dates-dot,
+.dates-stem,
+.dates-day {
+  position: absolute;
+}
+
+.dates-dot {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--card);
+  border-radius: 50%;
+  background: var(--bad);
+  translate: -50% -50%;
+}
+
+.dates-dot[data-safe] {
+  background: var(--good);
+}
+
+.dates-stem {
+  top: 0;
+  border-left: 2px dotted var(--good);
+  translate: -50% 0;
+}
+
+.dates-day {
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid #111111;
+  translate: -50% 0;
+}
+
+.dates-lowest,
+.dates-same {
+  position: absolute;
+  padding: 0 6px;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--bad);
+  font-size: clamp(0.8125rem, 0.75rem + 0.3vw, 1.125rem);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.dates-lowest {
+  margin-left: 14px;
+  translate: 0 -45%;
+}
+
+/* Ends at the right edge, above every payday. */
+.dates-same {
+  top: 0;
+  right: 0;
+  color: var(--good);
+}
+
+.dates-months span {
+  position: absolute;
+  top: calc(100% + 8px);
+  line-height: 1.4;
+}
+
+.dates-any summary,
+.dates-why summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+:is(.dates-any, .dates-why) summary::-webkit-details-marker {
+  display: none;
+}
+
+:is(.dates-any, .dates-why)[open] summary .icon {
+  transform: rotate(90deg);
+}
+
+.dates-any input {
+  display: block;
+  width: calc(100% - var(--gutter) + 24px);
+  height: 44px;
+  /* The middle of its handle, not its edge, stands on the first and the last day. */
+  margin-left: calc(var(--gutter) - 12px);
+  padding: 0;
+  border: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.dates-any input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #111111;
+}
+
+.dates-any input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #111111;
+}
+
+.dates-any input::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 3px solid #111111;
+  border-radius: 50%;
+  background: #ffc80a;
+  appearance: none;
+}
+
+.dates-any input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #111111;
+  border-radius: 50%;
+  background: #ffc80a;
+}
+
+.dates-any input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dates-any dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 32px;
+  /* Room for the busiest day, so nothing below moves while the slider does. */
+  min-height: 6.5rem;
+  margin: 8px 0 12px;
+}
+
+.dates-any dt {
+  font-weight: 600;
+}
+
+.dates-any dd {
+  margin: 2px 0 0;
+}
+
+.dates-any .dates-left {
+  color: var(--good);
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.dates-any .dates-left[data-low] {
+  color: var(--bad);
+}
+
+.dates-why {
+  margin-top: 16px;
+}
+
+.dates-why ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.dates-why li {
+  padding-top: 12px;
+  border-top: 2px solid #111111;
+}
+
+.home .dates-why h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.dates-why p {
+  max-width: 60ch;
+  margin: 4px 0 0;
+  text-wrap: pretty;
+}
+
+/* Very wide: the two outcomes stand beside the graph, so neither has an empty side. */
+@media (min-width: 1700px) {
+  .dates-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  }
+
+  .home .dates-way h3:lang(en) {
+    font-size: clamp(2.25rem, 1.95vw, 3rem);
+  }
+
+  .dates-way img {
+    width: clamp(132px, 8vw, 200px);
+  }
+
+  .dates-ways {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding-right: 32px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .dates-way + .dates-way {
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .dates-year {
+    padding-left: 40px;
+  }
+}
+
+@media (max-width: 999px) {
+  .dates-why ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dates-months:is(:lang(hi), :lang(te)) > :nth-child(even) {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .dates-ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dates-way {
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .dates-way + .dates-way {
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .dates-year {
+    --gutter: 50px;
+    padding-top: 14px;
+  }
+
+  .dates-plot {
+    font-size: 0.8125rem;
+  }
+
+  .dates-months > :nth-child(even) {
+    display: none;
+  }
+
+  /* Longer names than the English ones: January, April, July and October. */
+  .dates-months:is(:lang(hi), :lang(te)) > :not(:nth-child(3n + 1)) {
+    display: none;
+  }
+
+  .dates-months:is(:lang(hi), :lang(te)) > :nth-child(3n + 1) {
+    display: inline;
+  }
+
+  .dates-any dl {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 11rem;
+  }
+
+  .dates-any dl > :first-child {
+    grid-column: 1 / -1;
+    min-height: 5rem;
+  }
+}
+
+@media (max-width: 519px) {
+  .dates-why ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

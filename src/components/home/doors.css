@@ -1,0 +1,238 @@
+/* Whose money: three doors side by side, edge to edge at every width. */
+
+.doors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 32px;
+  padding-top: clamp(16px, 4vw, 64px);
+}
+
+.doors-head {
+  padding: 0 0 clamp(12px, 2.2vw, 32px) var(--side);
+}
+
+.doors .doors-own {
+  background: transparent;
+  color: var(--ink);
+}
+
+.doors .doors-own:hover {
+  background: #111111;
+  color: #ffc80a;
+  box-shadow: none;
+}
+
+.doors-own {
+  margin: 0 var(--side) clamp(12px, 2.2vw, 32px) 0;
+}
+
+.doors-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-block: 4px solid #111111;
+  list-style: none;
+}
+
+.doors-row > li + li {
+  border-left: 4px solid #111111;
+}
+
+.door {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #ffc80a;
+  color: #111111;
+  text-decoration: none;
+}
+
+.door:hover {
+  background: #ffd84d;
+  color: #111111;
+}
+
+.door:hover h3 {
+  text-decoration: underline;
+}
+
+.door:focus-visible {
+  outline: 4px solid #111111;
+  outline-offset: -10px;
+}
+
+/* An archway. The picture is wider than most screens need, and loses only its sides. */
+.door-picture {
+  box-sizing: border-box;
+  align-self: center;
+  width: calc(100% - 2 * clamp(6px, 1.4vw, 20px));
+  height: clamp(104px, 27vw, 560px);
+  margin-top: clamp(6px, 1.4vw, 20px);
+  border: 4px solid #111111;
+  border-bottom: 0;
+  border-radius: clamp(40px, 10.5vw, 260px) clamp(40px, 10.5vw, 260px) 0 0;
+  object-fit: cover;
+}
+
+.door-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: clamp(60px, 5.4vw, 78px);
+  padding: 8px clamp(12px, 1.7vw, 32px);
+  background: #111111;
+  color: #ffffff;
+}
+
+.door-name :is(h3, .icon) {
+  color: #ffc80a;
+}
+
+.door-name .icon {
+  flex: none;
+}
+
+.home .door-name h3 {
+  margin: 0;
+  padding-top: 0.1em;
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 0.8rem + 2.1vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home .door-name h3:is(:lang(hi), :lang(te)) {
+  font-size: clamp(1.375rem, 0.8rem + 1.3vw, 2.25rem);
+  line-height: 1.3;
+}
+
+.door-name > span {
+  margin-left: auto;
+  font-size: clamp(1rem, 0.7rem + 0.5vw, 1.375rem);
+  line-height: 1.2;
+  text-align: right;
+}
+
+.door-asks {
+  flex: 1;
+  margin: clamp(14px, 1.7vw, 28px) clamp(12px, 1.7vw, 32px) 18px;
+  font-family: var(--display);
+  font-size: clamp(1.5rem, 0.7rem + 1.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.door-asks:is(:lang(hi), :lang(te)) {
+  font-size: clamp(1.25rem, 0.7rem + 1.2vw, 2.25rem);
+  line-height: 1.35;
+}
+
+.door-opens {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 clamp(12px, 1.7vw, 32px) clamp(16px, 1.9vw, 28px);
+  padding-top: 16px;
+  border-top: 2px solid #111111;
+  font-size: clamp(1rem, 0.8rem + 0.35vw, 1.3125rem);
+  line-height: 1.3;
+}
+
+.door-opens i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 52px;
+  border-radius: 4px;
+  background: #111111;
+  color: #ffc80a;
+}
+
+/* Between a phone and a computer the kind of pay goes under the name. */
+@media (max-width: 1099px) {
+  .door-name {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+  }
+
+  .door-name .icon {
+    grid-row: span 2;
+  }
+
+  .door-name > span {
+    margin: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 659px) {
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doors-head {
+    padding-right: var(--side);
+  }
+
+  .doors-own {
+    order: 1;
+    margin: 16px var(--side) 0;
+  }
+
+  .doors-row > li + li {
+    border-left-width: 3px;
+  }
+
+  .door-picture {
+    border-width: 3px;
+    border-bottom: 0;
+  }
+
+  .door-name {
+    display: block;
+    min-height: 0;
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .door-name .icon {
+    display: none;
+  }
+
+  .home .door-name h3:lang(en) {
+    font-size: 1.5rem;
+  }
+
+  .home .door-name h3:is(:lang(hi), :lang(te)) {
+    font-size: 1.125rem;
+  }
+
+  .door-name > span {
+    display: block;
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .door-asks {
+    margin: 10px 8px 12px;
+    font-size: 1.1875rem;
+    text-align: center;
+  }
+
+  .door-asks:is(:lang(hi), :lang(te)) {
+    font-size: 0.9375rem;
+  }
+
+  /* The whole door is the button, so its last line can go. */
+  .door-opens {
+    display: none;
+  }
+}

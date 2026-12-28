@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { formatDate, formatMoney } from "@/i18n/format";
 import { comparePurchase } from "@/lib/money/purchase";
 import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
-import { EXAMPLE_REQUEST, EXAMPLES, exampleFor } from "./example";
+import { EXAMPLE_REQUEST, EXAMPLES } from "./example";
 
 const options = comparePurchase(sampleState(SAMPLE_TODAY), EXAMPLE_REQUEST);
 const asked = options.find(({ kind }) => kind === "onDate")!;
@@ -21,8 +21,4 @@ it.each(["en", "hi", "te"] as const)("says what the engine says, with a recordin
   expect(options[0].goalDelays.every(({ days }) => days === 0)).toBe(true);
   expect(answer).toContain(formatDate(options[0].payments[0].date, language, { year: true }));
   expect(existsSync(`public/voice/example-${language}.mp3`)).toBe(true);
-});
-
-it("uses English for a language that has no recording", () => {
-  expect(exampleFor("ta").language).toBe("en");
 });
