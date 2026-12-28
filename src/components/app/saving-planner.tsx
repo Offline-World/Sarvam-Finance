@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
-import { forecastSaving } from "@/lib/money/goals";
+import { forecastSaving, type SavingForecast } from "@/lib/money/goals";
 import { daysLater } from "@/lib/money/savings";
 import { perMonth, periods, readIdea, type IdeaDraft, type Period } from "../ask/idea";
 import { GoalList } from "./goal-list";
-import { savingChoices, spendingItems } from "./plan";
+import { goalsSooner, savingChoices, spendingItems } from "./plan";
 import { newId, update } from "./store";
 import { BigAmount, Button, Field, readNumber, Section, Select, Switch } from "./ui";
 import type { AppView } from "./use-app";
@@ -29,6 +29,12 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
     () => forecastSaving(state, { monthlySaving: Math.floor(state.monthlySaving + total) }),
     [state, total],
   );
+  /** What "Add to my plan" last added, and when the goals would have arrived without it. */
+  const [added, setAdded] = useState<{ ids: string[]; total: number; before: SavingForecast } | null>(null);
+  // It stays until something else is switched on, or what was added is undone or taken out.
+  const result = chosen.size === 0 && added?.ids.every((id) => app.kept.some((cut) => cut.id === id)) ? added : null;
+  const extra = result?.total ?? total;
+  const sooner = result && goalsSooner(result.before, before);
   // On its own page each part is a panel. Inside an answer, the chat window already is one.
   const part = withIdeas ? "panel is-padded" : undefined;
   const choose = (id: string, on: boolean) =>
@@ -43,6 +49,7 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
       draft.kept.push(...kept);
       draft.ideas = draft.ideas.filter((idea) => !kept.some((cut) => cut.id === idea.id));
     }, t("addedToPlan"));
+    setAdded({ ids: kept.map((cut) => cut.id), total, before });
     setChosen(new Set());
   };
 
@@ -53,7 +60,7 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
           {/* On a small screen the total is far below the switches, so it follows along here. */}
           <p className="planner-total" aria-hidden="true">
             <span>{t("extra")}</span>
-            <b>{formatMoney(total)}</b>
+            <b>{formatMoney(extra)}</b>
           </p>
           <section className={part}>
             <h2 className="section-title">{t("recommended")}</h2>
@@ -150,10 +157,19 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
         <aside>
           <h2>{t("extra")}</h2>
           <p aria-live="polite">
-            <BigAmount amount={total} />
+            <BigAmount amount={extra} />
           </p>
+          {result && (
+            <p className="planner-added" role="status">
+              {!sooner
+                ? t("addedSaving", { a: formatMoney(result.total) })
+                : sooner[0] === sooner[1]
+                  ? t("addedSooner", { a: formatMoney(result.total), n: sooner[0] })
+                  : t("addedSoonerRange", { a: formatMoney(result.total), n: sooner[0], m: sooner[1] })}
+            </p>
+          )}
           <h3>{t("goals")}</h3>
-          <GoalList view={view} state={state} saving={after} before={before} />
+          <GoalList view={view} state={state} saving={after} before={result?.before ?? before} />
           {recommended.length + ideas.length > 0 && (
             <Button look="main" disabled={kept.length === 0} onClick={addToPlan}>
               {t(kept.length > 0 ? "addToPlan" : "switchOne")}

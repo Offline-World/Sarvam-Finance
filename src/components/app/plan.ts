@@ -1,7 +1,8 @@
 import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
+import type { SavingForecast } from "@/lib/money/goals";
 import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
 import { cashFlowSafety } from "@/lib/money/safety";
-import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
+import { daysLater, habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Cut, MoneyState } from "@/lib/money/types";
 import type { AppState, KeptCut } from "./store";
@@ -83,6 +84,15 @@ export function spendingRoom(state: MoneyState) {
     free,
     laterWarning,
   };
+}
+
+/** The fewest and most days sooner that the reserve and goals arrive, or null when none arrives sooner. */
+export function goalsSooner(before: SavingForecast, after: SavingForecast): [number, number] | null {
+  const days = [
+    daysLater(before.reserveFullOn, after.reserveFullOn),
+    ...after.goals.map(({ id, reachedOn }) => daysLater(before.goals.find((goal) => goal.id === id)?.reachedOn ?? null, reachedOn)),
+  ].flatMap((later) => (later !== null && later < 0 ? [-later] : []));
+  return days.length ? [Math.min(...days), Math.max(...days)] : null;
 }
 
 export interface SpendingItem {

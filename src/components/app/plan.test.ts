@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { forecast } from "@/lib/money/forecast";
+import { forecastSaving } from "@/lib/money/goals";
 import { SAMPLE_TODAY, sampleState } from "@/lib/money/sample";
-import { biggestPayment, moneyState } from "./plan";
+import { biggestPayment, goalsSooner, moneyState, savingChoices } from "./plan";
 import { sampleApp } from "./store";
 
 it("counts Delivery's fuel and food every day", () => {
@@ -37,4 +38,14 @@ it("names the largest payment out on a day, and nothing when nothing is paid", (
   expect(biggestPayment(me, "2027-01-03")?.name).toBe("Rent");
   // The bike loan's last payment is behind it by then.
   expect(biggestPayment(me, "2028-03-05")).toBeUndefined();
+});
+
+it("says how much sooner the goals arrive once a saving is added", () => {
+  const app = sampleApp("me");
+  const state = moneyState(app);
+  const { kept, total } = savingChoices(app, state, new Set(["gym"]));
+  const before = forecastSaving(state);
+  expect(total).toBe(1_500);
+  expect(goalsSooner(before, forecastSaving(moneyState({ ...app, kept })))).toEqual([30, 61]);
+  expect(goalsSooner(before, before)).toBeNull();
 });
