@@ -8,11 +8,10 @@ import { Reveal } from "../home/reveal";
 import { HeroStory } from "../home/hero-story";
 import { Trust } from "../home/trust";
 import { Brand } from "../app/brand";
-import { OwnNumbers } from "../app/own-numbers";
+import { OwnNumbers, Priya } from "../app/dialogs";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
-import { Priya } from "../priya/priya";
-import { canTalk } from "../priya/start";
+import { canTalk } from "../priya/can-talk";
 import { StationHero } from "../home/station-hero";
 
 export function HomePage() {

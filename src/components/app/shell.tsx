@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
 import { BalanceQuestion, useToday } from "./balance-question";
 import { Horizon } from "./horizon";
-import { OwnNumbers } from "./own-numbers";
+import { OwnNumbers } from "./dialogs";
 import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
