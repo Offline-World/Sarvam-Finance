@@ -1,0 +1,240 @@
+/* Priya on the yellow sign, and the plan she fills in on the board beside it. The colours are the station's own. */
+
+dialog:has(> .priya) {
+  padding: 0;
+  overflow: hidden auto;
+}
+
+.priya {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: min(620px, 82svh);
+}
+
+.priya-talk {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px clamp(16px, 3vw, 36px);
+  background: #ffc80a;
+  color: #111111;
+  text-align: center;
+}
+
+.priya-talk p {
+  margin: 0;
+}
+
+.priya-talk h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.priya-talk h2:is(:lang(hi), :lang(te)) {
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.125rem);
+  line-height: 1.4;
+}
+
+/* Her greeting, above the first question. */
+.priya-talk p + h2 {
+  margin-top: 12px;
+}
+
+.priya-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: #111111;
+  color: #ffc80a;
+  font-family: var(--display);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.priya-face[data-speaking]::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #111111;
+  border-radius: 50%;
+  animation: priya-ring 1.4s ease-out infinite;
+  content: "";
+}
+
+@keyframes priya-ring {
+  to {
+    inset: -22px;
+    opacity: 0;
+  }
+}
+
+.priya-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffc80a;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.priya-mic[aria-pressed="true"] {
+  background: #b3260e;
+  color: #ffffff;
+}
+
+.priya-mic:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Kept in place while empty, so the button above it doesn't jump. */
+.priya-heard {
+  min-height: 3em;
+  max-width: 34ch;
+  font-weight: 500;
+}
+
+.priya-talk form {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 380px);
+}
+
+.priya-talk input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+  font: inherit;
+}
+
+.priya-plan {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  padding: 32px clamp(16px, 3vw, 36px);
+}
+
+.priya-plan p {
+  margin: 0;
+}
+
+.priya-plan ul {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border-radius: 4px;
+  background: #161616;
+  color: #f5f2e8;
+  list-style: none;
+}
+
+.priya-plan li + li {
+  margin-top: 2px;
+}
+
+.priya-plan li > * {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 0;
+  background: #262626;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.priya-plan li > button {
+  cursor: pointer;
+}
+
+.priya-plan li > button:is(:hover, :focus-visible) {
+  background: #3a3a3a;
+}
+
+.priya-plan li span {
+  color: #b5b2a5;
+}
+
+.priya-plan li b {
+  max-width: 9.5em;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.priya-plan li[data-now] > * {
+  box-shadow: inset 5px 0 #ffc80a;
+}
+
+.priya-plan li[data-new] b {
+  color: #6fe08f;
+}
+
+.priya-start {
+  margin-bottom: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.priya-start h2 {
+  margin: 0;
+}
+
+@media (max-width: 759px) {
+  .priya {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .priya-talk {
+    gap: 12px;
+    padding-block: 20px;
+  }
+
+  .priya-face {
+    width: 76px;
+    height: 76px;
+    font-size: 1.25rem;
+  }
+
+  .priya-heard {
+    min-height: 1.6em;
+  }
+
+  .priya-plan {
+    padding-block: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .priya-face[data-speaking]::after {
+    inset: -8px;
+    animation: none;
+  }
+}

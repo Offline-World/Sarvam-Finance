@@ -15,6 +15,7 @@ import { sampleName } from "../app/sample-names";
 import { useApp, type AppView } from "../app/use-app";
 import { Connector } from "../plan/connector";
 import { PlanChoice } from "../plan/plan-choice";
+import { StartOwn } from "../priya/start";
 import CometDial from "../reactbits/CometDial";
 import LineSidebar from "../reactbits/LineSidebar";
 
@@ -79,6 +80,7 @@ function Plan({ view }: { view: AppView }) {
         proximityRadius={70}
       />
       <div className="plan-parts">
+        <StartOwn view={view} />
         <PlanChoice view={view} onAddGoal={() => setEditing({ kind: "goal" })} />
         {app.mode === "sample" && <Connector key={app.role} view={view} />}
         <h2 className="plan-built">{t("planBuilt")}</h2>

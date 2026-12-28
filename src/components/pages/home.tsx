@@ -10,11 +10,15 @@ import { Brand } from "../app/brand";
 import { OwnNumbers } from "../app/own-numbers";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
+import { Priya } from "../priya/priya";
+import { canTalk } from "../priya/start";
 import { StationHero } from "../home/station-hero";
 
 export function HomePage() {
   const view = useApp();
   const [editing, setEditing] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const withPriya = view !== null && canTalk(view.app);
   // English until the browser's saved language is known, so the page is readable straight away.
   const language = view?.language ?? "en";
   const t: AppView["t"] = view?.t ?? ((key, values) => translate("en", key, values));
@@ -31,7 +35,7 @@ export function HomePage() {
       </header>
       <main>
         <StorageNotice />
-        <HeroStory key={language} t={t} language={language} onTry={() => setEditing(true)} />
+        <HeroStory key={language} t={t} language={language} onTry={() => (withPriya ? setTalking(true) : setEditing(true))} />
 
         <StationHero view={view} t={t} onOwn={() => setEditing(true)} />
 
@@ -44,6 +48,7 @@ export function HomePage() {
           <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>
         </nav>
       </footer>
+      {talking && <Priya onClose={() => setTalking(false)} />}
       {editing && <OwnNumbers onClose={() => setEditing(false)} />}
     </div>
   );
