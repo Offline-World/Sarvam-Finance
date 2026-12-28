@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { LANGUAGES, screenLanguage, type Language } from "@/i18n/languages";
-import type { ISODate } from "@/lib/money/dates";
+import { addDays, type ISODate } from "@/lib/money/dates";
 import {
   ORDER_PAPER_KINDS,
   sampleOrders,
@@ -40,6 +40,8 @@ export interface AppState {
   kept: KeptCut[];
   /** What was saved up to and including a day, before a new plan changed it. Earliest first. */
   savingBefore?: ({ through: ISODate } & Pick<MoneyState, "monthlySaving" | "savingDay">)[];
+  /** The bills and pay as they were up to and including a day, before a change. Earliest first. */
+  billsBefore?: ({ through: ISODate } & Pick<MoneyState, "recurring">)[];
   /** Unplanned payments already made, for the calendar. */
   paid: { date: ISODate; amount: number }[];
   ideas: Idea[];
@@ -182,7 +184,7 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "payouts", "turns", "savingBefore"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "payouts", "turns", "savingBefore", "billsBefore"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
   if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
     throw new Error("an order is incomplete");
@@ -358,6 +360,7 @@ export function update(change: (draft: AppState) => void, message?: string) {
   const before = current();
   const draft = structuredClone(before);
   change(draft);
+  keepBills(before, draft);
   draft.turns = draft.turns.slice(-MAX_TURNS);
   app = draft;
   if (message) {
@@ -367,6 +370,16 @@ export function update(change: (draft: AppState) => void, message?: string) {
   }
   save(draft);
   notify();
+}
+
+/** A changed bill or pay counts from today. The days before it keep what they had. */
+function keepBills(before: AppState, draft: AppState) {
+  if (JSON.stringify(before.core.recurring) === JSON.stringify(draft.core.recurring)) return;
+  const through = addDays(lastDay(draft), -1);
+  const kept = draft.billsBefore ?? [];
+  // After a second change on the same day, the days before both still have what they had before the first.
+  const last = kept.at(-1);
+  if (!last || last.through < through) draft.billsBefore = [...kept, { through, recurring: before.core.recurring }];
 }
 
 /** A paper arrived, or turned out to be missing. The order's payment is held or released to match. */
