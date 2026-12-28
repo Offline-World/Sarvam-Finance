@@ -1,5 +1,6 @@
 import { liveEnabled } from "@/agent/live";
-import { sentence, spokenRequest } from "@/components/priya/readback";
+import { sentence } from "@/components/priya/readback";
+import { spokenRequest } from "@/components/priya/spoken-request";
 import { signAnswer } from "@/voice/answers";
 
 const MAX_BODY = 2_000;

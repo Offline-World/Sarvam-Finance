@@ -1,20 +1,8 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { formatDate, formatMoney, translate, type Language, type TextKey, type Values } from "@/i18n";
-import { LANGUAGES } from "@/i18n/languages";
 import { sampleName } from "../app/sample-names";
+import type { spokenRequest } from "./spoken-request";
 
-const amount = z.number().int().nonnegative().max(1e9);
-const date = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
-
-/** Only numbers and dates, never the person's own words, so nobody can make Priya say something else. */
-export const spokenRequest = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("offer"), language: z.enum(LANGUAGES), amount, less: z.boolean(), by: date }),
-  z.strictObject({ kind: z.enum(["change", "safer"]), language: z.enum(LANGUAGES), from: amount, to: amount }),
-  z.strictObject({
-    kind: z.literal("check"), language: z.enum(LANGUAGES), pay: amount, payday: z.number().int().min(1).max(31), balance: amount,
-    rent: amount, emi: amount, groceries: amount, transport: amount, eatingOut: amount, otherSpending: amount, goal: z.strictObject({ cost: amount, by: date }).nullable(), saving: amount, minimum: amount,
-  }),
-]);
 /** Everyday spending, each asked on its own. */
 export const SPENDING = ["groceries", "transport", "eatingOut", "otherSpending"] as const;
 const CATEGORY = { groceries: "Groceries", transport: "Transport", eatingOut: "Eating out" } as const;
