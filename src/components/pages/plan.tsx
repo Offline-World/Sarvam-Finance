@@ -178,13 +178,13 @@ function Plan({ view }: { view: AppView }) {
             {state.habits.map((habit) => (
               <li key={habit.id}>
                 <span>
-                  {habit.name}
+                  {sampleName(habit.name, view.language)}
                   {habit.flexibility === "reducible" && (
                     <small>{t("couldDrop", { a: t("aDay", { a: formatMoney(habit.minPerDay ?? 0) }) })}</small>
                   )}
                 </span>
                 <b>{t("aDay", { a: formatMoney(habit.perDay) })}</b>
-                {app.mode === "own" && edit({ kind: "habit", id: habit.id }, habit.name)}
+                {app.mode === "own" && edit({ kind: "habit", id: habit.id }, sampleName(habit.name, view.language))}
               </li>
             ))}
           </ul>

@@ -869,6 +869,29 @@ export const en = {
   priyaSaySaving: "You’ll save {a} a month.",
   priyaSayKeep: "I’ll always keep {a} as your minimum balance.",
   priyaSayEnd: "Would you like to change anything?",
+
+  // Priya changes a plan that is already there. The Aloud lines are only recorded.
+  priyaEditTitle: "Has something changed?",
+  priyaEdit: "Tell Priya what changed",
+  priyaWhat: "What would you like to change?",
+  priyaWhatHint: "For example: “My salary is now 50,000”, or “Rent went up by 2,000”. You can also tap a line.",
+  priyaWhich: "I didn’t catch what to change. Please say it again, or tap a line.",
+  priyaMuch: "{n}: what is the new amount?",
+  priyaIsRight: "Is this right?",
+  priyaChangeTo: "{n}: {a} → {b}",
+  priyaAdd: "Add {n}: {a} a month",
+  priyaRemove: "Remove {n}: {a} a month",
+  priyaRemoveGoal: "Remove the goal {n}: {a}",
+  priyaDo: "Yes, change it",
+  priyaNo: "No",
+  priyaMore: "Done. Anything else to change?",
+  priyaFinish: "That’s all",
+  priyaSafeSaving: "After this change, saving {a} a month isn’t safe. The most is {b}. Change it to that?",
+  priyaKeepSaving: "Keep it as it is",
+  priyaSayChange: "I’ll change {a} to {b}. Is that right?",
+  priyaNewBill: "New bill",
+  priyaAloudWhat: "What would you like to change? For example, say, my salary is now fifty thousand.",
+  priyaAloudMuch: "What is the new amount?",
 } as const;
 
 export type TextKey = keyof typeof en;

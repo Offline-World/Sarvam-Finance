@@ -256,3 +256,7 @@ dialog:has(> .priya) {
     animation: none;
   }
 }
+
+.priya-talk .row {
+  justify-content: center;
+}

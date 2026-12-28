@@ -9,6 +9,7 @@ const date = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
 /** Only numbers and dates, never the person's own words, so nobody can make Priya say something else. */
 export const spokenRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("offer"), language: z.enum(LANGUAGES), amount, less: z.boolean(), by: date }),
+  z.strictObject({ kind: z.enum(["change", "safer"]), language: z.enum(LANGUAGES), from: amount, to: amount }),
   z.strictObject({
     kind: z.literal("check"), language: z.enum(LANGUAGES), pay: amount, payday: z.number().int().min(1).max(31), balance: amount,
     rent: amount, emi: amount, groceries: amount, transport: amount, eatingOut: amount, otherSpending: amount, goal: z.strictObject({ cost: amount, by: date }).nullable(), saving: amount, minimum: amount,
@@ -29,6 +30,8 @@ export function sentence(request: SpokenRequest): string {
   const day = (value: string) => formatDate(value, language as Language);
   if (request.kind === "offer")
     return say(request.less ? "priyaOfferLess" : "priyaOffer", { a: formatMoney(request.amount), d: day(request.by) });
+  if (request.kind !== "check")
+    return say(request.kind === "change" ? "priyaSayChange" : "priyaSafeSaving", { a: formatMoney(request.from), b: formatMoney(request.to) });
   const { pay, payday, balance, rent, emi, goal, saving, minimum } = request;
   const spending = SPENDING.filter((key) => request[key] > 0).map((key) => `${spendingName(key, language as Language)} ${formatMoney(request[key])}`);
   return [

@@ -1,21 +1,19 @@
 "use client";
 
-import { Mic01Icon, StopIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, type TextKey } from "@/i18n";
-import { translate } from "@/i18n/translate";
-import { unlockPlayer } from "@/voice/player";
 import { ownApp } from "../app/own-numbers";
 import { replaceApp } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
-import { useDictation } from "../ask/use-dictation";
+import { Edit } from "./edit";
 import { Face } from "./face";
 import { readAmount, readDay, readGoal, readSpending } from "./heard";
 import { arrival, goalDate, MINIMUM, offerFor, planFrom, SKIPPED, STEPS, type Answers, type Offer, type Step } from "./plan";
+import { Question, Row } from "./question";
 import { SPENDING, spendingName } from "./readback";
+import { useReply } from "./use-reply";
 import { useVoice, type Line } from "./use-voice";
 import "./priya.css";
 
@@ -51,7 +49,13 @@ function understood(step: Step, text: string): Given | undefined {
 
 export function Priya({ onClose }: { onClose: () => void }) {
   const view = useApp();
-  return view && <Talk view={view} onClose={onClose} />;
+  return view && <Conversation view={view} onClose={onClose} />;
+}
+
+/** New numbers from the start, or changes to the ones already there. Saving a new plan doesn't switch from one to the other. */
+function Conversation(props: { view: AppView; onClose: () => void }) {
+  const [start] = useState(props.view.app.mode === "sample");
+  return start ? <Talk {...props} /> : <Edit {...props} />;
 }
 
 /** A few questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
@@ -62,22 +66,16 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   const [stage, setStage] = useState<Stage>({ at: "ask", step: "pay" });
   /** Changing one answer from the read-back, so the rest aren't asked again. */
   const [changing, setChanging] = useState(false);
-  const [heard, setHeard] = useState("");
   const [problem, setProblem] = useState("");
-  const [typed, setTyped] = useState("");
-  const [recording, setRecording] = useState(false);
   const [landing, setLanding] = useState(false);
-  const dictation = useDictation(language, { short: true });
   const { say, sayNumbers, speaking, stop } = useVoice(language);
-  const here = useRef(true);
+  const reply = useReply(language, stop);
   const next = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    here.current = true;
     // After this start has settled: in development React starts everything twice, and the first one is stopped.
     const hello = setTimeout(() => void say("hello"));
     return () => {
-      here.current = false;
       clearTimeout(hello);
       clearTimeout(next.current);
     };
@@ -115,42 +113,22 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   const accept = (step: Step, answer: Given) => {
     const all = { ...given, ...answer };
     setGiven(all);
-    dictation.clear();
-    setProblem("");
-    setTyped("");
+    reply.setTyped("");
     setLanding(true);
     next.current = setTimeout(() => {
       setLanding(false);
-      setHeard("");
+      reply.clear();
       const following = STEPS[STEPS.indexOf(step) + 1];
       if (following && !changing) ask(following);
       else propose({ saving: 0, ...all } as Answers);
     }, LAND_MS);
   };
   const answer = (step: Step, text: string) => {
-    dictation.clear();
-    setHeard(text);
+    reply.show(text);
     const read = understood(step, text);
     if (read) return accept(step, read);
-    setProblem(t("priyaUnsure"));
+    reply.setProblem(t("priyaUnsure"));
     void say("unsure");
-  };
-
-  const speak = async (step: Step) => {
-    if (recording) return dictation.stop();
-    stop();
-    // The next question comes after the answer is written down, long after this tap.
-    unlockPlayer();
-    setProblem("");
-    setHeard("");
-    setRecording(true);
-    const reply = await dictation.start();
-    if (!here.current) return;
-    setRecording(false);
-    // Without a reply, the reason stays on screen: nothing was heard, or there is no microphone.
-    if (!reply) return;
-    dictation.clear();
-    answer(step, reply.text);
   };
 
   const save = (all: Answers) => {
@@ -171,7 +149,6 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   };
 
   const checking = stage.at === "check";
-  const busy = landing || (!recording && dictation.stage === "status.understanding");
   const title =
     stage.at === "ask" ? t(QUESTIONS[stage.step])
     : stage.at === "check" ? t("priyaCheck")
@@ -188,16 +165,10 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
               view={view}
               title={title!}
               intro={stage.step === "pay" && given.pay === undefined ? t("priyaHello") : ""}
-              heard={heard}
               hint={isSpending(stage.step) ? t("priyaPerDay") : ""}
-              problem={problem || (dictation.stage?.startsWith("error.") ? (dictation.note ?? "") : "")}
-              note={dictation.stage?.startsWith("error.") ? "" : (dictation.note ?? "")}
-              recording={recording}
-              busy={busy}
-              typed={typed}
-              onType={setTyped}
-              onSpeak={() => void speak(stage.step)}
-              onSubmit={() => answer(stage.step, typed)}
+              reply={reply}
+              waiting={landing}
+              onAnswer={(text) => answer(stage.step, text)}
               onSkip={stage.step in SKIPPED ? () => accept(stage.step, { [stage.step]: SKIPPED[stage.step as keyof typeof SKIPPED] }) : undefined}
             />
           )}
@@ -238,54 +209,6 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
         </div>
       </div>
     </Dialog>
-  );
-}
-
-function Row({ label, value, onChange }: { label: string; value: string; onChange?: () => void }) {
-  const words = <><span>{label}</span> <b>{value || "···"}</b></>;
-  return onChange ? <button type="button" onClick={onChange}>{words}</button> : <div>{words}</div>;
-}
-
-interface QuestionProps {
-  view: AppView;
-  title: string;
-  intro: string;
-  heard: string;
-  hint: string;
-  problem: string;
-  note: string;
-  recording: boolean;
-  busy: boolean;
-  typed: string;
-  onType: (text: string) => void;
-  onSpeak: () => void;
-  onSubmit: () => void;
-  onSkip?: () => void;
-}
-
-/** One question. Speaking and typing are both always there, so no microphone or AI never ends the conversation. */
-function Question({ view: { t, language }, title, intro, heard, hint, problem, note, recording, busy, typed, onType, onSpeak, onSubmit, onSkip }: QuestionProps) {
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (typed.trim() && !busy && !recording) onSubmit();
-  };
-  return (
-    <>
-      <div aria-live="polite">
-        {intro && <p>{intro}</p>}
-        <h2>{title}</h2>
-      </div>
-      <button type="button" className="priya-mic" aria-pressed={recording} disabled={busy} onClick={onSpeak}>
-        <HugeiconsIcon icon={recording ? StopIcon : Mic01Icon} size={26} strokeWidth={2} aria-hidden="true" />
-        {recording ? translate(language, "action.stop") : t("priyaAnswer")}
-      </button>
-      <p className="priya-heard" role="status">{problem || (heard ? `“${heard}”` : note || hint)}</p>
-      <form onSubmit={submit}>
-        <input value={typed} aria-label={t("priyaOr")} placeholder={t("priyaOr")} autoComplete="off" onChange={(event) => onType(event.target.value)} />
-        <Button type="submit" disabled={!typed.trim() || busy || recording}>{t("priyaNext")}</Button>
-      </form>
-      {onSkip && <Button look="link" disabled={busy || recording} onClick={onSkip}>{t("priyaSkip")}</Button>}
-    </>
   );
 }
 

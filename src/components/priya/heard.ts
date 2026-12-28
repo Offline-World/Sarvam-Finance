@@ -44,7 +44,7 @@ const FIXED: Record<string, number> = { डेढ: 1.5, ढाई: 2.5 };
 const ONE = new Set(["a", "an", "one", "एक", "ఒక"]);
 
 /** One spelling for each word: no nukta, no joiners, Western digits, no commas inside a number. */
-function plain(text: string): string {
+export function plain(text: string): string {
   return text
     .normalize("NFC")
     .toLowerCase()
@@ -66,7 +66,7 @@ function split(text: string): string[] {
 }
 
 /** Each amount in the words, in order, and the words that belong to none. */
-function amountsIn(text: string): { amounts: number[]; rest: string[] } | null {
+export function amountsIn(text: string): { amounts: number[]; rest: string[] } | null {
   const words = split(text);
   const amounts: number[] = [];
   const rest: string[] = [];
