@@ -155,3 +155,16 @@ export function savingChoices(app: AppState, state: MoneyState, chosen: Readonly
   ];
   return { recommended, ideas, kept, total: kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0) };
 }
+
+/** The plan as it would be without the savings the person has added to it. */
+export function withoutSavings(app: AppState): MoneyState {
+  return moneyState({ ...app, kept: [] });
+}
+
+/** Whether a goal that would never have been reached gets a date. */
+export function goalsGetDates(before: SavingForecast, after: SavingForecast): boolean {
+  return (
+    (!before.reserveFullOn && !!after.reserveFullOn) ||
+    after.goals.some(({ id, reachedOn }) => reachedOn && !before.goals.find((goal) => goal.id === id)?.reachedOn)
+  );
+}

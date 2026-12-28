@@ -1,22 +1,25 @@
 "use client";
 
+import { SquareLock02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
 import type { TextKey } from "@/i18n";
 import { ownPaper, readPayslipFile, samplePaper } from "../app/payslip";
-import { PaperReview, type OwnFile } from "../app/paper-review";
+import { PaperReview } from "../app/paper-review";
 import { hideToast, update, updateIn, type BusinessPaper, type Paper } from "../app/store";
 import { Button, FileButton } from "../app/ui";
 import { useApp } from "../app/use-app";
 import { paperNames } from "../dispatch/order";
 import { businessPaper, deleteBusinessPaper, readBusinessFile, sampleBusinessPaper } from "./business-papers";
 import { BusinessReview } from "./business-review";
-import { Cupboard, fileOf, filesFor, isBusinessFile, papersIn, tickedOnly, type FileKind } from "./cupboard";
+import { Cupboard, fileOf, filesFor, hasSample, isBusinessFile, PaperSteps, papersIn, tickedOnly, type FileKind } from "./cupboard";
+import type { OwnFile } from "./paper-frame";
 import { deletePayout, payoutPaper, payoutTitle, samplePayoutPaper, type PayoutPaper } from "./payout-papers";
 import { PayoutReview } from "./payout-review";
 
 type Trouble = Exclude<Awaited<ReturnType<typeof readPayslipFile>>, object>;
 
-const helpFor = { me: "papersHelp", delivery: "payoutHelp", business: "bizHelp" } as const;
+const helpFor = { me: "paperLead", delivery: "payoutHelp", business: "bizHelp" } as const;
 
 const troubles: Record<Trouble, TextKey> = {
   unsupported_type: "readWrongType",
@@ -83,6 +86,9 @@ export function PapersPage() {
   const read = async (file: File, kind: FileKind) => {
     const current = (work.current = new AbortController());
     setTrouble(null);
+    setSeenId(null);
+    // Its file opens, so what is happening and the way to stop it are in one place.
+    setOpenFile(kind);
     setReading({ file, kind });
     try {
       const result =
@@ -94,7 +100,6 @@ export function PapersPage() {
       if (current.signal.aborted) return;
       if (typeof result === "string") {
         setTrouble({ file, kind, why: result });
-        setOpenFile(kind);
       } else if (result.kind === "payout_statement") add(payoutPaper(result), file);
       else add("orderNumber" in result ? businessPaper(result.kind, file.name, result) : ownPaper(file.name, result), file);
     } catch (error) {
@@ -119,16 +124,29 @@ export function PapersPage() {
       draft.papers = draft.papers.filter(({ id }) => id !== paper.id);
     }, t("paperDeleted"));
   };
+  const addSample = (kind: FileKind) => {
+    if (kind === "payout") add(samplePayoutPaper());
+    else if (isBusinessFile(kind)) add(sampleBusinessPaper(kind, t("bizSampleTitle", { p: t(paperNames[kind]) })));
+    else add(samplePaper());
+  };
   const inside = papersIn(app, openFile);
   const ticked = tickedOnly(app, openFile);
   const business = openFile !== null && isBusinessFile(openFile);
   /** Every paper but a payslip or tax return is worded as a paper, not as numbers. */
   const asPaper = business || openFile === "payout";
   return (
-    <div className="page stack">
-      <div className="page-head">
-        <h1>{t("papers")}</h1>
-        <p className="lead">{t(helpFor[app.role])}</p>
+    <div className="page papers">
+      <div className="papers-head">
+        <div>
+          <h1>{t("paperTitle")}</h1>
+          <p className="lead">{t(helpFor[app.role])}</p>
+        </div>
+        <p className="papers-kept">
+          <HugeiconsIcon icon={SquareLock02Icon} size={32} strokeWidth={2} aria-hidden="true" className="icon" />
+          <span>
+            {t("paperKept")} <span>{t("paperSayYes")}</span>
+          </span>
+        </p>
       </div>
       <Cupboard
         view={view}
@@ -139,6 +157,8 @@ export function PapersPage() {
           setSeenId(null);
           setOpenFile(kind);
         }}
+        onFile={(file, kind) => void read(file, kind)}
+        onSample={addSample}
       >
         {inside.length === 0 ? (
           <p>{ticked.length > 0 ? t("fileTickedHelp", { n: ticked.join(", ") }) : t("noPapers")}</p>
@@ -190,27 +210,16 @@ export function PapersPage() {
           <FileButton disabled={reading !== null} onFile={(file) => void read(file, openFile ?? "payslip")}>
             {t("addPaper")}
           </FileButton>
-          {app.mode === "sample" && openFile === "payslip" && (
-            <Button disabled={reading !== null} onClick={() => add(samplePaper())}>
-              {t("addSample")}
-            </Button>
-          )}
-          {app.mode === "sample" && openFile === "payout" && (
-            <Button disabled={reading !== null} onClick={() => add(samplePayoutPaper())}>
-              {t("bizAddSample")}
-            </Button>
-          )}
-          {app.mode === "sample" && business && (
-            <Button
-              disabled={reading !== null}
-              onClick={() => add(sampleBusinessPaper(openFile, t("bizSampleTitle", { p: t(paperNames[openFile]) })))}
-            >
-              {t("bizAddSample")}
+          {openFile && hasSample(app, openFile) && (
+            <Button disabled={reading !== null} onClick={() => addSample(openFile)}>
+              {t(openFile === "payslip" ? "addSample" : "bizAddSample")}
             </Button>
           )}
         </div>
         <p className="muted small">{t("fileNote")}</p>
       </Cupboard>
+      {/* With one file there is room for them on the wall beside it. */}
+      {filesFor(app).length > 1 && <PaperSteps view={view} />}
     </div>
   );
 }

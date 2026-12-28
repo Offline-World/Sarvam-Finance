@@ -1,0 +1,130 @@
+/* Checking one paper: the boxes, with the paper itself above them on a phone and beside them where there is room. */
+
+.paper-page .back {
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+
+.paper-page h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 4.25rem);
+}
+
+.paper-page h1:focus {
+  outline: none;
+}
+
+html:not(:lang(en)) .paper-page h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.7vw, 3.25rem);
+}
+
+.paper-page .page-head {
+  margin-bottom: clamp(16px, 1.8vw, 28px);
+}
+
+/* Green for what now counts, always with a tick and words. */
+.paper-page [data-ready] .lead {
+  display: flex;
+  gap: 10px;
+  max-width: none;
+  padding: 14px 18px;
+  border-radius: 6px;
+  background: var(--good-soft);
+  font-weight: 600;
+}
+
+.paper-page [data-ready] .lead .icon {
+  margin-top: 2px;
+  color: var(--good);
+}
+
+.paper-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.paper-page .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+
+.paper-original > summary {
+  min-height: 44px;
+}
+
+@media (min-width: 900px) {
+  .paper-columns {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(20px, 2.4vw, 56px);
+  }
+
+  .paper-original {
+    position: sticky;
+    top: 24px;
+    order: 1;
+  }
+}
+
+.payslip {
+  padding: clamp(14px, 1.8vw, 32px);
+  border-bottom: 12px double var(--sign-line);
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.payslip > div {
+  padding: clamp(18px, 2vw, 32px);
+  border-radius: 2px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.payslip-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.payslip-line b {
+  text-align: right;
+}
+
+.payslip-line[data-hard] b {
+  filter: blur(1.2px);
+}
+
+.payslip figcaption {
+  margin-top: 14px;
+}
+
+.paper-file :is(iframe, img) {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.paper-file iframe {
+  height: min(78svh, 760px);
+}
+
+.paper-file figcaption {
+  margin-top: 10px;
+}
+
+/* "Did the buyer sign it?" on a delivery proof. */
+.signed-question {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.signed-question legend {
+  padding: 0;
+  font-weight: 600;
+}
