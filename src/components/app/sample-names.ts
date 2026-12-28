@@ -58,6 +58,7 @@ export function shownApp(app: AppState): AppState {
   return {
     ...app,
     core: withSampleNames(app.core, language),
+    billsBefore: app.billsBefore?.map((then) => ({ ...then, recurring: then.recurring.map((bill) => ({ ...bill, name: sampleName(bill.name, language) })) })),
     kept: app.kept.map((cut) => ({ ...cut, name: sampleName(cut.name, language) })),
     orders: app.orders.map((order) => ({ ...order, papers: order.papers.map((paper) => ({ ...paper, owner: sampleName(paper.owner, language) })) })),
   };
