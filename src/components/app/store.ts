@@ -293,6 +293,11 @@ export function useStorageTrouble(): StorageTrouble | null {
   return useSyncExternalStore(subscribe, getStorageTrouble, () => null);
 }
 
+/** Whether a role shows the person's own numbers, whether or not it is the one that is open. */
+export function hasOwnNumbers(role: ShownRole): boolean {
+  return (role === current().role ? current() : load(role).state).mode === "own";
+}
+
 /** Open another role's numbers, and remember the choice. The language stays the same. */
 export function switchRole(role: ShownRole) {
   const { role: from, language } = current();
