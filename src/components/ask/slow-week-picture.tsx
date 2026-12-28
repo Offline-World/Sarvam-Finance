@@ -5,6 +5,7 @@ import { formatMoney } from "@/i18n";
 import { compareSlowWeek } from "@/lib/money/slow-week";
 import type { MoneyState } from "@/lib/money/types";
 import type { AppView } from "../app/use-app";
+import { SignalMark } from "./signal-mark";
 
 /** The same weeks twice: as usual, and with one small payout. Sliding along them reads out any day. */
 export function SlowWeekPicture({ drop, state, view: { t, date } }: { drop?: number; state: MoneyState; view: AppView }) {
@@ -61,6 +62,7 @@ export function SlowWeekPicture({ drop, state, view: { t, date } }: { drop?: num
           </div>
         ))}
       </div>
+      <SignalMark safe={week.bufferNeeded <= 0} t={t} />
       {week.bufferNeeded > 0 && <p><strong>{t("picNeeds", { a: formatMoney(week.bufferNeeded) })}</strong></p>}
     </figure>
   );
