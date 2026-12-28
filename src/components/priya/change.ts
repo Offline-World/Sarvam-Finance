@@ -35,6 +35,7 @@ const MEANINGS: [(line: PlanLine) => boolean, RegExp][] = [
   [({ kind }) => kind === "minimum", /minimum|మినిమమ్|मिनिमम|कम से कम/],
   [({ id }) => id === "salary", /salary|\bpay\b|income|increment|hike|జీతం|జీతా|శాలరీ|सैलरी|वेतन|तनख/],
   [({ name }) => /^(rent|అద్దె|किराया)/i.test(name), /\brent\b|అద్దె|किराय/],
+  [({ id }) => id === "power", /electric|internet|wi-?fi|\bcurrent bill\b|broadband|కరెంట|విద్యుత్|ఇంటర్నెట్|वाईफाई|बिजली|इंटरनेट/],
   [({ name }) => /emi/i.test(name), /\bemis?\b|emi|ఈఎంఐ|ईएमआई|వాయిదా|किस्त/],
   [({ id }) => id === "groceries", /grocer|vegetable|కిరాణా|కూరగాయ|राशन|सब्जी|सब्ज़ी/],
   [({ id }) => id === "transport", /travel|transport|petrol|\bauto\b|\bbus\b|ప్రయాణ|రవాణా|పెట్రోల్|ఆటో|पेट्रोल|आने.?जाने|सफर/],

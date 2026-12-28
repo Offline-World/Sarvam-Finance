@@ -3,10 +3,16 @@ import type { Language } from "@/i18n";
 import type { MessageKey } from "@/i18n/messages";
 import { translate } from "@/i18n/translate";
 import { recordingToText, startRecording, type Recording } from "@/voice/recorder";
-import { VoiceError, type ListenResult } from "@/voice/shared";
+import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
 
-/** Record a question and write it down. The person can correct the words before sending them. */
-export function useDictation(language: Language, { short = false } = {}) {
+const writeDown = (audio: Blob, language: Language, signal: AbortSignal) => recordingToText(audio, language, signal);
+type Write<T> = (audio: Blob, language: Language, signal: AbortSignal) => Promise<T>;
+
+/** Record a question and write it down, or do something else with it through `write`. The person can correct the words before sending them. */
+export function useDictation<T = Awaited<ReturnType<typeof writeDown>>>(
+  language: Language,
+  { write = writeDown as unknown as Write<T>, onFail }: { write?: Write<T>; onFail?: (code: VoiceErrorCode) => void } = {},
+) {
   const [note, setNote] = useState<MessageKey | null>(null);
   const recording = useRef<Recording | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -18,7 +24,7 @@ export function useDictation(language: Language, { short = false } = {}) {
   }, []);
   useEffect(() => cancel, [cancel]);
 
-  const start = async (): Promise<ListenResult | void> => {
+  const start = async (): Promise<T | void> => {
     const { signal } = (work.current = new AbortController());
     try {
       setNote(null);
@@ -32,13 +38,15 @@ export function useDictation(language: Language, { short = false } = {}) {
       recording.current = null;
       if (!audio || signal.aborted) return;
       setNote("status.understanding");
-      const heard = await recordingToText(audio, language, signal, short);
+      const heard = await write(audio, language, signal);
       setNote("status.checkText");
       return heard;
     } catch (error) {
       if (signal.aborted) return;
       if (!(error instanceof VoiceError)) console.error("Dictation failed", error);
-      setNote(`error.${error instanceof VoiceError ? error.code : "general"}`);
+      const code = error instanceof VoiceError ? error.code : "general";
+      setNote(`error.${code}`);
+      onFail?.(code);
     }
   };
 

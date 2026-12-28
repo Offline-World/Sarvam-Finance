@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { redis } from "./redis";
-import { BudgetError, listeningCost, mostTokenCost, openPurse, readingCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
+import { BudgetError, dictateCost, listeningCost, mostTokenCost, openPurse, readingCost, reserve, speakingCost, spendingLimit, tokenCost } from "./live";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./redis", () => ({ redis: vi.fn() }));
@@ -15,6 +15,7 @@ describe("the limit on one laptop", () => {
     expect(tokenCost("deepseekv4.1-flash-1214", 1_000_000, 0)).toBeCloseTo(16.52);
     expect(tokenCost("sarvam-105b", 0, 1_000_000)).toBeCloseTo(29.5);
     expect(listeningCost(60)).toBeCloseTo(0.5782);
+    expect(dictateCost(60)).toBeCloseTo(0.59);
     expect(speakingCost("bulbul:v4-flash", 1_000)).toBeCloseTo(2.36);
     expect(() => tokenCost("new-model", 1, 1)).toThrow("No price");
   });

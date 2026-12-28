@@ -60,6 +60,7 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `POST /api/agent/tools` | Tool name and arguments | Result calculated on the fixed sample without calling a model |
 | `GET /api/agent/listen` | No request body | Voice capability status |
 | `POST /api/agent/listen` | Multipart audio and language selection | Transcript and detected language, or a typed error |
+| `POST /api/agent/tell` | Multipart audio and language selection | The words heard, and the plan answers whose figures are also in those words, or a typed error |
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
 | `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |
