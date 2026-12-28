@@ -3,6 +3,7 @@ import { SarvamAIClient, SarvamAIError } from "sarvamai";
 import { reserve, translationCost } from "../agent/live";
 import { formatDate } from "../i18n/format";
 import { toSarvamCode, type Language } from "../i18n/languages";
+import { counted } from "../status/usage";
 import { VoiceError } from "./shared";
 
 const REMINDER = "Hello. This is a friendly payment reminder. Please note the amount and due date.";
@@ -29,10 +30,10 @@ async function translateReminder(language: Language, signal: AbortSignal): Promi
   const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
   const abortSignal = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
   try {
-    const reply = await client.text.translate({
+    const reply = await counted("translate", () => client.text.translate({
       input: REMINDER, source_language_code: "en-IN", target_language_code: toSarvamCode(language, "standard"),
       model: "sarvam-translate:v1",
-    }, { abortSignal });
+    }, { abortSignal }));
     await settle(cost);
     const text = typeof reply.translated_text === "string" ? reply.translated_text.trim() : "";
     if (!text || text.length > MAX_TRANSLATED_LENGTH || /[\p{N}₹]/u.test(text)) throw new Error("Sarvam returned invalid reminder wording.");

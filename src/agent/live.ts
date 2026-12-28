@@ -9,7 +9,7 @@ export function liveEnabled(): boolean {
 }
 
 /** The most the app may spend, in rupees including GST. One Sarvam credit is ₹1. Raise it to switch AI back on. */
-const LIMITS = {
+export const LIMITS = {
   /** Shared by everyone who opens the live site. */
   hosted: 300,
   /** Each laptop counts its own. */

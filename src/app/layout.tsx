@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "./fonts";
 import "./globals.css";
+import { StatusPulse } from "@/components/status/pulse";
 
 const description = "See what comes in, what goes out, and how much you can safely save every month. Just ask aloud, in your own language.";
 
@@ -18,7 +19,10 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <StatusPulse />
+      </body>
     </html>
   );
 }

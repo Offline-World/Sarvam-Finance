@@ -1,6 +1,7 @@
 import "server-only";
 import { PDFDocument } from "pdf-lib";
 import { readingCost, reserve } from "../agent/live";
+import { counted } from "../status/usage";
 import { inspectDocumentBytes } from "./hash";
 import { mapPayslipExtract, mapTaxReturnExtract, type RawExtractPayload } from "./map-extraction";
 import { figuresFrom, type Figure, type TaxFigure } from "./payslip-figures";
@@ -41,12 +42,12 @@ export async function readPayslip(bytes: Uint8Array, mimeType: string, signal?: 
   const settle = await reserve(readingCost(pages));
   const startedAt = performance.now();
   try {
-    const { results } = await extractDocumentWithSarvam({
+    const { results } = await counted("document", () => extractDocumentWithSarvam({
       bytes, mimeType: file.mimeType, language: "en",
       // The real name can hold the person's name, and Sarvam doesn't need it.
       fileName: file.mimeType === "application/pdf" ? "paper.pdf" : `paper.${file.mimeType.split("/")[1]}`,
       schema: PAPER_EXTRACT_SCHEMA, instructions: PAPER_EXTRACT_INSTRUCTIONS, signal,
-    });
+    }));
     const { usage, ...payload } = results as RawExtractPayload & { usage?: { pages_succeeded?: number } };
     if (typeof usage?.pages_succeeded === "number") await settle(readingCost(usage.pages_succeeded));
     console.info("Sarvam read a paper", { kind: payload.result?.documentKind, pages, usage, durationMs: Math.round(performance.now() - startedAt) });

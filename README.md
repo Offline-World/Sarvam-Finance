@@ -235,6 +235,20 @@ For a local, single-server demo, set these variables in `.env.local` and restart
 
 The app reserves spend before calling Sarvam. The limit is ₹300 on the hosted site and ₹75 per laptop, including GST. Local spending is recorded in `.data/sarvam-spend.json`. On Vercel, connect shared Redis using `KV_REST_API_URL` and `KV_REST_API_TOKEN` and seed the `sarvam-spend` key with the spend already incurred for the demo. Paid calls stop if the hosted total is missing, unavailable, or would exceed the limit. The price table in `src/agent/live.ts` also expires after January 31, 2027.
 
+## Private status page
+
+`/status` is for whoever runs the site. It refreshes every 5 seconds and shows whether the site, Redis and the MCP server answer, the tabs open now, views, AI questions, response time, tokens by model, recent failures by code, and the rupees spent of the limit. It isn't linked from anywhere, and search engines are told to leave it out.
+
+| | |
+| --- | --- |
+| **Switch it on** | Set `STATUS_KEY` on the server to at least 16 random characters and deploy again. Open `/status` and type the key once. It is sent in a header, and only that browser tab keeps it |
+| **Switch it off** | Remove `STATUS_KEY` and deploy again. The page and `/api/status` then answer 404. Visits are still counted |
+| **Stop counting visits** | Remove `<StatusPulse />` from `src/app/layout.tsx` |
+| **What a visit is** | A page name from a fixed list, the role, and a random number that lives only in the open page. No cookie, name, amount, question or address. Do Not Track and Global Privacy Control are respected. The [Privacy page](src/app/privacy/page.tsx) says the same |
+| **Where it is kept** | The same Redis, under `status:`, for 14 days. The spending total is only ever read |
+
+Upstash bills a script as one command plus one for each command inside it. A page view costs 4 commands, each further minute on a page 3, a request that uses AI 3, and each refresh of the status page 1. Counting stops for the day at 2,500 pulses or 1,500 AI records, so it can't use up the free plan that the spending total also needs.
+
 ## Demo scope
 
 - The app ships with synthetic plans, a sample payslip, and sample business papers. Plans and chat history are saved in the browser. For live Ask, the server receives the current plan and confirmed pay or tax fields. The model receives question text, limited conversation context, a plan index, and the tool facts it requests.

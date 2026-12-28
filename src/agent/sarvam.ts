@@ -1,6 +1,7 @@
 import "server-only";
 import { setTimeout as sleep } from "node:timers/promises";
 import { SarvamAIClient, SarvamAIError, type SarvamAI } from "sarvamai";
+import { counted } from "../status/usage";
 import { mostTokenCost, reserve, tokenCost } from "./live";
 
 const TIMEOUT_MS = 12_000;
@@ -43,8 +44,11 @@ export async function completeWithSarvam(request: ChatRequest, context: CallCont
     try {
       abortSignal.throwIfAborted();
       settle = await (context.reserve ?? reserve)(mostTokenCost(request.model, [request.messages, request.tools], request.max_tokens));
-      const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) =>
-        client.chat.completionsV2({ ...request, stream: false }, { abortSignal }));
+      const response = await counted(
+        request.model,
+        () => withinTime(abortSignal, context.timeoutMs, (abortSignal) => client.chat.completionsV2({ ...request, stream: false }, { abortSignal })),
+        (reply) => ({ input: reply?.usage?.prompt_tokens, output: reply?.usage?.completion_tokens }),
+      );
       const usage = response?.usage;
       if (usage) await settle(tokenCost(request.model, usage.prompt_tokens, usage.completion_tokens));
       const choice = response?.choices?.[0];
@@ -98,11 +102,11 @@ export async function rankWithPrism(text: string, criteria: Record<string, strin
   try {
     abortSignal.throwIfAborted();
     settle = await (context.reserve ?? reserve)(mostTokenCost("sarvam-prism", [text, criteria], 0));
-    const response = await withinTime(abortSignal, context.timeoutMs, (abortSignal) => client.decisions.create({
+    const response = await counted("sarvam-prism", () => withinTime(abortSignal, context.timeoutMs, (abortSignal) => client.decisions.create({
       model: "sarvam-prism",
       state: text,
       questions: { route: { type: "choice", criteria } },
-    }, { abortSignal }));
+    }, { abortSignal })), (reply) => ({ input: reply?.usage?.input_tokens, output: reply?.usage?.output_tokens }));
     if (response.usage) await settle(tokenCost("sarvam-prism", response.usage.input_tokens, 0));
     console.info("Sarvam decision", {
       ...log,
