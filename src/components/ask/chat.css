@@ -375,9 +375,14 @@
     white-space: nowrap;
   }
 
-  .chat-top .chat-numbers {
-    max-width: 6.5em;
-    white-space: normal;
-    text-align: end;
+  .chat .chat-top {
+    flex-wrap: wrap;
+  }
+
+  /* On its own line, so the title stays whole. */
+  .chat .chat-top .chat-numbers {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    text-align: start;
   }
 }
