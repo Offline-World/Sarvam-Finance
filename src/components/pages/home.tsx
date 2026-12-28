@@ -31,7 +31,7 @@ export function HomePage() {
       </header>
       <main>
         <StorageNotice />
-        <HeroStory t={t} />
+        <HeroStory key={language} t={t} language={language} onTry={() => setEditing(true)} />
 
         <StationHero view={view} t={t} onOwn={() => setEditing(true)} />
 

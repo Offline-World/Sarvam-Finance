@@ -1,311 +1,319 @@
-/* One screen that stays while the page scrolls under it, just long enough for the coins to stack. */
+/* The first screen: a name board with the question, beside an upright stage for his picture and his film. */
 
 .hero {
-  height: 160svh;
-}
-
-.hero-view {
-  /* The height of the home page header, which lies over the top of this view until it scrolls away. */
+  /* The height of the home page header, which lies over the top of this screen. */
   --bar: 80px;
-  /* The platform edge and the floor behind it, along the bottom of the view. */
-  --platform: 64px;
   box-sizing: border-box;
-  position: sticky;
-  top: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.15fr) auto;
   align-items: center;
-  gap: clamp(24px, 4vw, 64px);
-  height: 100svh;
-  overflow: hidden;
-  padding: var(--bar) var(--side) var(--platform);
+  justify-content: center;
+  gap: clamp(24px, 5vw, 80px);
+  min-height: min(100svh, 920px);
+  padding: calc(var(--bar) + 28px) var(--side) 28px;
+  border-bottom: 12px double #111111;
 }
 
-/* The platform. It lies over the scene, so the stacks come up from behind its edge. */
-.hero-view::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1;
-  height: var(--platform);
-  background: linear-gradient(#111111 0 4px, #ffc80a 0 20px, #111111 0 24px, var(--floor) 0);
-  content: "";
-}
-
-/* The name board of the station, on its two posts. */
 .hero-words {
-  position: relative;
-  padding: 40px 40px 32px;
+  max-width: 760px;
+  padding: clamp(28px, 3.4vw, 48px);
   border: 4px solid #111111;
   border-radius: 4px;
   background: #ffc80a;
   color: #111111;
 }
 
-.hero-words::before,
-.hero-words::after {
-  position: absolute;
-  top: calc(100% + 4px);
-  width: 16px;
-  height: 50svh;
-  background: #111111;
-  content: "";
-}
-
-.hero-words::before {
-  left: 48px;
-}
-
-.hero-words::after {
-  right: 48px;
-}
-
-.hero-beats {
-  display: grid;
-  margin-bottom: 32px;
-}
-
-/* Both beats share one place, so one can fade into the other. */
-.hero-beat {
-  grid-area: 1 / 1;
-  align-self: end;
-}
-
-.hero :is(h1, h2) {
+.hero h1 {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(3rem, 1rem + 4.6vw, 5.5rem);
+  font-size: clamp(2.9rem, 1rem + 4.4vw, 5.5rem);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 0.95;
   text-wrap: balance;
 }
 
-/* Larger, so the name fills the board as well as the longer first line does. */
-.hero h2 {
-  font-size: clamp(4rem, 1rem + 6.4vw, 7.25rem);
-}
-
-.hero :is(h1, h2):is(:lang(hi), :lang(te), :lang(ta), :lang(kn), :lang(ml), :lang(bn), :lang(gu), :lang(pa), :lang(or), :lang(mr)) {
-  line-height: 1.3;
+.hero h1:is(:lang(hi), :lang(te)) {
+  font-size: clamp(2.4rem, 1rem + 3.4vw, 4.25rem);
   letter-spacing: 0;
+  line-height: 1.25;
 }
 
 .hero p {
-  max-width: 38ch;
-  margin: 16px 0 0;
+  max-width: 40ch;
+  margin: 18px 0 0;
   font-size: 1.25rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
 
-.hero-scene {
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-top: 28px;
+}
+
+.hero-watch {
+  gap: 12px;
+}
+
+.hero .hero-watch small {
+  color: inherit;
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.hero-skip {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* The shape of the film, so nothing moves when it starts. */
+.hero-stage {
   position: relative;
-  container-type: size;
-  align-self: end;
-  width: 100%;
-  height: min(100svh - var(--bar) - var(--platform), 720px);
+  box-sizing: border-box;
+  height: min(100svh - var(--bar) - 64px, 720px);
+  min-height: 440px;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 4px solid #111111;
+  border-radius: 4px;
+  background: #ffc80a;
 }
 
-.hero-scene img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-/* The floor the stacks stand on. Narrower on a short screen, so it never grows taller than the scene. */
-.hero-pile {
+.hero-stage video,
+.hero-picture,
+.hero-after {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: min(100%, 100cqh);
-  aspect-ratio: 1400 / 788;
-  translate: -50%;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
 }
 
-/* His height is 1.7 times the pile's, which is the scene's height. The platform covers where he is cut off. */
+.hero-stage video {
+  background: #161616;
+  object-fit: contain;
+}
+
+.hero-picture {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 .hero-man {
   position: absolute;
-  bottom: -2%;
-  left: 0;
-  width: 52.5%;
+  bottom: 0;
+  left: 2%;
+  width: auto;
+  height: 94%;
 }
 
-.hero-man > div {
-  position: absolute;
-  inset: 0;
-}
-
-.hero-stack,
 .hero-coin {
   position: absolute;
-  inset: 0;
-}
-
-/* The layer is as big as the pile, so that its moves are percentages of it. */
-.hero-coin {
-  z-index: 1;
-  pointer-events: none;
-  will-change: transform;
-}
-
-/* As wide as the top of a stack. It hangs on its centre. */
-.hero-coin-body {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 23.6%;
-  translate: -50% -50%;
-  will-change: transform;
-}
-
-/* Hanging in the air: a very slight drift, by a part of the coin's own size, so a near one moves more. */
-.hero-coin-loose {
+  top: 9%;
+  right: 6%;
+  width: 17%;
+  height: auto;
   animation: hero-hang 3.2s ease-in-out infinite alternate;
 }
 
-.hero-coin:nth-child(2n) .hero-coin-loose {
+.hero-coin:nth-child(2) {
+  top: 24%;
+  right: 24%;
+  width: 12%;
   animation-duration: 2.7s;
 }
 
-.hero-coin:nth-child(3n) .hero-coin-loose {
+.hero-coin:nth-child(3) {
+  top: 35%;
+  right: 5%;
+  width: 14%;
   animation-duration: 3.9s;
 }
 
 @keyframes hero-hang {
   to {
-    translate: 0 -5%;
+    translate: 0 -10%;
   }
 }
 
-.hero-coin-body > div + div {
+.hero-tags {
   position: absolute;
-  inset: 0;
+  right: 4%;
+  bottom: 5%;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
 }
 
-.hero-coin img {
-  filter: drop-shadow(0 18px 18px #11111133);
-}
-
-.hero-tag {
-  position: absolute;
-  z-index: 2;
-  padding: 8px 16px;
+.hero-tags > span {
+  padding: 6px 12px;
   border-radius: 2px;
-  /* The dark line is the gap between the two halves of a flap. */
-  background: linear-gradient(transparent calc(50% - 0.5px), #000000 0 calc(50% + 0.5px), transparent 0) #161616;
-  box-shadow: 0 4px 12px #11111133;
+  background: #161616;
   color: #f5f2e8;
   font-family: var(--display);
-  font-size: 1.25rem;
+  font-size: clamp(1rem, 2.4svh, 1.25rem);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.hero-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border: 4px solid #ffc80a;
+  border-radius: 50%;
+  background: #111111;
+  color: #ffc80a;
+  translate: -50% -50%;
+  transition: scale 0.15s;
+}
+
+.hero-picture:hover .hero-play {
+  scale: 1.08;
+}
+
+.hero-play > span {
+  display: none;
+}
+
+.hero-play svg {
+  width: 40px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.hero-after {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  overflow-y: auto;
+  padding: clamp(20px, 3vw, 36px);
+  background: #161616e6;
+  color: #f5f2e8;
+}
+
+.hero-after p {
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+}
+
+.hero-after .station-button {
+  background: #ffc80a;
+  color: #111111;
 }
 
 @media (max-width: 899px) {
-  .hero-view {
+  .hero {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: start;
     gap: 0;
-    padding-bottom: 0;
-  }
-
-  /* No room for posts: the board is the platform, across the whole screen, and the stacks stand on it. */
-  .hero-view::after,
-  .hero-words::before,
-  .hero-words::after {
-    display: none;
+    min-height: 0;
+    padding: var(--bar) 0 0;
   }
 
   .hero-words {
-    z-index: 1;
-    margin-inline: calc(-1 * var(--side));
-    padding: 24px var(--side) 32px;
-    border-width: 4px 0 0;
-    border-bottom: 12px double #111111;
+    display: contents;
+  }
+
+  /* On a phone the question comes first, then the stage, which is the play button, then the way past it. */
+  .hero :is(h1, .hero-words > p, .hero-actions) {
+    padding-inline: var(--side);
+    background: #ffc80a;
+    color: #111111;
+  }
+
+  .hero h1 {
+    padding-top: 22px;
+    font-size: clamp(2.5rem, 1rem + 7.4vw, 4.25rem);
+  }
+
+  .hero h1:is(:lang(hi), :lang(te)) {
+    font-size: clamp(1.9rem, 1rem + 4.6vw, 3.25rem);
+  }
+
+  .hero-words > p {
+    max-width: none;
+    margin: 0;
+    padding-block: 10px 18px;
+    font-size: 1.0625rem;
+  }
+
+  .hero-stage {
+    order: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: calc(100svh - 120px);
+    border-width: 4px 0;
     border-radius: 0;
+    background: var(--page);
   }
 
-  .hero-beats {
-    margin-bottom: 24px;
+  .hero-actions {
+    order: 2;
+    margin: 0;
+    padding-block: 10px;
   }
 
-  .hero-scene {
-    grid-row: 1;
-    height: 100%;
-  }
-
-  /* Into the margins at the sides, so that he is as large as a phone allows. */
-  .hero-pile {
-    width: min(106%, 100cqh);
-  }
-
-  .hero-coin[data-spare] {
+  /* The stage is the button here, so it says what it does. */
+  .hero .hero-watch {
     display: none;
   }
 
-  .hero :is(h1, h2) {
-    font-size: clamp(2.75rem, 1rem + 7.6vw, 4.5rem);
+  .hero-play {
+    grid-auto-flow: column;
+    gap: 10px;
+    top: auto;
+    bottom: 5%;
+    left: var(--side);
+    width: auto;
+    height: 56px;
+    padding: 0 22px 0 16px;
+    border-radius: 999px;
+    translate: none;
   }
 
-  .hero p {
-    font-size: 1rem;
+  .hero-play svg {
+    width: 24px;
   }
 
-  .hero-tag {
-    padding: 4px 10px;
-    font-size: 0.9375rem;
+  .hero-play > span {
+    display: inline;
+    font-family: var(--display);
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .hero-tags {
+    bottom: 19%;
   }
 }
 
-/* No travelling and no fading: both beats one after the other, him relieved, and the coins already stacked. */
-@media (prefers-reduced-motion: reduce), (scripting: none) {
-  .hero {
-    height: auto;
-  }
-
-  .hero-view {
-    position: relative;
-    height: auto;
-    padding-block: calc(var(--bar) + 24px) var(--platform);
-  }
-
-  .hero-beat {
-    grid-area: auto;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .hero-beat + .hero-beat {
-    margin-top: 32px;
-  }
-
-  .hero-coin,
-  .hero-tag {
-    display: none;
-  }
-
-  .hero-scene {
-    container-type: normal;
-    height: auto;
-    /* As much of him as stands above the pile. */
-    padding-top: 39%;
-  }
-
-  .hero-pile {
-    position: relative;
-    bottom: auto;
-    width: 100%;
-  }
-
-  .hero-man > div {
-    opacity: 1 !important;
-  }
-
-  .hero-stack > div {
-    transform: none !important;
+@media (prefers-reduced-motion: reduce) {
+  .hero-coin {
+    animation: none;
   }
 }
