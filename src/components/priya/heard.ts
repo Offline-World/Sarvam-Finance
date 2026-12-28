@@ -182,8 +182,8 @@ export function readAmount(text: string): Heard {
   return amount <= MOST ? amount : null;
 }
 
-const EVERY_DAY = /\b(daily|(a|per|each|every) ?day)\b|రోజు|रोज|दिन/;
-const EVERY_WEEK = /\b(weekly|(a|per|each|every) ?week)\b|వార|हफ्त|सप्ताह/;
+export const EVERY_DAY = /\b(daily|(a|per|each|every) ?day)\b|రోజు|रोज|दिन/;
+export const EVERY_WEEK = /\b(weekly|(a|per|each|every) ?week)\b|వార|हफ्त|सप्ताह/;
 
 /** Everyday spending as an amount a month, also when they say "50 a day" or "వారానికి 500". */
 export function readSpending(text: string): Heard {
@@ -193,6 +193,59 @@ export function readSpending(text: string): Heard {
   if (EVERY_DAY.test(said)) return Math.round((amount * 365) / 12);
   if (EVERY_WEEK.test(said)) return Math.round((amount * 52) / 12);
   return amount;
+}
+
+/** A sentence in parts that each hold about one amount. `amountsIn` reads short answers, and gives up on "3,000, 2,500". */
+export function parts(said: string): string[] {
+  return said
+    .split(/[,.;:!?।\n]+(?=\s|$)/)
+    .filter((part) => part.trim())
+    .flatMap((part) => (amountsIn(part) ? [part] : part.split(/\s+and\s+|(?<=\d)\s+(?=\d)/i)));
+}
+
+const SCALE = "\\d|hundred|thousand|lakh|వంద|వందలు|వేలు|వేల|లక్ష|सौ|हजार|लाख";
+/** Signs that the amounts aren't separate things to add: a choice, a range, a correction, a price for each, or a length of time. */
+const NOT_A_LIST = [
+  /\bor\b|లేదా|(^|\s)या(\s|$)/,
+  new RegExp(`(${SCALE})\\s*(to|నుంచి|నుండి|से)\\s+(\\d|\\p{L}+ (${SCALE}))`, "u"),
+  /\b(wait|sorry|actually|i mean|rather)\b|కాదు|సారీ|सॉरी|मतलब/,
+  /\beach\b(?! (month|week|day))|\bapiece\b|ఒక్కో|చెరో|हर एक|प्रत्येक/,
+  /\d+ ?(days?|weeks?|months?|years?|రోజుల|వారాల|నెలల|दिन|हफ्त|महीने)/,
+];
+/** Smaller than this beside another amount is a count, as in "2 recharges of 350". */
+const LEAST = 10;
+
+/**
+ * An answer that can hold several amounts, added up: "350 for recharge and 500 for shopping". One amount is read as before.
+ * Null when they might not belong together, so Priya asks again.
+ */
+export function readTotal(text: string, { everyday = false } = {}): Heard {
+  const one = everyday ? readSpending(text) : readAmount(text);
+  if (one !== null) return one;
+  const said = plain(text);
+  if (NOT_A_LIST.some((sign) => sign.test(said))) return null;
+  const amounts: number[] = [];
+  for (const part of parts(text).flatMap((each) => each.split(/\s+(?:and|plus|और|మరియు|ఇంకా)\s+/i))) {
+    const found = amountsIn(part);
+    if (!found) return null;
+    const none = found.rest.some((word) => NONE.test(word));
+    // "Nothing else" is fine beside an amount. A "no" of its own takes something back.
+    if (none && (found.amounts.length > 0 || !saysNone(part))) return null;
+    const words = plain(part);
+    const [daily, weekly] = [everyday && EVERY_DAY.test(words), everyday && EVERY_WEEK.test(words)];
+    // Which of them is a day's?
+    if ((daily || weekly) && found.amounts.length > 1) return null;
+    amounts.push(...found.amounts.map((amount) => Math.round(daily ? (amount * 365) / 12 : weekly ? (amount * 52) / 12 : amount)));
+  }
+  if (amounts.length === 0 || (amounts.length > 1 && amounts.some((amount) => amount < LEAST))) return null;
+  const total = addUp(amounts);
+  return total <= MOST ? total : null;
+}
+
+/** The sum, or the total when it was said too: "350 and 500, so 850". */
+export function addUp(amounts: number[]): number {
+  const sum = amounts.reduce((all, amount) => all + amount, 0);
+  return amounts.length > 2 ? (amounts.find((amount) => amount * 2 === sum) ?? sum) : sum;
 }
 
 const ORDINALS = new Map<string, number>([
@@ -205,13 +258,16 @@ const ORDINALS = new Map<string, number>([
 ].map(([word, value]) => [plain(word), value]));
 const LAST_DAY = /\b(last (day|date)|end of|month end)\b|आखिरी|आखिर|महीने के अंत|నెలాఖరు|నెల చివర|చివరి (రోజు|తేదీ)/;
 
+/** What is left of 1st or 1వ once the number is split off. */
+const DAY_ENDING = /^(st|nd|rd|th|వ|न|न्|వన)$/;
+
 /** A day of the month, 1 to 31. The end of the month is 31, which the engine moves to a short month's last day. */
 export function readDay(text: string): number | null {
   const said = plain(text);
   if (LAST_DAY.test(said)) return 31;
   const words = split(said.replace(/\b20\d\d\b/g, " ")).flatMap((word) => {
     // 1వ and 1st are split into a number and an ending, which says nothing more.
-    if (/^(st|nd|rd|th|వ|न|न्|వన)$/.test(word)) return [];
+    if (DAY_ENDING.test(word)) return [];
     const nth = ORDINALS.get(word);
     return nth === undefined ? [word] : [String(nth)];
   });
@@ -224,6 +280,37 @@ export function readDay(text: string): number | null {
   if (!found || found.amounts.length !== 1) return null;
   const [day] = found.amounts;
   return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+}
+
+const DATE_WORD = /^(date|तारीख|తేదీ)/;
+
+/** Every day of the month a whole sentence could mean. Amounts such as "12 thousand" aren't days. */
+export function daysIn(text: string): number[] {
+  const days: number[] = LAST_DAY.test(plain(text)) ? [31] : [];
+  let run: string[] = [];
+  const close = (next = "") => {
+    // "A bike" isn't the first. "एक तारीख" is.
+    const filler = run.length === 1 && ONE.has(run[0]) && !DATE_WORD.test(next);
+    const day = run.length === 0 || filler || run.some(unitOf) ? null : readDay(run.join(" "));
+    if (day !== null) days.push(day);
+    run = [];
+  };
+  for (const word of split(text)) {
+    const last = ORDINALS.has(word) || (run.length > 0 && DAY_ENDING.test(word));
+    if (last || unitOf(word) || NUMBERS.has(word) || ONE.has(word) || /^\d+(\.\d+)?$/.test(word)) run.push(word);
+    else close(word);
+    if (last) close();
+  }
+  close();
+  return days;
+}
+
+/** Whether someone says they have none of something: "no EMIs". The "no, no" of a correction doesn't count. */
+export function saysNone(text: string): boolean {
+  const about = (word?: string) =>
+    word !== undefined && !NONE.test(word) && !unitOf(word) && !NUMBERS.has(word) && !ONE.has(word) && !/^\d|^(rupee|రూపాయ|रुप)/.test(word);
+  const words = split(text);
+  return words.some((word, i) => NONE.test(word) && (about(words[i - 1]) || about(words[i + 1])));
 }
 
 /** Words around a goal that aren't its name. */

@@ -1,11 +1,11 @@
-/* The first screen: a name board with the question, beside an upright stage for his picture and his film. */
+/* The first screen: a name board with the question, beside a wide stage for his picture and his film. */
 
 .hero {
   /* The height of the home page header, which lies over the top of this screen. */
   --bar: 80px;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   align-items: center;
   justify-content: center;
   gap: clamp(24px, 5vw, 80px);
@@ -26,7 +26,7 @@
 .hero h1 {
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(2.9rem, 1rem + 4.4vw, 5.5rem);
+  font-size: clamp(2.5rem, 1rem + 3.2vw, 4.25rem);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 0.95;
@@ -34,7 +34,7 @@
 }
 
 .hero h1:is(:lang(hi), :lang(te)) {
-  font-size: clamp(2.4rem, 1rem + 3.4vw, 4.25rem);
+  font-size: clamp(2.1rem, 1rem + 2.4vw, 3.25rem);
   letter-spacing: 0;
   line-height: 1.25;
 }
@@ -84,9 +84,9 @@
 .hero-stage {
   position: relative;
   box-sizing: border-box;
-  height: min(100svh - var(--bar) - 64px, 720px);
-  min-height: 440px;
-  aspect-ratio: 4 / 5;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 4px solid #111111;
   border-radius: 4px;
@@ -127,22 +127,22 @@
   position: absolute;
   top: 9%;
   right: 6%;
-  width: 17%;
+  width: 12%;
   height: auto;
   animation: hero-hang 3.2s ease-in-out infinite alternate;
 }
 
 .hero-coin:nth-child(2) {
   top: 24%;
-  right: 24%;
-  width: 12%;
+  right: 21%;
+  width: 8%;
   animation-duration: 2.7s;
 }
 
 .hero-coin:nth-child(3) {
   top: 35%;
-  right: 5%;
-  width: 14%;
+  right: 17%;
+  width: 9%;
   animation-duration: 3.9s;
 }
 
@@ -225,7 +225,17 @@
   color: #111111;
 }
 
-@media (max-width: 899px) {
+/* The written story can be longer than a wide stage is tall, so the stage grows with it. */
+.hero-stage[data-scene="words"] {
+  aspect-ratio: auto;
+}
+
+.hero-stage[data-scene="words"] .hero-after {
+  position: static;
+  height: auto;
+}
+
+@media (max-width: 1099px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -264,9 +274,7 @@
   .hero-stage {
     order: 1;
     width: 100%;
-    height: auto;
-    min-height: 0;
-    max-height: calc(100svh - 120px);
+    max-width: none;
     border-width: 4px 0;
     border-radius: 0;
     background: var(--page);
@@ -309,6 +317,24 @@
 
   .hero-tags {
     bottom: 19%;
+  }
+}
+
+/* A phone's stage is too short for both the coins and the tags. */
+@media (max-width: 599px) {
+  .hero-coin {
+    display: none;
+  }
+
+  .hero-tags {
+    top: 7%;
+    bottom: auto;
+    gap: 6px;
+  }
+
+  .hero-tags > span {
+    padding: 3px 10px;
+    font-size: 0.9375rem;
   }
 }
 

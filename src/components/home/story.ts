@@ -5,7 +5,7 @@ import { PHONE_PRICE, yearAfterPhone } from "./board-rows";
 import { dateOf, HIM, lowestDay, YEARS } from "./his-year";
 
 /**
- * His film, one file for each language, 4:5 and upright. Add a language here once its file is in public/story.
+ * His film, one file for each language, 16:9 and landscape. Add a language here once its file is in public/story.
  * Until then, the page tells the story in words.
  */
 export const FILMS: Partial<Record<Language, { src: string; seconds: number }>> = {};

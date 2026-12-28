@@ -30,6 +30,8 @@ const AFTER_INTRODUCTORY = 2;
 /** Nothing is sent after this. Check Sarvam's real prices before moving it. */
 const PRICES_ASSUMED_THROUGH = "2027-01-31";
 const SPEECH_TO_TEXT_PER_MINUTE = 0.49;
+/** Read from docs.sarvam.ai on 28 December 2026. No extra charge is listed for `output_rules`. */
+const DICTATE_PER_MINUTE = 0.5;
 /** Document AI, Extract in basic mode. Read from docs.sarvam.ai on 26 December 2026. */
 const READING_PER_PAGE = 1;
 /** Pay-as-you-go, before GST. https://www.sarvam.ai/api-pricing */
@@ -63,6 +65,10 @@ export function mostTokenCost(model: string, sent: unknown, maxOutput: number): 
 
 export function listeningCost(seconds: number): number {
   return (seconds / 60) * SPEECH_TO_TEXT_PER_MINUTE * GST;
+}
+
+export function dictateCost(seconds: number): number {
+  return (seconds / 60) * DICTATE_PER_MINUTE * GST;
 }
 
 export function speakingCost(model: string, characters: number): number {

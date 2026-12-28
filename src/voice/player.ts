@@ -9,6 +9,8 @@ export interface Playback {
   done: Promise<void>;
   /** The current playback loudness, from 0 to 1. */
   level(): number;
+  /** Where in the answer it is, in seconds. Null before the sound starts. */
+  at(): { time: number; duration: number } | null;
   stop(): void;
 }
 
@@ -30,6 +32,11 @@ export function unlockPlayer(): void {
 
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
 export const playAnswer = (turnId: string, speech: string) => play(turnId, (signal) => fetchAnswer(speech, signal));
+
+/** Get an answer ready while something else plays. */
+export async function fetchAhead(turnId: string, speech: string): Promise<void> {
+  if (!kept.has(turnId)) keep(turnId, await fetchAnswer(speech, new AbortController().signal));
+}
 
 /** Play one of our own recordings from public/. */
 export const playRecording = (src: string) =>
@@ -71,6 +78,7 @@ function play(id: string, load: (signal: AbortSignal) => Promise<Blob>): Playbac
     done: run().catch((error) => { if (!abort.signal.aborted) throw error; }),
     level: () => current === playback && answerLoaded && !abort.signal.aborted && !audio.paused && !audio.ended
       ? readLevel() : 0,
+    at: () => current === playback && answerLoaded && audio.duration > 0 ? { time: audio.currentTime, duration: audio.duration } : null,
     stop: () => abort.abort(),
   };
   current = playback;

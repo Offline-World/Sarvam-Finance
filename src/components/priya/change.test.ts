@@ -4,7 +4,7 @@ import { apply, linesOf, readChange, readNew, readYes, saferSaving } from "./cha
 import { planFrom } from "./plan";
 
 function mine(language: "en" | "te" | "hi" = "en"): AppState {
-  const plan = planFrom({ pay: 45_000, payday: 1, balance: 12_000, rent: 10_000, emi: 4_000, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: language === "en" ? "Bike" : language === "te" ? "బైక్" : "बाइक", cost: 1_00_000 }, saving: 8_400 }, language);
+  const plan = planFrom({ pay: 45_000, payday: 1, balance: 12_000, minimum: 5_000, rent: 10_000, power: 1_200, emi: 4_000, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: language === "en" ? "Bike" : language === "te" ? "బైక్" : "बाइक", cost: 1_00_000 }, saving: 8_400 }, language);
   if ("error" in plan) throw new Error(plan.error);
   const app: AppState = { ...sampleApp("me", language), mode: "own", edited: true, entries: [], core: plan.core };
   app.core.recurring.push({ id: "gym", name: language === "en" ? "Gym" : language === "te" ? "జిమ్" : "जिम", direction: "out", amount: 1_500, day: 10, flexibility: "stoppable" });
@@ -25,7 +25,7 @@ describe("what changed", () => {
     ["my salary went down to 40,000", ["salary", 40_000]], ["salary from 45,000 to 48,000", ["salary", 48_000]], ["Rent went up by 2,000", ["rent", 12_000]], ["rent 12000", ["rent", 12_000]],
     ["EMI is 6000 now", ["emi", 6_000]], ["I stopped the gym", ["gym", "remove"]], ["groceries are 150 a day", ["groceries", 4_563]], ["petrol went up by 500", ["transport", 2_000]],
     ["my bank balance is 20,000", ["balance", 20_000]], ["my bank balance is 0", ["balance", 0]], ["minimum balance 3000", ["minimum", 3_000]], ["I can save 10,000", ["saving", 10_000]], ["the bike costs 1.2 lakh", ["goal", 1_20_000]],
-    ["add a new Netflix bill 650", ["new Netflix", 650]], ["new car EMI 9000", ["new Car emi", 9_000]], ["change my rent", ["rent", "?"]], ["my new salary is 50,000", ["salary", 50_000]], ["add 2,000 to my rent", ["rent", 12_000]],
+    ["add a new Netflix bill 650", ["new Netflix", 650]], ["new car EMI 9000", ["new Car emi", 9_000]], ["electricity bill is 1500", ["power", 1_500]], ["change my rent", ["rent", "?"]], ["my new salary is 50,000", ["salary", 50_000]], ["add 2,000 to my rent", ["rent", 12_000]],
   ])("%s", (said, want) => expect(meant(said)).toEqual(want));
   it.each([
     ["జీతం 50,000 అయింది", ["salary", 50_000]], ["నా జీతం 5 వేలు పెరిగింది", ["salary", 50_000]], ["జీతం 5,000 తగ్గింది", ["salary", 40_000]], ["అద్దె 2,000 పెరిగింది", ["rent", 12_000]],
@@ -89,7 +89,7 @@ describe("changing the plan", () => {
     expect(app).toEqual(before);
   });
   it("removes and adds bills without touching the rest", () => {
-    expect(change("I stopped the gym").app.core.recurring.map(({ id }) => id)).toEqual(["salary", "rent", "emi"]);
+    expect(change("I stopped the gym").app.core.recurring.map(({ id }) => id)).toEqual(["salary", "rent", "power", "emi"]);
     const { app } = change("add a new Netflix bill 650");
     expect(app.core.recurring.at(-1)).toMatchObject({ name: "Netflix", amount: 650, day: 3, direction: "out" });
     expect(app.core.goals).toHaveLength(1);

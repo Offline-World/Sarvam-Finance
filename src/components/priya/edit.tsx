@@ -24,13 +24,13 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
   const [changed, setChanged] = useState<string>();
   /** They chose to keep a saving that isn't safe, so it isn't asked again. */
   const [declined, setDeclined] = useState(false);
-  const { say, sayNumbers, speaking, stop } = useVoice(language);
+  const { say, sayNumbers, speaking, saying, stop } = useVoice(language, [t("priyaWhat")]);
   const reply = useReply(language, stop);
   const lines = linesOf(app, language);
 
   useEffect(() => {
     // After this start has settled: in development React starts everything twice, and the first one is stopped.
-    const hello = setTimeout(() => void say("edit"));
+    const hello = setTimeout(() => void say("edit", t("priyaWhat"), t("priyaAloudWhat")));
     return () => clearTimeout(hello);
     // Said once, when she opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -42,11 +42,11 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
   };
   const more = () => {
     go({ at: "what", done: true });
-    void say("more");
+    void say("more", t("priyaMore"));
   };
   const howMuch = (target: Target) => {
     go({ at: "much", target });
-    void say("much");
+    void say("much", t("priyaMuch", { n: target.name }));
   };
   const confirm = (change: Change) => {
     // It already is that amount.
@@ -58,7 +58,8 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
   };
   const unclear = () => {
     reply.setProblem(t(stage.at === "what" ? "priyaWhich" : "priyaUnsure"));
-    void say(stage.at === "what" ? "which" : "unsure");
+    if (stage.at === "what") void say("which", t("priyaWhich"));
+    else void say("unsure", t("priyaUnsure"));
   };
 
   const save = (change: Change) => {
@@ -68,7 +69,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
     const safer = declined ? null : saferSaving(now);
     if (!safer) return more();
     go({ at: "safer", ...safer });
-    void sayNumbers({ kind: "safer", language, from: Math.round(safer.now), to: Math.round(safer.to) });
+    void sayNumbers({ kind: "safer", language, from: Math.round(safer.now), to: Math.round(safer.to) }, t("priyaSafeSaving", { a: formatMoney(safer.now), b: formatMoney(safer.to) }));
   };
   const lower = (to: number) => {
     update((draft) => {
@@ -126,6 +127,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
             title={title()}
             hint={stage.at === "what" ? t("priyaWhatHint") : stage.at === "right" ? t("priyaIsRight") : ""}
             reply={reply}
+            saying={saying}
             onAnswer={answer}
           >
             {stage.at === "right" ? (
