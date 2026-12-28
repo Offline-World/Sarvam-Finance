@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BoardRow, FlapBoard } from "./flap-board";
 import { createStationSound, type StationSound } from "./sound";
 import "./station-sound.css";
+import { whenNearAndIdle } from "./when-near";
 
 export type { BoardRow } from "./flap-board";
 
@@ -37,6 +38,8 @@ export function StationBoard({ rows, headings, label, sound }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const board = useRef<FlapBoard | null>(null);
   const latest = useRef(rows);
+  /** Once it has been near the screen, a new board is drawn without waiting. */
+  const wanted = useRef(false);
   /** There only while the visitor has sound turned on. It is never on before they ask. */
   const noise = useRef<StationSound | null>(null);
   const [audible, setAudible] = useState(false);
@@ -61,7 +64,13 @@ export function StationBoard({ rows, headings, label, sound }: Props) {
       const { createFlapBoard } = await import("./flap-board");
       const fontFamily = getComputedStyle(element).fontFamily;
       const words = latest.current.map((row) => row.date + row.name + row.status).join(" ");
-      await document.fonts.load(`600 78px ${fontFamily}`, words);
+      // `load` fetches every font in the list that covers a letter given, needed or not. So the whole list is asked
+      // only for the Indian letters, or each family's Latin file would come down too.
+      const indian = words.match(/[\u0900-\u0D7F]/g)?.join("");
+      await Promise.all([
+        document.fonts.load(`600 78px ${fontFamily.split(",")[0]}`, words),
+        indian && document.fonts.load(`600 78px ${fontFamily}`, indian),
+      ]);
       if (gone) return;
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const onFlaps = (flaps: number) => noise.current?.clack(flaps);
@@ -85,12 +94,19 @@ export function StationBoard({ rows, headings, label, sound }: Props) {
       }, { threshold: share });
       seen.observe(element);
     };
-    draw().catch((error) => {
-      console.warn("The 3D board could not be drawn, so the table is shown", error);
-      setMode("failed");
-    });
+    const start = () => {
+      wanted.current = true;
+      draw().catch((error) => {
+        console.warn("The 3D board could not be drawn, so the table is shown", error);
+        setMode("failed");
+      });
+    };
+    let cancel = () => {};
+    if (wanted.current) start();
+    else cancel = whenNearAndIdle(element, start);
     return () => {
       gone = true;
+      cancel();
       seen?.disconnect();
       board.current?.dispose();
       board.current = null;

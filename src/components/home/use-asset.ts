@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { whenNearAndIdle } from "../station/when-near";
 
 /**
  * A 3D scene that exists only while its box is within a screen of being seen, so the page never holds many WebGL canvases.
+ * The first one also waits until the box is close and the browser is idle, so it doesn't slow the page's arrival.
  * Without WebGL it reports `failed`, and the words around it carry the meaning alone.
  */
 export function useAsset<T extends { dispose(): void }>(
@@ -56,8 +58,9 @@ export function useAsset<T extends { dispose(): void }>(
       },
       { rootMargin: "100% 0px" },
     );
-    near.observe(element);
+    const cancel = whenNearAndIdle(element, () => near.observe(element));
     return () => {
+      cancel();
       near.disconnect();
       drop();
     };
