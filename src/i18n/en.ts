@@ -596,7 +596,7 @@ export const en = {
   trainTitle: "One year of his money, day by day",
   trainHelp: "Drag the train",
   trainChoice: "When he buys the {price} phone",
-  trainBuys: "Buys the phone today",
+  trainBuys: "Buys on 2 January",
   trainWaits: "Waits until {date}",
   trainDays: "days below his minimum",
   trainBank: "In his bank",
