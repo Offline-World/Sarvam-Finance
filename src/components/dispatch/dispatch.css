@@ -46,7 +46,7 @@
   line-height: 1.1;
 }
 
-/* Anek, which has the scripts that Khand lacks, is wider. */
+/* Telugu words are wider. */
 html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
   font-size: clamp(1rem, 0.85rem + 0.4vw, 1.375rem);
   line-height: 1.35;

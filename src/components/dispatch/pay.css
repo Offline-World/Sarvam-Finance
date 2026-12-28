@@ -62,7 +62,7 @@ html:not(:lang(en)) .dispatch h1 {
 
 html:not(:lang(en)) .pay-answer {
   font-size: clamp(2.5rem, 1.4rem + 4vw, 7rem);
-  line-height: 1.25;
+  line-height: 1.5;
 }
 
 [data-safe="true"] > .pay-answer {

@@ -22,9 +22,6 @@ html .home.station {
   --focus: #111111;
   --good: #0b6b3a;
   --bad: #b3260e;
-  /* Khand has no Telugu or Tamil, so those letters fall through to Anek. */
-  --display: var(--font-display), var(--font-telugu), var(--font-tamil), var(--font-kannada), var(--font-malayalam),
-    var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi), var(--font-odia), sans-serif;
   min-height: 100svh;
   background: var(--page);
   color: var(--ink);

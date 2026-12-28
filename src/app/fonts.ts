@@ -1,54 +1,63 @@
-import {
-  Anek_Bangla,
-  Anek_Devanagari,
-  Anek_Gujarati,
-  Anek_Gurmukhi,
-  Anek_Kannada,
-  Anek_Latin,
-  Anek_Malayalam,
-  Anek_Odia,
-  Anek_Tamil,
-  Anek_Telugu,
-  Khand,
-} from "next/font/google";
+import { Google_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
-/** One family, Anek, for English and the ten Indian scripts. The Indian ones load only when used. */
-// latin-ext has the rupee sign. `subsets` only says what is preloaded: every other one still loads when a letter needs it.
-const latin = Anek_Latin({ variable: "--font-latin", subsets: ["latin", "latin-ext"] });
-const devanagari = Anek_Devanagari({
+/**
+ * One family, Google Sans, for every language. English, Hindi and Telugu come from files here, because only a local
+ * font can be resized: `size-adjust` keeps the letters the size the page was laid out for. The rupee sign is in latin.woff2.
+ */
+// next/font reads these calls before any code runs, so every value is written out in place.
+const latin = localFont({
+  variable: "--font-latin",
+  src: "./google-sans/latin.woff2",
+  weight: "400 600",
+  declarations: [{ prop: "size-adjust", value: "95%" }],
+});
+const devanagari = localFont({
   variable: "--font-devanagari",
-  subsets: ["devanagari"],
+  src: "./google-sans/devanagari.woff2",
+  weight: "400 600",
   preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "size-adjust", value: "95%" },
+    { prop: "unicode-range", value: "U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF" },
+  ],
 });
-const telugu = Anek_Telugu({ variable: "--font-telugu", subsets: ["telugu"], preload: false });
-const tamil = Anek_Tamil({ variable: "--font-tamil", subsets: ["tamil"], preload: false });
-const kannada = Anek_Kannada({ variable: "--font-kannada", subsets: ["kannada"], preload: false });
-const malayalam = Anek_Malayalam({
-  variable: "--font-malayalam",
-  subsets: ["malayalam"],
+// Its Telugu letters are large and light, so they are set smaller and may go bolder. Titles use them too.
+const telugu = localFont({
+  variable: "--font-telugu",
+  src: "./google-sans/telugu.woff2",
+  weight: "400 700",
   preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "size-adjust", value: "88%" },
+    { prop: "unicode-range", value: "U+0C00-0C7F, U+200C-200D, U+25CC" },
+  ],
 });
-const bangla = Anek_Bangla({ variable: "--font-bangla", subsets: ["bengali"], preload: false });
-const gujarati = Anek_Gujarati({ variable: "--font-gujarati", subsets: ["gujarati"], preload: false });
-const gurmukhi = Anek_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukhi"], preload: false });
-const odia = Anek_Odia({ variable: "--font-odia", subsets: ["oriya"], preload: false });
 
-/** The station's sign and board lettering. */
-// Only the Latin is preloaded, so English pages don't fetch the Devanagari. Hindi titles still load it.
-const display = Khand({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700"] });
+/** Titles and big amounts: always medium, whatever weight they ask for. `font-synthesis-weight` stops a fake bold. */
+const display = localFont({
+  variable: "--font-display",
+  src: "./google-sans/latin.woff2",
+  weight: "500",
+  declarations: [{ prop: "size-adjust", value: "82%" }],
+});
+const displayDevanagari = localFont({
+  variable: "--font-display-devanagari",
+  src: "./google-sans/devanagari.woff2",
+  weight: "500",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "size-adjust", value: "82%" },
+    { prop: "unicode-range", value: "U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+25CC, U+A830-A839, U+A8E0-A8FF" },
+  ],
+});
 
-export const fontVariables = [
-  display,
-  latin,
-  devanagari,
-  telugu,
-  tamil,
-  kannada,
-  malayalam,
-  bangla,
-  gujarati,
-  gurmukhi,
-  odia,
-]
+/** The other scripts people can ask in. Each one loads only when a letter needs it. */
+const others = Google_Sans({ variable: "--font-others", weight: "variable", preload: false, adjustFontFallback: false });
+
+export const fontVariables = [latin, devanagari, telugu, display, displayDevanagari, others]
   .map((font) => font.variable)
   .join(" ");

@@ -36,10 +36,9 @@
   --floor: #d8d4c8;
   /* Behind words that sit half on the graph and half on the page. */
   --label: transparent;
-  /* Khand for titles and big numbers. It has no Telugu, Tamil and so on, so those letters fall through to Anek. */
+  /* Titles and big numbers: the same Google Sans as the text, one weight up. See fonts.ts. */
   --display:
-    var(--font-display), var(--font-telugu), var(--font-tamil), var(--font-kannada), var(--font-malayalam),
-    var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi), var(--font-odia), sans-serif;
+    var(--font-display), var(--font-display-devanagari), var(--font-telugu), var(--font-others), sans-serif;
   --radius: 3px;
   /* The space at both sides of every page. The graphs ignore it and run edge to edge. */
   --side: clamp(18px, 4vw, 96px);
@@ -78,15 +77,10 @@
       400 17px/1.5 var(--font-latin),
       var(--font-devanagari),
       var(--font-telugu),
-      var(--font-tamil),
-      var(--font-kannada),
-      var(--font-malayalam),
-      var(--font-bangla),
-      var(--font-gujarati),
-      var(--font-gurmukhi),
-      var(--font-odia),
+      var(--font-others),
       system-ui,
       sans-serif;
+    font-synthesis-weight: none;
     font-variant-numeric: tabular-nums;
   }
 
@@ -316,7 +310,7 @@
     transform 0.1s ease;
 }
 
-/* Anek is wider than Khand, so its words need less height for the same button. */
+/* Telugu words are wider, so they need less height for the same button. */
 html:not(:lang(en), :lang(hi), :lang(mr)) {
   --button-text: 1.0625rem;
 }
