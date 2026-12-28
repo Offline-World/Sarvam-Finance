@@ -840,7 +840,6 @@ export const hi: Partial<Record<TextKey, string>> = {
   askTry: "ये सवाल पूछकर देखें",
   askSpeak: "प्रिया से बोलें",
   askType: "लिखकर पूछें",
-  askOrType: "या अपना सवाल लिखें",
   askIn: "{n} भाषाओं में पूछें:",
   askMore: "और {n} भाषाएँ।",
   askCount: "{n} भाषाएँ",

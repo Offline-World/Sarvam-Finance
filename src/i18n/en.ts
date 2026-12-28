@@ -841,7 +841,6 @@ export const en = {
   askTry: "Questions to try",
   askSpeak: "Speak to Priya",
   askType: "Type instead",
-  askOrType: "Or type your question",
   askIn: "Ask in {n} languages:",
   askMore: "and {n} more.",
   askCount: "{n} languages",

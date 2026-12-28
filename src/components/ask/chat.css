@@ -1,4 +1,4 @@
-/* One window: Priya on the plain page, and her black desk along the bottom. The desk stays put, and only what is above it moves. */
+/* One window: Priya on the plain page, behind a counter that is the question box. The counter stays put, and only what is above it moves. */
 
 .chat {
   display: flex;
@@ -6,8 +6,10 @@
   min-width: 0;
   /* What sits in here has its own margins, so graphs stay inside them. */
   --side: 0px;
-  /* How tall the part above the desk is. A window that scrolls as a page has only the screen to go by. */
+  /* How tall the part above the counter is. A window that scrolls as a page has only the screen to go by. */
   --view: 100svh;
+  /* Words read best on a plain page, without the year of balances behind them. */
+  background: var(--page);
 }
 
 .shell:has(.chat) > main {
@@ -17,8 +19,6 @@
 .chat-log {
   /* Holds what is hidden for screen readers inside an answer. Otherwise it made the page taller than the screen. */
   position: relative;
-  /* Words read best on a plain page, without the year of balances behind them. */
-  background: var(--page);
 }
 
 /* Priya. `--figure` is how tall she is from head to toe, whichever picture is shown. */
@@ -54,27 +54,46 @@
   }
 }
 
-/* Before the first question */
+/* Before the first question: she stands behind the counter, in what the greeting leaves of the height */
 
 .welcome {
   display: grid;
-  grid-template-columns: 45% minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(120px, 1fr);
   min-height: 100%;
+  padding: clamp(14px, 0.06 * var(--view), 40px) 14px 0;
+}
+
+.welcome-hi {
+  text-align: center;
+}
+
+.welcome-hi h1 {
+  font-size: clamp(1.75rem, 3.4vw, 3rem);
+  line-height: 1.15;
+}
+
+html:not([lang="en"]) .welcome-hi h1 {
+  font-size: clamp(1.5rem, 2.8vw, 2.5rem);
+  line-height: 1.35;
+}
+
+.welcome-hi p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+/* A phone has room for who she is, and not for what to ask. */
+.welcome-hi p .welcome-more {
+  display: none;
 }
 
 .welcome-priya {
-  --figure: 440px;
-  grid-area: 1 / 1;
+  --figure: clamp(220px, 1.25 * var(--view), 900px);
   position: relative;
   overflow: hidden;
-  min-height: clamp(180px, 0.5 * var(--view), 304px);
-  margin: 26px 0 0;
-}
-
-/* Her waving hand may leave the screen, but not her face. */
-.welcome-priya .pose:not([data-half]) {
-  left: -8px;
+  margin-top: 14px;
 }
 
 /* She is the first thing on the page, so she is simply there. Fading in made the page count as slow. */
@@ -82,247 +101,112 @@
   animation: none;
 }
 
-.welcome-hi {
-  grid-area: 1 / 2;
-  position: relative;
-  align-self: start;
-  margin: 26px 14px 22px 0;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: var(--accent);
+/* Her first hello in a visit: she rises behind the counter, her words follow her voice, then the questions fade in. */
+.welcome[data-intro] .welcome-priya .pose {
+  animation: priya-arrive 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 
-.welcome-hi h1 {
-  font-size: clamp(1.625rem, 7.7vw, 2.25rem);
-  line-height: 1;
+.welcome[data-intro] .welcome-hi {
+  animation: priya-bubble 0.4s 0.35s ease-out both;
 }
 
-html:not([lang="en"]) .welcome-hi h1 {
-  font-size: clamp(1.375rem, 6.2vw, 2rem);
-  line-height: 1.3;
+.hi-word {
+  transition: opacity 0.2s;
 }
 
-.welcome-hi p {
-  margin-top: 8px;
-  font-size: 0.9375rem;
-  line-height: 1.35;
+.hi-word[data-unsaid] {
+  opacity: 0;
 }
 
-.welcome-hi p span {
-  display: none;
+.starters[data-intro] {
+  transition:
+    opacity 0.8s,
+    visibility 0.8s;
 }
 
-.welcome-board {
-  grid-area: 2 / 1 / 3 / 3;
-  position: relative;
-  padding: 14px 14px 0;
-  border-top: 8px solid var(--accent);
-  background: #111111;
+/* Gone at once, so they don't fade out before she has even arrived. */
+.starters[data-intro][data-waiting] {
+  transition: none;
 }
 
-.welcome-board h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px 12px;
-  color: var(--accent);
-  font-size: 1.5rem;
-  font-weight: 700;
+.starters[data-intro][data-waiting],
+[data-meet-priya] .welcome > *,
+[data-meet-priya] .starters {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@keyframes priya-arrive {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+  }
+}
+
+@keyframes priya-bubble {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome[data-intro] .welcome-priya .pose,
+  .welcome[data-intro] .welcome-hi {
+    animation: none;
+  }
 }
 
 .starters {
-  display: grid;
-  gap: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 14px 18px;
 }
 
 .starters button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  min-height: 50px;
-  padding: 6px 12px;
-  border-radius: 3px;
-  background: #232321;
-  color: var(--flap-plain);
-  font-family: var(--display);
-  font-size: 1.1875rem;
-  font-weight: 600;
-  line-height: 1.15;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
   text-align: start;
 }
 
-html:not([lang="en"]) .starters button {
-  font-size: 1.0625rem;
-  line-height: 1.35;
-}
-
 .starters button:hover {
-  background: #33332f;
-}
-
-.starters button:focus-visible {
-  outline-color: var(--accent);
-}
-
-.starters .icon {
-  color: var(--accent);
+  border-color: var(--ink);
+  background: var(--accent);
 }
 
 @media (max-width: 699px) {
-  /* The names are already in her greeting, and there is room for the first three. */
-  .welcome-board h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .welcome .starters li:nth-child(n + 4) {
+  /* There is room for the first three. */
+  .starters li:nth-child(n + 4) {
     display: none;
   }
 }
 
-@media (min-width: 700px) and (max-width: 999px) {
-  .welcome-priya {
-    --figure: clamp(420px, 0.9 * var(--view), 560px);
-    min-height: clamp(240px, 0.46 * var(--view), 400px);
-    margin-inline-start: 24px;
-  }
-
-  .welcome-hi {
-    margin: 40px 32px 30px 0;
-    padding: 22px 26px;
-  }
-
-  .welcome-hi h1,
-  html:not([lang="en"]) .welcome-hi h1 {
-    font-size: 2.75rem;
-  }
-
-  .welcome-hi p {
-    font-size: 1.125rem;
-  }
-
-  .welcome-board {
-    padding: 20px 32px 0;
+@media (max-width: 699px) and (max-height: 699px) {
+  .starters li:nth-child(n + 3) {
+    display: none;
   }
 }
 
 @media (min-width: 700px) {
-  .welcome-hi p span {
+  .welcome-hi p {
+    font-size: 1.0625rem;
+  }
+
+  .welcome-hi p .welcome-more {
     display: inline;
   }
 
-  .starters button,
-  html:not([lang="en"]) .starters button {
-    padding-inline: 22px;
-    font-size: 1.375rem;
-  }
-}
-
-@media (min-width: 1000px) {
-  .welcome {
-    /* She fits the height, unless the window is narrow and she would stand in front of the questions. */
-    --figure: min(1.18 * var(--view), 68vw);
-    grid-template-columns: clamp(300px, 31vw, 520px) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 18px;
-    min-height: var(--view);
-    padding: clamp(14px, 0.045 * var(--view), 44px) clamp(24px, 3.9vw, 96px) 6px 0;
-  }
-
-  .welcome-priya {
-    --figure: inherit;
-    grid-area: 1 / 1 / 4 / 2;
-    align-self: end;
-    justify-self: end;
-    width: calc(0.432 * var(--figure));
-    height: calc(0.8 * var(--figure));
-    min-height: 0;
-    margin: 0 0 -6px;
-  }
-
-  .welcome-priya .pose:not([data-half]) {
-    left: 0;
-  }
-
-  .welcome-hi {
-    justify-self: start;
-    margin: 0 0 20px;
-    padding: 20px 28px 18px;
-  }
-
-  .welcome-hi::before {
-    position: absolute;
-    top: 58px;
-    left: -13px;
-    width: 28px;
-    height: 28px;
-    background: inherit;
-    rotate: 45deg;
-    content: "";
-  }
-
-  .welcome-hi h1 {
-    font-size: clamp(2.25rem, 3.6vw, 5.5rem);
-  }
-
-  html:not([lang="en"]) .welcome-hi h1 {
-    font-size: clamp(1.875rem, 2.7vw, 4rem);
-    line-height: 1.3;
-  }
-
-  .welcome-hi p {
-    margin-top: 6px;
-    font-size: 1.1875rem;
-  }
-
-  .welcome-board {
-    grid-area: 2 / 2;
-    padding: 14px 16px 16px;
-    border-top: 0;
-    border-radius: 6px;
-  }
-
   .starters {
-    gap: 6px;
-  }
-
-  .starters button {
-    min-height: clamp(52px, 0.096 * var(--view), 120px);
-  }
-
-  .welcome .starters button {
-    font-size: clamp(1.25rem, 1.8vw, 2.5rem);
-  }
-
-  html:not([lang="en"]) .welcome .starters button {
-    font-size: clamp(1.0625rem, 1.4vw, 2rem);
-  }
-}
-
-/* A low window has the width for two columns of questions, and not the height for five rows. */
-@media (min-width: 1000px) and (max-height: 799px) {
-  .welcome .starters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .welcome .starters button {
-    font-size: 1.1875rem;
-  }
-
-  .welcome-hi {
-    margin-bottom: 14px;
-    padding-block: 14px;
-  }
-
-  .welcome-hi::before {
-    top: 36px;
+    max-width: 908px;
+    margin-inline: auto;
+    padding: 16px 24px clamp(18px, 3vh, 36px);
   }
 }
 
@@ -364,6 +248,18 @@ html:not([lang="en"]) .starters button {
 .asked-new {
   flex: none;
   min-height: 44px;
+}
+
+/* While she reads an answer out, the parts under her words come in as she goes. Each keeps its place. */
+.answer > :is(.answer-body, .stack) > :not(.said) {
+  transition: opacity 0.5s;
+}
+
+.answer[data-stage="0"] > :is(.answer-body, .stack) > :not(.said):nth-child(n + 2),
+.answer[data-stage="1"] > :is(.answer-body, .stack) > :not(.said):nth-child(n + 3),
+.answer[data-stage="2"] > :is(.answer-body, .stack) > :not(.said):nth-child(n + 4) {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .answer > .small:first-child {
@@ -709,44 +605,55 @@ html:not([lang="en"]) .outcome h3 {
   translate: -50% 0;
 }
 
-/* The desk */
+/* The counter: one box to speak or type in. Its black top edge is what she stands behind. */
 
 .composer {
   position: relative;
   z-index: 1;
+  padding: 0 clamp(14px, 3.4vw, 72px) 12px;
+}
+
+.composer[data-first] {
+  width: min(908px, 100%);
+  margin-inline: auto;
+  padding: 0 14px;
+}
+
+.composer-bar {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: end;
-  gap: 0 10px;
-  padding: 12px 14px;
-  border-top: 6px solid var(--accent);
-  background: var(--board);
-  color: #ffffff;
+  border: 2px solid var(--ink);
+  border-top-width: 10px;
+  border-radius: 4px 4px 12px 12px;
+  background: #ffffff;
 }
 
-.composer :focus-visible {
-  outline-color: var(--accent);
+.composer-bar:has(textarea:focus) {
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
 .composer-speak {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  min-width: 56px;
-  height: 56px;
-  border-radius: 6px;
+  gap: 10px;
+  min-width: 52px;
+  height: 52px;
+  margin: 8px;
+  border-radius: 8px;
   background: var(--accent);
   color: var(--on-accent);
   font-family: var(--display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
 html:not([lang="en"]) .composer-speak {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
 }
 
+/* A phone has room for the microphone alone. Its name is still read out. */
 .composer-speak span {
   display: none;
 }
@@ -765,27 +672,22 @@ html:not([lang="en"]) .composer-speak {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px 48px;
   align-items: end;
-  gap: 4px;
-  padding: 4px 4px 4px 6px;
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--ink);
-}
-
-.composer-box:focus-within {
-  box-shadow: 0 0 0 3px var(--accent);
+  gap: 2px;
+  padding: 10px 8px 10px 0;
 }
 
 .composer textarea {
   display: block;
   width: 100%;
   min-height: 48px;
-  padding: 12px 8px;
+  padding: 12px 6px;
   resize: none;
   background: none;
   font-size: 1.0625rem;
   line-height: 24px;
   outline: 0;
+  /* Its height is measured as it is typed in. With less motion asked for, every change is a tiny transition, and the box never shrank. */
+  transition-property: none;
 }
 
 .composer textarea::placeholder {
@@ -802,11 +704,7 @@ html:not([lang="en"]) .composer-speak {
   place-items: center;
   width: 44px;
   height: 48px;
-  border-radius: 4px;
-}
-
-.composer-box :focus-visible {
-  outline-color: var(--ink);
+  border-radius: 6px;
 }
 
 .composer-add:hover {
@@ -819,27 +717,30 @@ html:not([lang="en"]) .composer-speak {
   color: #ffffff;
 }
 
+/* Nothing to send yet, so it is only an outline. */
 .composer-send:disabled {
-  background: var(--soft);
+  background: none;
   color: var(--muted);
 }
 
 .composer-foot {
-  grid-column: 1 / -1;
-  font-size: 0.9375rem;
+  padding-top: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
 }
 
-.composer-foot p:not(:empty) {
-  padding-top: 8px;
-}
-
-/* Beside an answer, what the microphone is doing shows on a small tab over the desk, so the answer doesn't move. */
+/* Beside an answer, what the microphone is doing shows on a small tab over the counter, so the answer doesn't move. */
 .composer:not([data-first]) .composer-foot {
   position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  max-width: 100%;
+  bottom: 100%;
+  left: clamp(14px, 3.4vw, 72px);
+  max-width: calc(100% - 2 * clamp(14px, 3.4vw, 72px));
+  padding: 0;
+  border-radius: 6px 6px 0 0;
   background: var(--board);
+  color: #ffffff;
+  text-align: start;
   pointer-events: none;
 }
 
@@ -847,16 +748,8 @@ html:not([lang="en"]) .composer-speak {
   padding: 8px 16px 4px;
 }
 
-.composer-few {
+.composer-languages {
   display: none;
-}
-
-.composer-type {
-  min-height: 44px;
-  font-size: 1rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 .composer-menu {
@@ -904,43 +797,6 @@ html:not([lang="en"]) .composer-speak {
   .chat .lead.is-said-below {
     display: none;
   }
-
-  /* The yellow line is under her here, and the questions run on into the desk. */
-  .composer[data-first] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    border-top: 0;
-    background: #111111;
-  }
-
-  .composer[data-first] .composer-speak {
-    height: 62px;
-  }
-
-  .composer[data-first] .composer-speak span {
-    display: inline;
-  }
-
-  .composer[data-first] .composer-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 12px;
-    min-height: 32px;
-  }
-
-  .composer[data-first] .composer-foot p:not(:empty) {
-    padding: 0;
-  }
-
-  .composer[data-first]:not([data-typing]) .composer-box,
-  .composer-languages {
-    display: none;
-  }
-
-  .composer-few {
-    display: block;
-  }
 }
 
 @media (min-width: 700px) {
@@ -978,8 +834,20 @@ html:not([lang="en"]) .composer-speak {
     grid-area: auto !important;
   }
 
-  .composer {
-    padding-inline: 32px;
+  .composer-speak {
+    padding-inline: 18px;
+  }
+
+  .composer-speak span {
+    display: inline;
+  }
+
+  .composer-languages {
+    display: block;
+  }
+
+  .composer-few {
+    display: none;
   }
 
   .daily-months span:last-child {
@@ -1125,41 +993,8 @@ html:not([lang="en"]) .composer-speak {
     font-size: 2.75rem;
   }
 
-  .composer {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 16px;
-    padding: 16px clamp(24px, 3.9vw, 96px) 14px;
-    border-top-width: 10px;
-  }
-
-  .composer-speak {
-    min-width: 212px;
-    height: 64px;
-    padding-inline: 20px;
-  }
-
-  .composer-speak span {
-    display: inline;
-  }
-
-  .composer-box {
-    padding: 8px 8px 8px 14px;
-  }
-
   .composer textarea {
     font-size: 1.1875rem;
-  }
-
-  .composer-type {
-    display: none;
-  }
-
-  .composer-foot {
-    font-size: 1rem;
-  }
-
-  .composer:not([data-first]) .composer-foot {
-    bottom: calc(100% + 10px);
   }
 }
 
@@ -1197,14 +1032,19 @@ html:not([lang="en"]) .composer-speak {
 
 /* A phone on its side: the page scrolls, and the question box stays in reach above the menu. */
 @media (max-height: 559px) {
-  .composer {
+  .welcome-priya {
+    --figure: 380px;
+    min-height: 220px;
+  }
+
+  .composer:not([data-first]) {
     position: sticky;
     bottom: 60px;
   }
 }
 
 @media (max-height: 559px) and (min-width: 1000px) {
-  .composer {
+  .composer:not([data-first]) {
     bottom: 0;
   }
 }

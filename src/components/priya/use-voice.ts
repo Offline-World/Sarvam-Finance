@@ -6,7 +6,7 @@ import { wordsSaid } from "@/voice/spoken-words";
 import type { SpokenRequest } from "./readback";
 
 /** A line recorded once, in public/voice/priya. */
-export type Line = "welcome" | "hello" | "q1" | "q2" | "q3" | "q4" | "q5" | "q6" | "q7" | "q8" | "q9" | "q10" | "minimum" | "unsure" | "ask" | "edit" | "which" | "much" | "right" | "more";
+export type Line = "welcome" | "hello" | "q1" | "q2" | "q3" | "q4" | "q5" | "q6" | "q7" | "q8" | "q9" | "q10" | "minimum" | "unsure" | `ask-${"me" | "delivery" | "business" | "own"}` | "edit" | "which" | "much" | "right" | "more";
 
 /** What she is saying, so the screen shows each word as it is said and never before. */
 export interface Saying {
