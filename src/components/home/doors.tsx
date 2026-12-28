@@ -41,7 +41,7 @@ export function Doors({ t, language, onOwn }: {
           return (
             <li key={role}>
               <Link className="door" href={page} onClick={() => switchRole(role)}>
-                <Image className="door-picture" src={picture} alt="" sizes="(max-width: 659px) 180px, 45vw" />
+                <Image className="door-picture" src={picture} alt="" sizes="(max-width: 659px) 45vw, 33vw" />
                 <span className="door-name">
                   <PersonIcon role={role} size={32} />
                   <h3>{t(own ? "myNumbers" : PEOPLE[role].person)}</h3>

@@ -22,7 +22,7 @@ export const PoseNow = createContext<Pose | undefined>(undefined);
 export const poseFor = (safe?: boolean): Pose => (safe === undefined ? "invite" : safe ? "safe" : "not-safe");
 
 /** About as wide as she gets on Ask. The welcome loads her early with the same value, so it must match. */
-export const POSE_SIZES = "(min-width: 1000px) min(52vh, 30vw), 190px";
+export const POSE_SIZES = "(min-width: 1000px) min(52vh, 30vw), 240px";
 
 /** Priya. The words beside her say everything, so screen readers skip her. The box around her sets `--figure`, her full height. */
 export function PriyaPose({ pose, first }: { pose: Pose; first?: boolean }) {

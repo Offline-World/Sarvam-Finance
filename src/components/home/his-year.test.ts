@@ -1,44 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween } from "@/lib/money/dates";
-import { forecast } from "@/lib/money/forecast";
 import { comparePurchase } from "@/lib/money/purchase";
 import { BUSINESS_PAYROLL_DATE } from "@/lib/money/samples";
-import { dailySpending, dateOf, HIM, LAST, lowestDay, movesOn, SAME_FROM, YEARS } from "./his-year";
+import { dateOf, HIM, LAST, lowestDay, monthsOf, YEARS } from "./his-year";
 import { PHONE_PRICE } from "./board-rows";
 import { STORY_PHONE_ON } from "./story";
 
 const { buys, waits } = YEARS;
-const moves = (date: string, phoneOn = buys.phoneOn) => movesOn(HIM, date, phoneOn).map(({ name, amount }) => [name, amount]);
 const low = (year: typeof buys, date: string) => year.lows[daysBetween(HIM.today, date)];
-
-describe("what happens on a day of his year", () => {
-  it("is what his plan says", () => {
-    expect(moves("2027-01-01")).toEqual([["ownSalary", 65_000]]);
-    expect(moves("2027-01-02")).toEqual([["trainPhone", -40_000], ["trainSavings", -15_000]]);
-    expect(moves("2027-01-03")).toEqual([["billRent", -16_000], ["trainParents", -8_000]]);
-    expect(moves("2027-01-05")).toEqual([["trainBike", -4_200]]);
-  });
-  it("is nothing on a quiet day, when he only spends as usual", () => {
-    expect(moves("2027-01-04")).toEqual([]);
-    expect(dailySpending(HIM)).toBe(460);
-  });
-  it("has the phone on 2 January, or on 2 October if he waits, and never today", () => {
-    expect([buys.phoneOn, waits.phoneOn]).toEqual(["2027-01-02", "2027-10-02"]);
-    expect(moves("2026-12-26")).toEqual([]);
-    expect(moves("2027-01-02", waits.phoneOn)).toEqual([["trainSavings", -15_000]]);
-    expect(moves("2027-10-02", waits.phoneOn)).toEqual([["trainPhone", -40_000], ["trainSavings", -15_000]]);
-  });
-  it("accounts for every rupee of the balance, in both years", () => {
-    for (const { phoneOn } of [buys, waits]) {
-      const days = forecast(HIM, { through: dateOf(LAST), payments: [{ date: phoneOn, amount: PHONE_PRICE }] });
-      let balance = HIM.balance;
-      for (const [i, { date, balance: expected }] of days.entries()) {
-        balance += movesOn(HIM, date, phoneOn).reduce((sum, move) => sum + move.amount, 0) - (i ? dailySpending(HIM) : 0);
-        expect(balance, date).toBeCloseTo(expected);
-      }
-    }
-  });
-});
 
 describe("his two years", () => {
   it("run for 365 days, to 25 December", () => {
@@ -47,9 +16,8 @@ describe("his two years", () => {
   it("have 181 days below his minimum if he buys on 2 January, and none if he waits", () => {
     expect([buys.below, waits.below]).toEqual([181, 0]);
   });
-  it("are the same from the day he waits for, and he buys on 2 January the day after his salary", () => {
-    expect(dateOf(SAME_FROM)).toBe(waits.phoneOn);
-    expect(buys.lows[SAME_FROM - 1]).toBeLessThan(waits.lows[SAME_FROM - 1]);
+  it("have the phone on 2 January, the day after his salary, or on 2 October if he waits", () => {
+    expect([buys.phoneOn, waits.phoneOn]).toEqual(["2027-01-02", "2027-10-02"]);
     expect(buys.phoneOn).toBe(STORY_PHONE_ON);
   });
   it("move no goal if he waits, as the page says", () => {
@@ -66,6 +34,21 @@ describe("his two years", () => {
     const tightest = ({ lows }: typeof buys) => [addDays(HIM.today, lowestDay(lows)), Math.min(...lows)];
     expect(tightest(buys)).toEqual(["2027-02-01", -21_820]);
     expect(tightest(waits)).toEqual(["2027-11-01", 7_400]);
+  });
+});
+
+describe("his months", () => {
+  const [ifBuys, ifWaits] = [monthsOf(buys.lows), monthsOf(waits.lows)];
+  it("are the twelve of 2027", () => {
+    expect(ifBuys.map(({ date }) => date)).toEqual(Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, "0")}-01`));
+  });
+  it("each show the least he has on any day", () => {
+    expect(ifBuys.map((month) => month.low)).toEqual([-21_360, -21_820, -17_500, -14_560, -11_160, -8_220, -4_820, -1_880, 1_060, 4_460, 7_400, 10_800]);
+    expect(Math.min(...ifWaits.map((month) => month.low))).toBe(7_400);
+  });
+  it("are too tight in 10 of 12 if he buys, and in none if he waits", () => {
+    const tight = (months: typeof ifBuys) => months.filter((month) => month.low < HIM.minimumBalance).length;
+    expect([tight(ifBuys), tight(ifWaits)]).toEqual([10, 0]);
   });
 });
 

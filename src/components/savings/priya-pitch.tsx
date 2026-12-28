@@ -37,7 +37,7 @@ export function PriyaPitch({ view, told, onTold }: { view: AppView; told: boolea
         <h1>{t("pitchTitle")}</h1>
         <p className="pitch-says" aria-live="polite">{words ? <Spoken text={words} saying={saying} /> : t("pitchLead")}</p>
         {said && said.facts.length > 0 && (
-          <dl className="pitch-facts">
+          <dl className="pitch-facts" data-waiting={saying !== null || undefined}>
             {said.facts.map(({ name, value, note }) => (
               <div key={name}>
                 <dt>{name}</dt>

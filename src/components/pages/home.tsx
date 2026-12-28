@@ -4,9 +4,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { translate } from "@/i18n";
-import { playRecording, unlockPlayer, type Playback } from "@/voice/player";
+import { unlockPlayer } from "@/voice/player";
 import { Reveal } from "../home/reveal";
 import { Film, type FilmHandle } from "../home/film";
+import { useGreeting } from "../home/use-greeting";
 import { Welcome } from "../home/welcome";
 import { Doors } from "../home/doors";
 import { Languages } from "../home/languages";
@@ -31,31 +32,30 @@ export function HomePage() {
   const [talking, setTalking] = useState(false);
   const [touring, setTouring] = useState(false);
   const film = useRef<FilmHandle>(null);
-  const greeting = useRef<Playback>(undefined);
   // English until the browser's saved language is known, so the page is readable straight away.
   const language = view?.language ?? "en";
   const t: AppView["t"] = view?.t ?? ((key, values) => translate("en", key, values));
+  const greeting = useGreeting(t, language);
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   /** Priya builds a year from a salary, or changes the one she built before. A rider or a shop that was open is left as it is. */
   const start = () => {
+    greeting.stop();
     switchRole("me");
     // Phones only play sound that a tap started, and she speaks first.
     unlockPlayer();
     setTalking(true);
   };
+  const edit = () => {
+    greeting.stop();
+    setEditing(true);
+  };
   const watch = () => {
-    greeting.current?.stop();
+    greeting.stop();
     film.current?.play();
   };
-  const hear = () => {
-    greeting.current = playRecording(`/voice/priya/${language}-guide-hi.mp3`);
-    greeting.current.done.catch((error) => console.warn("Priya couldn't be heard", error));
-  };
-  // The greeting would talk over whatever comes next.
-  useEffect(() => () => greeting.current?.stop(), []);
 
   return (
     <div className="home station">
@@ -70,18 +70,19 @@ export function HomePage() {
         <Welcome
           t={t}
           language={language}
+          greeting={greeting}
           onStart={start}
           onWatch={watch}
-          onHear={hear}
           onShow={() => {
+            greeting.stop();
             unlockPlayer();
             setTouring(true);
           }}
         />
-        <Film key={language} ref={film} t={t} language={language} onTry={start} />
+        <Film key={language} ref={film} t={t} language={language} onPlay={greeting.stop} onTry={start} />
 
         {/* The form asks about a salary, so a shop isn't offered it. */}
-        <Doors t={t} language={language} onOwn={view?.app.role === "business" ? undefined : () => setEditing(true)} />
+        <Doors t={t} language={language} onOwn={view?.app.role === "business" ? undefined : edit} />
         <TwoDates t={t} language={language} />
         <Languages view={view} t={t} />
       </main>

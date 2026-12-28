@@ -54,7 +54,7 @@ export function Question({ view: { t, language }, title, intro, hint, reply, say
       <p className="priya-heard" role="status">
         {reply.problem ? <Spoken text={reply.problem} saying={saying} />
           : heard ? `“${heard}”`
-          : reply.note || <span className="priya-word" data-said={wordsShown(title, saying) === Infinity || undefined}>{hint}</span>}
+          : reply.note || <span className="priya-word" data-said={wordsShown(title, saying) === Infinity || undefined}>{hint && <Spoken text={hint} saying={saying} />}</span>}
       </p>
       {children || (
         <form onSubmit={submit}>

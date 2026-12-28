@@ -3,7 +3,6 @@
 import { Calendar03Icon, File02Icon, Mic01Icon, PlusSignIcon, SentIcon, StopIcon, Target02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { flushSync } from "react-dom";
 import { LANGUAGES, LANGUAGE_NAMES, type Language } from "@/i18n/languages";
 import type { TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
@@ -41,7 +40,7 @@ interface Props {
   items: Mention[];
   placeholder: string;
   busy: boolean;
-  /** Before the first question, the big button and the languages come first, and a phone keeps the text box away. */
+  /** Before the first question, the languages are named under the counter. */
   first: boolean;
   onSend: (question: string, spoken: boolean) => void;
   onStop: () => void;
@@ -60,8 +59,6 @@ export function Composer({ ref, view, items, placeholder, busy, first, onSend, o
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [listening, setListening] = useState(false);
-  /** On a phone, whether the text box has been asked for or has something in it. */
-  const [typing, setTyping] = useState(draft !== "");
   const dictation = useDictation(language);
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -94,7 +91,7 @@ export function Composer({ ref, view, items, placeholder, busy, first, onSend, o
     box.style.height = `${Math.min(box.scrollHeight, line * MOST_LINES + 20)}px`;
     if (caret.current !== null) box.setSelectionRange(caret.current, caret.current);
     caret.current = null;
-  }, [draft, typing]);
+  }, [draft]);
   useEffect(() => {
     if (open) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [open, at]);
@@ -142,7 +139,6 @@ export function Composer({ ref, view, items, placeholder, busy, first, onSend, o
     setListening(false);
     onListening(false);
     if (heard) {
-      setTyping(true);
       spoken.current = true;
       setDraft((typed) => (typed.trim() ? `${typed.trimEnd()} ${heard.text}` : heard.text));
     }
@@ -152,7 +148,6 @@ export function Composer({ ref, view, items, placeholder, busy, first, onSend, o
   useImperativeHandle(ref, () => ({
     editTranscript(question) {
       spoken.current = true;
-      setTyping(true);
       setDraft(question);
       setMenu(null);
       input.current?.focus();
@@ -192,98 +187,86 @@ export function Composer({ ref, view, items, placeholder, busy, first, onSend, o
     <div
       className="composer"
       data-first={first || undefined}
-      data-typing={typing || undefined}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) show(null);
       }}
     >
-      <button
-        type="button"
-        className="composer-speak"
-        aria-label={listening ? translate(language, "action.stop") : t("askSpeak")}
-        aria-pressed={listening}
-        {...keepCursor}
-        onClick={speak}
-      >
-        <HugeiconsIcon icon={listening ? StopIcon : Mic01Icon} size={28} strokeWidth={2} aria-hidden="true" />
-        <span>{listening ? translate(language, "action.stop") : t("askSpeak")}</span>
-      </button>
-      <div className="composer-box">
-        {open && (
-          <div className="composer-menu" ref={list} id={id} role="listbox" aria-label={t("addMention")} {...keepCursor}>
-            {menu === "plus" && row(ADD_PAPER, t("addPaper"), PlusSignIcon)}
-            {groups.map(([type, title]) => {
-              const own = found.filter((item) => item.type === type);
-              return (
-                own.length > 0 && (
-                  <div key={type} role="group" aria-labelledby={`${id}-${type}`}>
-                    <p id={`${id}-${type}`}>{t(title)}</p>
-                    {own.map((item) => row(item.id, item.name, icons[type]))}
-                  </div>
-                )
-              );
-            })}
-          </div>
-        )}
-        <textarea
-          ref={input}
-          rows={1}
-          value={draft}
-          placeholder={placeholder}
-          aria-label={t("hello")}
-          role="combobox"
-          aria-autocomplete="list"
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          aria-activedescendant={open ? `${id}-${rows[at]}` : undefined}
-          onChange={(event) => {
-            const text = event.target.value;
-            if (!text.trim()) spoken.current = false;
-            setDraft(text);
-            const word = wordAt(text, event.target.selectionStart);
-            show(word ? "typed" : null, word?.[1]);
-          }}
-          onKeyDown={press}
-        />
+      <div className="composer-bar">
         <button
           type="button"
-          className="composer-add"
-          aria-label={t("addMention")}
-          aria-haspopup="listbox"
-          aria-expanded={open && menu === "plus"}
+          className="composer-speak"
+          aria-label={listening ? translate(language, "action.stop") : t("askSpeak")}
+          aria-pressed={listening}
           {...keepCursor}
-          onClick={() => {
-            show(menu === "plus" ? null : "plus");
-            input.current!.focus();
-          }}
+          onClick={speak}
         >
-          <HugeiconsIcon icon={PlusSignIcon} size={22} strokeWidth={2} aria-hidden="true" />
+          <HugeiconsIcon icon={listening ? StopIcon : Mic01Icon} size={28} strokeWidth={2} aria-hidden="true" />
+          <span>{listening ? translate(language, "action.stop") : t("askSpeak")}</span>
         </button>
-        <button
-          type="button"
-          className="composer-send"
-          aria-label={translate(language, busy ? "action.stop" : "action.send")}
-          disabled={!busy && !draft.trim()}
-          {...keepCursor}
-          onClick={busy ? onStop : send}
-        >
-          <HugeiconsIcon icon={busy ? StopIcon : SentIcon} size={22} strokeWidth={2} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="composer-foot">
-        {first && !typing && (
+        <div className="composer-box">
+          {open && (
+            <div className="composer-menu" ref={list} id={id} role="listbox" aria-label={t("addMention")} {...keepCursor}>
+              {menu === "plus" && row(ADD_PAPER, t("addPaper"), PlusSignIcon)}
+              {groups.map(([type, title]) => {
+                const own = found.filter((item) => item.type === type);
+                return (
+                  own.length > 0 && (
+                    <div key={type} role="group" aria-labelledby={`${id}-${type}`}>
+                      <p id={`${id}-${type}`}>{t(title)}</p>
+                      {own.map((item) => row(item.id, item.name, icons[type]))}
+                    </div>
+                  )
+                );
+              })}
+            </div>
+          )}
+          <textarea
+            ref={input}
+            rows={1}
+            value={draft}
+            placeholder={placeholder}
+            aria-label={t("hello")}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            aria-activedescendant={open ? `${id}-${rows[at]}` : undefined}
+            onChange={(event) => {
+              const text = event.target.value;
+              if (!text.trim()) spoken.current = false;
+              setDraft(text);
+              const word = wordAt(text, event.target.selectionStart);
+              show(word ? "typed" : null, word?.[1]);
+            }}
+            onKeyDown={press}
+          />
           <button
             type="button"
-            className="composer-type"
+            className="composer-add"
+            aria-label={t("addMention")}
+            aria-haspopup="listbox"
+            aria-expanded={open && menu === "plus"}
+            {...keepCursor}
             onClick={() => {
-              // A phone opens its keyboard only for a box that is there before the tap ends.
-              flushSync(() => setTyping(true));
+              show(menu === "plus" ? null : "plus");
               input.current!.focus();
             }}
           >
-            {t("askType")}
+            <HugeiconsIcon icon={PlusSignIcon} size={22} strokeWidth={2} aria-hidden="true" />
           </button>
-        )}
+          <button
+            type="button"
+            className="composer-send"
+            aria-label={translate(language, busy ? "action.stop" : "action.send")}
+            disabled={!busy && !draft.trim()}
+            {...keepCursor}
+            onClick={busy ? onStop : send}
+          >
+            <HugeiconsIcon icon={busy ? StopIcon : SentIcon} size={22} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <div className="composer-foot">
         {/* What the microphone is doing takes the place of the languages, so nothing moves. */}
         <p role="status">{dictation.note}</p>
         {first && !dictation.note && <Languages t={t} />}

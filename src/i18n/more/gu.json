@@ -683,7 +683,6 @@
   "askTry": "આ સવાલ પૂછી જુઓ",
   "askSpeak": "પ્રિયા સાથે બોલો",
   "askType": "લખીને પૂછો",
-  "askOrType": "અથવા તમારો સવાલ લખો",
   "askIn": "{n} ભાષામાં પૂછો:",
   "askMore": "અને {n} વધુ.",
   "askCount": "{n} ભાષાઓ",
@@ -1086,7 +1085,14 @@
   "goalsUnsafe": "Your bank falls below your minimum first, so these dates won’t hold.",
   "errTooLarge": "That amount is too large. Use ₹1,000 crore or less.",
   "errUnderOne": "Use 0, or an amount of ₹1 or more.",
-  "askMinus": "The amount has a minus sign. Do you mean {a}?"
+  "askMinus": "The amount has a minus sign. Do you mean {a}?",
+  "datesShort": "{m} માંથી {n} મહિનામાં પૈસા ઓછા છે",
+  "datesFine": "બધા {m} મહિનામાં પૂરતા પૈસા છે",
+  "datesLeast": "દર મહિને તેની પાસે સૌથી ઓછા પૈસા",
+  "datesLow": "તેના {m} ના લઘુત્તમથી નીચે",
+  "datesOk": "પૂરતા પૈસા",
+  "datesPhone": "ફોન ખરીદે છે",
+  "datesPress": "રકમ જોવા માટે મહિના પર દબાવો"
  },
  "messages": {
   "word.balance": "બેલેન્સ",

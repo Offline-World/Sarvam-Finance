@@ -6,6 +6,7 @@ import type { AppView } from "../app/use-app";
 import { apply, linesOf, readChange, readNew, readYes, saferSaving, type Change, type Target } from "./change";
 import { Face } from "./face";
 import { Question, Row } from "./question";
+import { sentence, type SpokenRequest } from "./readback";
 import { useReply } from "./use-reply";
 import { useVoice } from "./use-voice";
 
@@ -39,6 +40,16 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const titleOf = (stage: Stage): string => {
+    if (stage.at === "what") return t(stage.done ? "priyaMore" : "priyaWhat");
+    if (stage.at === "much") return t("priyaMuch", { n: stage.target.name });
+    if (stage.at === "safer") return t("priyaSafeSaving", { a: formatMoney(stage.now), b: formatMoney(stage.to) });
+    const { change } = stage;
+    const n = change.target.name;
+    if ("remove" in change) return t(change.target.kind === "goal" ? "priyaRemoveGoal" : "priyaRemove", { n, a: formatMoney(change.target.amount) });
+    if (change.target.kind === "new") return t("priyaAdd", { n, a: formatMoney(change.to) });
+    return t("priyaChangeTo", { n, a: formatMoney(change.target.amount), b: formatMoney(change.to) });
+  };
   const go = (next: Stage) => {
     reply.clear();
     setStage(next);
@@ -54,10 +65,12 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
   const confirm = (change: Change) => {
     // It already is that amount.
     if ("to" in change && change.target.kind !== "new" && change.to === change.target.amount) return more();
-    go({ at: "right", change });
-    if ("to" in change && change.target.kind !== "new" && change.target.amount >= 0)
-      void sayNumbers({ kind: "change", language, from: Math.round(change.target.amount), to: Math.round(change.to) });
-    else void say("right");
+    const next: Stage = { at: "right", change };
+    go(next);
+    if ("to" in change && change.target.kind !== "new" && change.target.amount >= 0) {
+      const request: SpokenRequest = { kind: "change", language, from: Math.round(change.target.amount), to: Math.round(change.to) };
+      void sayNumbers(request, titleOf(next), sentence(request));
+    } else void say("right", t("priyaIsRight"));
   };
   const unclear = () => {
     reply.setProblem(t(stage.at === "what" ? "priyaWhich" : "priyaUnsure"));
@@ -107,16 +120,6 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
     return yes ? save(stage.change) : howMuch(target);
   };
 
-  const title = (): string => {
-    if (stage.at === "what") return t(stage.done ? "priyaMore" : "priyaWhat");
-    if (stage.at === "much") return t("priyaMuch", { n: stage.target.name });
-    if (stage.at === "safer") return t("priyaSafeSaving", { a: formatMoney(stage.now), b: formatMoney(stage.to) });
-    const { change } = stage;
-    const n = change.target.name;
-    if ("remove" in change) return t(change.target.kind === "goal" ? "priyaRemoveGoal" : "priyaRemove", { n, a: formatMoney(change.target.amount) });
-    if (change.target.kind === "new") return t("priyaAdd", { n, a: formatMoney(change.to) });
-    return t("priyaChangeTo", { n, a: formatMoney(change.target.amount), b: formatMoney(change.to) });
-  };
   const now = stage.at === "much" ? idOf(stage.target) : stage.at === "right" ? idOf(stage.change.target) : stage.at === "safer" ? "saving" : undefined;
   const waiting = reply.recording || reply.understanding;
 
@@ -127,7 +130,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
           <Face t={t} speaking={speaking} />
           <Question
             view={view}
-            title={title()}
+            title={titleOf(stage)}
             hint={stage.at === "what" ? t(HINTS[app.role]) : stage.at === "right" ? t("priyaIsRight") : ""}
             reply={reply}
             saying={saying}

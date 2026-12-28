@@ -4,218 +4,211 @@
   padding: clamp(40px, 5vw, 80px) var(--side) clamp(24px, 3.4vw, 56px);
 }
 
-.dates-card {
+.dates-ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 40px);
   margin-top: clamp(16px, 2vw, 32px);
-  padding: 0 clamp(14px, 2.2vw, 40px) clamp(8px, 1.2vw, 20px);
+}
+
+.dates-way {
+  --tone: #c22d12;
+  min-width: 0;
+  padding: clamp(14px, 1.8vw, 32px);
   border: 1px solid var(--line);
+  border-top: 8px solid var(--tone);
   border-radius: 6px;
   background: var(--card);
 }
 
-.dates-ways {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--line);
+.dates-way[data-safe] {
+  --tone: #0b7a42;
 }
 
-.dates-way {
-  --tone: var(--bad);
+.dates-way header {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 0;
 }
 
-.dates-way[data-safe] {
-  --tone: var(--good);
-}
-
-.dates-way + .dates-way {
-  padding-left: clamp(14px, 2.2vw, 40px);
-  border-left: 1px solid var(--line);
-}
-
-.dates-way img {
+.dates-way header img {
   display: block;
-  width: clamp(76px, 10.3vw, 164px);
+  width: clamp(72px, 7vw, 132px);
   height: auto;
 }
 
 .home .dates-way h3 {
   margin: 0;
-  color: var(--tone);
   font-family: var(--display);
-  font-size: clamp(1.5rem, 0.7rem + 2.4vw, 3rem);
+  font-size: clamp(1.625rem, 0.9rem + 1.7vw, 2.75rem);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.05;
 }
 
 .home .dates-way h3:not(:lang(en)) {
-  font-size: clamp(1.25rem, 0.8rem + 1.4vw, 2.25rem);
+  font-size: clamp(1.25rem, 0.8rem + 1.1vw, 2rem);
   line-height: 1.3;
 }
 
-.dates-way p {
+.dates-way header p {
   margin: 6px 0 0;
-  font-size: clamp(1rem, 0.85rem + 0.4vw, 1.3125rem);
-  line-height: 1.35;
+  font-size: clamp(1.0625rem, 0.9rem + 0.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.dates-way b {
-  display: block;
-  font-weight: 700;
+.home .dates-way h4 {
+  margin: 18px 0 0;
+  font-size: clamp(1rem, 0.9rem + 0.25vw, 1.25rem);
+  font-weight: 500;
 }
 
-.dates-year {
-  /* The amounts stand in this space, left of the first day. */
-  --gutter: 76px;
-  min-width: 0;
-  margin: 0;
-  padding-top: 20px;
-}
-
-.dates-year figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 24px;
-  margin-bottom: 12px;
-  color: var(--ink);
-  font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.125rem);
-}
-
-.dates-year figcaption span::before {
-  display: inline-block;
-  width: 40px;
-  margin-right: 10px;
-  border-top: 2px dotted #111111;
-  vertical-align: middle;
-  content: "";
-}
-
+/* One column for each month. The bars stand on the line of no money at all. */
 .dates-plot {
   position: relative;
-  height: clamp(250px, 25vw, 480px);
-  margin: 0 0 34px var(--gutter);
-  font-size: 0.9375rem;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  height: clamp(210px, 19vw, 400px);
+  margin: 8px 0 32px 52px;
 }
 
-.dates-plot svg {
+.dates-plot button {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dates-plot button[aria-pressed="true"] {
+  background: #1111110f;
+  box-shadow: 0 30px 0 #1111110f;
+}
+
+.dates-plot button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+}
+
+.dates-bar {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  left: 50%;
+  width: min(62%, 40px);
+  border-radius: 4px 4px 0 0;
+  background: #0b7a42;
+  translate: -50% 0;
 }
 
-.dates-plot path {
-  fill: none;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+.dates-bar[data-under] {
+  border-radius: 0 0 4px 4px;
 }
 
-.dates-plot .dates-under {
-  fill: #f3c3b9;
-  stroke: none;
+.dates-plot [data-low] .dates-bar {
+  background: #c22d12;
 }
 
-.dates-plot .dates-floor {
-  stroke: #111111;
-  stroke-width: 2;
-  stroke-dasharray: 3 5;
-}
-
-.dates-plot .dates-waits {
-  stroke: #0b7a42;
-}
-
-.dates-plot .dates-buys {
-  stroke: #c22d12;
-}
-
-.dates-plot .dates-after {
-  stroke: #111111;
-}
-
-.dates-tick {
+.dates-floor,
+.dates-zero {
   position: absolute;
   right: 0;
   left: 0;
-  height: 0;
-  border-top: 1px solid var(--line);
-  /* The amount stands left of the line it belongs to. */
-  line-height: 0;
-  text-indent: calc(-1 * var(--gutter));
+  pointer-events: none;
 }
 
-.dates-tick[data-zero] {
+.dates-floor {
+  z-index: 1;
+  border-top: 2px dashed #55534c;
+}
+
+.dates-zero {
   border-top: 2px solid #111111;
 }
 
-.dates-dot,
-.dates-stem,
-.dates-day {
+:is(.dates-floor, .dates-zero) span {
   position: absolute;
+  right: calc(100% + 6px);
+  font-size: 0.875rem;
+  line-height: 0;
 }
 
-.dates-dot {
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--card);
-  border-radius: 50%;
-  background: var(--bad);
-  translate: -50% -50%;
-}
-
-.dates-dot[data-safe] {
-  background: var(--good);
-}
-
-.dates-stem {
-  top: 0;
-  border-left: 2px dotted var(--good);
-  translate: -50% 0;
-}
-
-.dates-day {
-  top: 0;
-  bottom: 0;
-  border-left: 2px solid #111111;
-  translate: -50% 0;
-}
-
-.dates-lowest,
-.dates-same {
+.dates-month {
   position: absolute;
-  padding: 0 6px;
-  background: color-mix(in srgb, var(--card) 85%, transparent);
-  color: var(--bad);
-  font-size: clamp(0.8125rem, 0.75rem + 0.3vw, 1.125rem);
-  font-weight: 600;
+  top: calc(100% + 6px);
+  left: 50%;
+  font-size: 0.9375rem;
   line-height: 1.3;
   white-space: nowrap;
+  translate: -50% 0;
 }
 
-.dates-lowest {
-  margin-left: 14px;
-  translate: 0 -45%;
+/* The month he buys it. */
+.dates-bag {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #111111;
+  color: #ffc80a;
 }
 
-/* Ends at the right edge, above every payday. */
-.dates-same {
-  top: 0;
-  right: 0;
-  color: var(--good);
-}
-
-.dates-months span {
+.dates-plot .dates-bag {
   position: absolute;
-  top: calc(100% + 8px);
-  line-height: 1.4;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
 }
 
-.dates-any summary,
+.dates-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1rem, 0.9rem + 0.3vw, 1.25rem);
+}
+
+.dates-picked b {
+  font-family: var(--display);
+  font-size: 1.6em;
+  line-height: 1.1;
+}
+
+.dates-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  margin: 18px 0 0;
+  padding: 0;
+  font-size: clamp(1rem, 0.9rem + 0.25vw, 1.1875rem);
+  list-style: none;
+}
+
+.dates-key li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dates-key :is([data-low], [data-fine])::before {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: #c22d12;
+  content: "";
+}
+
+.dates-key [data-fine]::before {
+  background: #0b7a42;
+}
+
 .dates-why summary {
   display: inline-flex;
   align-items: center;
@@ -227,90 +220,12 @@
   cursor: pointer;
 }
 
-:is(.dates-any, .dates-why) summary::-webkit-details-marker {
+.dates-why summary::-webkit-details-marker {
   display: none;
 }
 
-:is(.dates-any, .dates-why)[open] summary .icon {
+.dates-why[open] summary .icon {
   transform: rotate(90deg);
-}
-
-.dates-any input {
-  display: block;
-  width: calc(100% - var(--gutter) + 24px);
-  height: 44px;
-  /* The middle of its handle, not its edge, stands on the first and the last day. */
-  margin-left: calc(var(--gutter) - 12px);
-  padding: 0;
-  border: 0;
-  background: none;
-  appearance: none;
-  cursor: pointer;
-}
-
-.dates-any input::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: #111111;
-}
-
-.dates-any input::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: #111111;
-}
-
-.dates-any input::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  margin-top: -9px;
-  border: 3px solid #111111;
-  border-radius: 50%;
-  background: #ffc80a;
-  appearance: none;
-}
-
-.dates-any input::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 24px;
-  height: 24px;
-  border: 3px solid #111111;
-  border-radius: 50%;
-  background: #ffc80a;
-}
-
-.dates-any input:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.dates-any dl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 32px;
-  /* Room for the busiest day, so nothing below moves while the slider does. */
-  min-height: 6.5rem;
-  margin: 8px 0 12px;
-}
-
-.dates-any dt {
-  font-weight: 600;
-}
-
-.dates-any dd {
-  margin: 2px 0 0;
-}
-
-.dates-any .dates-left {
-  color: var(--good);
-  font-family: var(--display);
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.dates-any .dates-left[data-low] {
-  color: var(--bad);
 }
 
 .dates-why {
@@ -344,100 +259,33 @@
   text-wrap: pretty;
 }
 
-/* Very wide: the two outcomes stand beside the graph, so neither has an empty side. */
-@media (min-width: 1700px) {
-  .dates-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
-  }
-
-  .home .dates-way h3:lang(en) {
-    font-size: clamp(2.25rem, 1.95vw, 3rem);
-  }
-
-  .dates-way img {
-    width: clamp(132px, 8vw, 200px);
-  }
-
-  .dates-ways {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: center;
-    padding-right: 32px;
-    border-right: 1px solid var(--line);
-    border-bottom: 0;
-  }
-
-  .dates-way + .dates-way {
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .dates-year {
-    padding-left: 40px;
+/* A half-width graph has no room for twelve long names: January, April, July and October. */
+@media (max-width: 1899px) {
+  .dates-plot:not(:lang(en)) > button:not(:nth-of-type(3n + 1)) .dates-month {
+    display: none;
   }
 }
 
 @media (max-width: 999px) {
-  .dates-why ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dates-months:not(:lang(en)) > :nth-child(even) {
-    display: none;
-  }
-}
-
-@media (max-width: 699px) {
   .dates-ways {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dates-way {
-    gap: 10px;
-    padding: 10px 0;
-  }
-
-  .dates-way + .dates-way {
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .dates-year {
-    --gutter: 50px;
-    padding-top: 14px;
-  }
-
-  .dates-plot {
-    font-size: 0.8125rem;
-  }
-
-  .dates-months > :nth-child(even) {
-    display: none;
-  }
-
-  /* Longer names than the English ones: January, April, July and October. */
-  .dates-months:not(:lang(en)) > :not(:nth-child(3n + 1)) {
-    display: none;
-  }
-
-  .dates-months:not(:lang(en)) > :nth-child(3n + 1) {
-    display: inline;
-  }
-
-  .dates-any dl {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    min-height: 11rem;
-  }
-
-  .dates-any dl > :first-child {
-    grid-column: 1 / -1;
-    min-height: 5rem;
+  .dates-why ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 519px) {
+  .dates-plot:lang(en) > button:nth-of-type(even) .dates-month {
+    display: none;
+  }
+
+  .dates-bag {
+    width: 26px;
+    height: 26px;
+  }
+
   .dates-why ul {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -20,6 +20,15 @@ export const guide = {
   filmEnglish: "This video is in English.",
   filmRead: "Read the story instead",
 
+  // Home: the same phone on two dates
+  datesShort: "Too little money in {n} of {m} months",
+  datesFine: "Enough money in all {m} months",
+  datesLeast: "The least money he has each month",
+  datesLow: "Below his {m} minimum",
+  datesOk: "Enough money",
+  datesPhone: "Buys the phone",
+  datesPress: "Press a month to see its amount",
+
   // Plan
   askPriya: "Ask Priya",
   askPriyaNew: "Tell me your salary, bills and goal. I’ll build your plan.",

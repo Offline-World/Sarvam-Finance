@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { localeOf, type TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import { playAnswer, type Playback } from "@/voice/player";
@@ -12,6 +12,33 @@ import { AnswerPicture, pictureIsSafe } from "./answer-picture";
 import type { PurchaseCard } from "./options";
 import { poseFor, PriyaPose, type Pose } from "./priya-pose";
 import type { Failure } from "./understand";
+
+/** Set around the answer she is reading out by herself. */
+export interface ReadingOut {
+  /** How many of its words she has said. Without it, all of them are shown. */
+  words?: number;
+  /** Missing until she starts. */
+  stop?: () => void;
+}
+export const ReadingOutNow = createContext<ReadingOut | undefined>(undefined);
+
+/** The server's sentence. While she reads it out, each word appears as she says it, in the place it will keep. */
+function ReplyText({ text }: { text: string }) {
+  const said = use(ReadingOutNow)?.words;
+  if (said === undefined) return together(text);
+  let word = 0;
+  return together(text)
+    .split(/(\s+)/)
+    .map((part, i) =>
+      /\S/.test(part) ? (
+        <span key={i} className="hi-word" data-unsaid={word++ >= said || undefined}>
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+}
 
 /** The headline for one way to pay. */
 export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
@@ -69,7 +96,7 @@ export function Verdict({ view, title, safe, turn, saidBelow, children }: Verdic
       {why && <p className={`lead ${saidBelow ? "is-said-below" : ""}`}>{together(why)}</p>}
       {reply && (
         <p className="lead" lang={reply.language}>
-          {together(reply.text)}
+          <ReplyText text={reply.text} />
         </p>
       )}
       <Listen key={reply?.speech} view={view} turn={turn} text={reply?.text ?? [title, why].filter(Boolean).join(" ")} />
@@ -83,6 +110,8 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   const [playing, setPlaying] = useState(false);
   const playback = useRef<Pick<Playback, "done" | "stop"> | null>(null);
   const spoken = turn?.reply?.language ?? language;
+  const stopReading = use(ReadingOutNow)?.stop;
+  const on = playing || stopReading !== undefined;
   useEffect(() => () => playback.current?.stop(), []);
 
   const speakOnDevice = async () => {
@@ -106,6 +135,7 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
 
   const listen = async () => {
     setNote("");
+    if (stopReading) return stopReading();
     if (playing) return playback.current?.stop();
     setPlaying(true);
     try {
@@ -125,7 +155,7 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   return (
     <div className="row">
       <Button look="link" onClick={listen}>
-        <Icon name={playing ? "stop" : "listen"} /> {playing ? translate(language, "action.stop") : t("listen")}
+        <Icon name={on ? "stop" : "listen"} /> {on ? translate(language, "action.stop") : t("listen")}
       </Button>
       <span className="muted small" role="status">
         {note}
@@ -152,7 +182,7 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
           <>
             {/* The numbers have an answer of their own, and it goes first. */}
             {long && safe !== undefined && <h2 className="verdict">{view.t(safe ? "safe" : "notSafe")}</h2>}
-            <p className={long ? "in-words" : "verdict"} lang={reply.language}>{together(reply.text)}</p>
+            <p className={long ? "in-words" : "verdict"} lang={reply.language}><ReplyText text={reply.text} /></p>
             {/* Not in her bubble: the words are here, so it would hold nothing else. */}
             {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}
           </>

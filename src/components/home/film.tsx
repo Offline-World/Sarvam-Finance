@@ -13,7 +13,7 @@ export interface FilmHandle {
 }
 
 /** His story, as wide as the page allows. The file is fetched only when someone presses play. */
-export const Film = forwardRef<FilmHandle, { t: AppView["t"]; language: Language; onTry: () => void }>(function Film({ t, language, onTry }, handle) {
+export const Film = forwardRef<FilmHandle, { t: AppView["t"]; language: Language; onPlay: () => void; onTry: () => void }>(function Film({ t, language, onPlay, onTry }, handle) {
   const own = FILMS[language];
   const film = own ?? FILMS.en!;
   const section = useRef<HTMLElement>(null);
@@ -22,6 +22,7 @@ export const Film = forwardRef<FilmHandle, { t: AppView["t"]; language: Language
   const [failed, setFailed] = useState(false);
 
   const play = () => {
+    onPlay();
     section.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     // Drawn before this tap is over, because phones only play sound that a tap started.
     flushSync(() => setStarted(true));

@@ -45,6 +45,12 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 22px 0 0;
+  transition: opacity 0.3s;
+}
+
+/* The figures come once she has said them. They keep their place, so nothing moves. */
+.pitch-facts[data-waiting] {
+  opacity: 0;
 }
 
 .pitch-facts > div {

@@ -1,42 +1,42 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import Image from "next/image";
+import { formatMoney, type Language } from "@/i18n";
 import { wordsOf } from "@/voice/spoken-words";
-import type { Language } from "@/i18n";
+import coin from "../../../public/home/coin-face.webp";
+import coinTilt from "../../../public/home/coin-tilt.webp";
+import manWorried from "../../../public/home/man-worried.webp";
+import { sampleName } from "../app/sample-names";
 import { Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { PriyaPicture } from "../priya/picture";
-import { signLifts } from "./reveal";
+import { Spoken } from "../priya/spoken";
+import { TAGS } from "./story";
+import type { Greeting } from "./use-greeting";
 import "./welcome.css";
 
 interface Props {
   t: AppView["t"];
   language: Language;
+  greeting: Greeting;
   onStart: () => void;
   onWatch: () => void;
   onShow: () => void;
-  onHear: () => void;
 }
 
-/** The first screen: Priya says who she is and asks what someone would like to do. */
-export function Welcome({ t, language, onStart, onWatch, onShow, onHear }: Props) {
-  /** Her words come in once the opening sign has gone. Without that code, they are simply there. */
-  const [arrives, setArrives] = useState(false);
-  useEffect(() => {
-    let here = true;
-    void signLifts.then(() => here && setArrives(true));
-    return () => {
-      here = false;
-    };
-  }, []);
+/** The first screen: Priya says who she is and asks what someone would like to do. Srishanth stands beside her, short of money. */
+export function Welcome({ t, language, greeting, onStart, onWatch, onShow }: Props) {
+  const [hi, line] = [t("guideHi"), t("guideLine")];
+  /** Part of her greeting, with as many of its words as she has said. */
+  const said = (text: string, before: number) => (
+    <Spoken text={text} saying={greeting.words === Infinity ? null : { texts: [text], index: 0, words: greeting.words - before }} />
+  );
   return (
-    <section className="welcome" data-arrives={arrives || undefined}>
+    <section className="welcome">
       <div className="welcome-priya">
-        <PriyaPicture name="hello" sizes="(min-width: 1000px) 340px, 40vw" first />
+        <PriyaPicture name="hello" sizes="(min-width: 1100px) 300px, 40vw" first />
       </div>
       <div className="welcome-words">
-        <h1>{t("guideHi")}</h1>
-        <p key={language}>
-          {wordsOf(t("guideLine")).map((word, i) => <span key={i} style={{ "--word": i } as CSSProperties}>{word} </span>)}
-        </p>
+        <h1>{said(hi, 0)}</h1>
+        <p>{said(line, wordsOf(hi).length)}</p>
         <div className="welcome-ways">
           <button type="button" className="station-button welcome-main" onClick={onStart}>
             {t("guideStart")}
@@ -47,9 +47,18 @@ export function Welcome({ t, language, onStart, onWatch, onShow, onHear }: Props
           </button>
           <button type="button" className="station-button" onClick={onShow}>{t("guideShow")}</button>
         </div>
-        <button type="button" className="welcome-hear" onClick={onHear}>
+        <button type="button" className="welcome-hear" onClick={greeting.hear}>
           <Icon name="listen" size={24} /> {t("guideHear")}
         </button>
+      </div>
+      <div className="welcome-him" aria-hidden="true">
+        <Image className="welcome-coin" src={coin} alt="" sizes="96px" />
+        <Image className="welcome-coin" src={coinTilt} alt="" sizes="96px" />
+        <Image className="welcome-coin" src={coin} alt="" sizes="96px" />
+        <Image className="welcome-man" src={manWorried} alt="" sizes="(max-width: 1099px) 200px, 24vw" />
+        <span className="welcome-tags">
+          {TAGS.map(({ name, amount }) => <span key={name}>{sampleName(name, language)} {formatMoney(amount)}</span>)}
+        </span>
       </div>
     </section>
   );
