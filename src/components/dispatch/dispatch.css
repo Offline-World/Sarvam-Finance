@@ -1,48 +1,55 @@
 /* The board keeps its own colours in every theme, like the sign it copies. */
 .dispatch-board {
-  overflow-x: auto;
   align-self: start;
-  padding: clamp(12px, 1.6vw, 24px);
-  border-radius: 4px;
+  min-width: 0;
+  padding: 18px 14px 9px;
+  border-radius: 6px;
   background: var(--board);
   color: var(--flap-plain);
   font-family: var(--display);
-  letter-spacing: 0.03em;
 }
 
 .dispatch-board table {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 0 8px;
+  border-spacing: 0 5px;
   font-variant-numeric: tabular-nums;
+}
+
+.dispatch-board caption:not(.visually-hidden) {
+  padding: 0 14px 10px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: start;
 }
 
 .dispatch-board thead th {
   color: var(--board-muted);
-  font-size: 17px;
-  font-weight: 600;
+  font: 500 0.9375rem/1.3 var(--font-latin), var(--font-devanagari), var(--font-telugu), system-ui, sans-serif;
 }
 
 .dispatch-board :is(th, td) {
-  padding: 0 clamp(5px, 0.8vw, 14px);
+  padding: 2px 14px;
   text-align: start;
 }
 
+.dispatch-board :is(th, td):nth-child(3) {
+  text-align: end;
+}
+
 .dispatch-board tbody :is(th, td) {
-  height: 48px;
+  height: 50px;
   background: var(--flap);
-  font-size: clamp(16px, 1.75vw, 27px);
+  font-size: clamp(1.25rem, 1rem + 0.6vw, 1.75rem);
   font-weight: 600;
-  text-transform: uppercase;
+  line-height: 1.1;
 }
 
-/* Scripts that Khand lacks are set in Anek, which is wider. */
-html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board {
-  letter-spacing: 0;
-}
-
+/* Anek, which has the scripts that Khand lacks, is wider. */
 html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
-  font-size: clamp(14px, 1.45vw, 22px);
+  font-size: clamp(1rem, 0.85rem + 0.4vw, 1.375rem);
+  line-height: 1.35;
 }
 
 .dispatch-board tbody :is(td:first-child, td:nth-child(3)) {
@@ -50,12 +57,10 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
 }
 
 .dispatch-board [data-status="tooLow"],
-.dispatch-board [data-status="held"],
-.dispatch-board [data-status="missing"] {
+.dispatch-board [data-status="held"] {
   color: var(--flap-held);
 }
 
-.dispatch-board [data-status="today"],
 .dispatch-board [data-status="clears"] {
   color: var(--flap-in);
 }
@@ -67,7 +72,6 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
   background: none;
   color: inherit;
   font: inherit;
-  text-transform: inherit;
   text-align: start;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -79,113 +83,50 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody :is(th, td) {
   outline-offset: 2px;
 }
 
-.dispatch-top {
-  display: grid;
-  gap: 24px clamp(24px, 3vw, 56px);
-}
-
-.dispatch-answer {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  justify-items: start;
-}
-
-.dispatch-answer .big-amount {
-  font-size: clamp(64px, 7vw, 112px);
-}
-
-.dispatch-order {
-  display: grid;
-  gap: 20px clamp(24px, 4vw, 72px);
-}
-
-.dispatch-order h2:focus {
-  outline: none;
-}
-
-.dispatch-order h2:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
-}
-
-.dispatch-order li {
-  flex-wrap: wrap;
-}
-
-.dispatch-order small {
-  display: block;
-  color: var(--muted);
-}
-
-.dispatch-tools {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 20px;
-}
-
-.dispatch-slider {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-}
-
-.dispatch-slider input {
-  grid-column: 1 / -1;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  accent-color: var(--ink);
-}
-
-.buyer-reminder summary {
-  width: fit-content;
-  cursor: pointer;
-}
-
-.buyer-reminder-body {
-  display: grid;
-  gap: 0.5rem;
-  padding-block: 0.5rem;
-}
-
-.buyer-reminder-body p {
-  margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.buyer-reminder-body audio {
-  display: block;
-  max-inline-size: 100%;
-}
-
-@media (max-width: 560px) {
-  .dispatch-order li > :first-child {
-    flex-basis: 100%;
+/* On a phone each row has two lines, with the status under the name. */
+@media (max-width: 699px) {
+  .dispatch-board {
+    padding: 14px 8px 4px;
   }
 
-  .dispatch-order li > .button {
-    margin-inline-start: auto;
-  }
-}
-
-@media (min-width: 1000px) {
-  .dispatch-top {
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  .dispatch-board caption:not(.visually-hidden) {
+    padding: 0 8px 6px;
+    font-size: 1.5rem;
   }
 
-  .dispatch-order {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  .dispatch-board thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-}
 
-/* What is being tried is named above the board that shows it. */
-.dispatch-trying {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 16px;
-  border-inline-start: 6px solid var(--accent);
+  .dispatch-board tbody tr {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+    margin-bottom: 5px;
+    padding: 7px 10px;
+    border-radius: 3px;
+    background: var(--flap);
+  }
+
+  .dispatch-board tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    background: none;
+    overflow-wrap: anywhere;
+  }
+
+  .dispatch-board tbody td:nth-child(4) {
+    grid-column: 2 / -1;
+    font: 500 0.9375rem/1.3 var(--font-latin), var(--font-devanagari), var(--font-telugu), system-ui, sans-serif;
+  }
+
+  /* Month names are longer in Telugu. */
+  html:not(:lang(en), :lang(hi), :lang(mr)) .dispatch-board tbody tr {
+    grid-template-columns: 5.25rem minmax(0, 1fr) auto;
+  }
 }
