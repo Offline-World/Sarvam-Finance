@@ -1,0 +1,556 @@
+/* Pay everyone: the answer, what can be done about it, and what happens if nothing is. */
+
+.shell:has(.dispatch) > main {
+  padding-top: 0;
+}
+
+.dispatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-top: 0;
+}
+
+.dispatch :is(h2, h3) {
+  font-weight: 700;
+}
+
+/* The answer */
+
+.pay-hero {
+  margin-inline: calc(var(--side) * -1);
+  padding: 14px var(--side) 0;
+}
+
+.dispatch h1 {
+  font-size: clamp(1.5rem, 1.25rem + 1.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+html:not(:lang(en)) .dispatch h1 {
+  font-size: clamp(1.375rem, 1.15rem + 0.9vw, 2.25rem);
+  line-height: 1.3;
+}
+
+.pay-verdict {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  margin-top: 6px;
+}
+
+.pay-verdict .coin-flag {
+  grid-row: 1 / 3;
+}
+
+.pay-verdict .coin-flag img {
+  width: 104px;
+  height: 104px;
+  margin-left: -10px;
+}
+
+.pay-answer {
+  align-self: end;
+  color: var(--bad);
+  font-family: var(--display);
+  font-size: clamp(3.75rem, 1.6rem + 7vw, 11rem);
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+html:not(:lang(en)) .pay-answer {
+  font-size: clamp(2.5rem, 1.4rem + 4vw, 7rem);
+  line-height: 1.5;
+}
+
+[data-safe="true"] > .pay-answer {
+  color: var(--good);
+}
+
+.pay-why {
+  align-self: start;
+  max-width: 28em;
+  font-size: clamp(1.0625rem, 0.9rem + 0.7vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pay-hero h1 + .pay-why {
+  margin-block: 12px 20px;
+}
+
+.pay-trying {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-inline-start: 6px solid var(--accent);
+  background: var(--soft);
+}
+
+.pay-trying span {
+  max-width: 60ch;
+}
+
+.pay-trying .button {
+  min-height: 44px;
+}
+
+.pay-hero-picture {
+  display: none;
+}
+
+/* What you can do */
+
+.pay-todo h2 {
+  margin-bottom: 12px;
+  font-size: clamp(1.75rem, 1.4rem + 1.3vw, 3.25rem);
+  line-height: 1.1;
+}
+
+.pay-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.pay-cards > article {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 40px);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.pay-cards h3 {
+  font-size: clamp(1.625rem, 1.3rem + 1.1vw, 3rem);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+html:not(:lang(en)) .pay-cards h3 {
+  font-size: clamp(1.375rem, 1.15rem + 0.8vw, 2.25rem);
+  line-height: 1.3;
+}
+
+.pay-cards p {
+  max-width: 68ch;
+}
+
+.pay-ways {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pay-ways > p:not(.small) {
+  font-size: 1.125rem;
+}
+
+.pay-pick {
+  display: flex;
+  align-self: start;
+  max-width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.pay-pick label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pay-pick label:hover {
+  background: var(--hover);
+}
+
+.pay-pick label:has(:checked) {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.pay-pick label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.pay-bars {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.pay-bars > div {
+  display: grid;
+  gap: 2px 14px;
+}
+
+.pay-bars dd {
+  position: relative;
+  margin: 0;
+}
+
+/* Where the minimum is, across both bars. */
+.pay-bars > div:not(.pay-minimum) dd::after {
+  position: absolute;
+  inset-block: -4px;
+  left: calc(var(--minimum) - 3px);
+  width: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--accent);
+  content: "";
+}
+
+.pay-bars dd span {
+  display: block;
+  min-width: max-content;
+  padding: 9px 12px 7px;
+  background: #ffffff;
+  font-family: var(--display);
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: end;
+}
+
+.pay-bars [data-then] dd span {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.pay-bars [data-low] dd span {
+  color: var(--bad);
+}
+
+.pay-bars [data-then][data-low] dd span {
+  color: var(--flap-held);
+}
+
+.pay-minimum dd {
+  width: var(--minimum);
+  text-align: end;
+}
+
+.pay-minimum[data-start] dd {
+  width: auto;
+  padding-inline-start: var(--minimum);
+  text-align: start;
+}
+
+.pay-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: auto;
+}
+
+.pay-act .button {
+  min-height: 52px;
+  padding-inline: 22px;
+}
+
+.pay-ways .button-main {
+  color: #ffffff;
+}
+
+.pay-tag {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 3px;
+  background: #ffffff;
+}
+
+.pay-order {
+  border: 1px solid var(--panel-line);
+  background: var(--panel);
+}
+
+.pay-order h3:focus {
+  outline: none;
+}
+
+.pay-order h3:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.pay-order p + p {
+  margin-top: -8px;
+}
+
+.pay-order ul {
+  container-type: inline-size;
+  border-bottom: 1px solid var(--line);
+}
+
+.pay-order li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.pay-order li .button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 44px;
+}
+
+.pay-order li .button-plain {
+  margin-block: 6px;
+  border: 2px solid var(--ink);
+}
+
+/* By the card's own width: on a small laptop it shares the row. */
+@container (min-width: 480px) {
+  .pay-order li {
+    grid-template-columns: minmax(0, 1fr) 7rem 11.5rem;
+  }
+
+  .pay-order li .button {
+    grid-column: auto;
+    justify-self: end;
+  }
+}
+
+.pay-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.buyer-reminder summary {
+  width: fit-content;
+}
+
+.buyer-reminder-body {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.buyer-reminder-body p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.buyer-reminder-body audio {
+  display: block;
+  max-inline-size: 100%;
+}
+
+/* If nothing changes */
+
+.pay-next,
+.pay-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.pay-side {
+  align-content: start;
+}
+
+.pay-side h2 {
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.pay-side .big-amount {
+  margin-block: 6px;
+  font-size: clamp(4rem, 2.6rem + 3vw, 7.5rem);
+}
+
+.pay-side p {
+  max-width: 60ch;
+}
+
+.pay-tools {
+  align-self: start;
+  border-top: 1px solid var(--line);
+}
+
+.pay-tools details {
+  border-bottom: 1px solid var(--line);
+}
+
+.pay-tools summary {
+  min-height: 48px;
+  font-weight: 400;
+}
+
+.pay-tools details > div {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 480px;
+  padding-block: 4px 18px;
+}
+
+.pay-tools :is(.field, .dispatch-slider) {
+  width: 100%;
+}
+
+.dispatch-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+
+.dispatch-slider input {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  padding: 0;
+  accent-color: var(--ink);
+}
+
+@media (max-width: 699px) {
+  /* The words above say the same, and the button has to be on the first screen. */
+  .pay-bars {
+    display: none;
+  }
+
+  .pay-act .button {
+    flex: 1 1 100%;
+  }
+
+  .pay-act {
+    gap: 6px;
+  }
+
+  /* The tag comes first, so it is read before the button is pressed. */
+  .pay-act .pay-tag {
+    order: -1;
+    min-height: 32px;
+  }
+}
+
+@media (min-width: 700px) {
+  .pay-bars > div {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .pay-minimum dd {
+    grid-column: 2;
+  }
+
+  .pay-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36%;
+    padding: 0;
+    border-bottom: 4px solid var(--ink);
+    background: var(--card);
+  }
+
+  .pay-hero-words {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    min-height: 300px;
+    padding: 28px 24px 24px var(--side);
+  }
+
+  .pay-verdict .coin-flag img {
+    width: clamp(130px, 14vw, 330px);
+    height: clamp(130px, 14vw, 330px);
+  }
+
+  .pay-verdict {
+    gap: 0 clamp(12px, 1.4vw, 36px);
+  }
+
+  .pay-hero-picture {
+    display: block;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pay-hero-picture img {
+    position: absolute;
+    height: 100%;
+  }
+
+  .pay-hero-picture img:first-child {
+    inset: 0;
+    width: 100%;
+    object-fit: cover;
+    object-position: 100% 60%;
+  }
+
+  /* Cut off by the bottom edge, as if she stands in front of the page. */
+  .pay-hero-picture img:last-child {
+    top: 4%;
+    left: 34%;
+    width: auto;
+    max-width: none;
+    height: 125%;
+    transform: translateX(-50%);
+  }
+
+  .pay-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 24px 40px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .dispatch {
+    gap: 36px;
+  }
+
+  .pay-cards {
+    gap: 20px;
+  }
+
+  .pay-cards:has(> :nth-child(2)) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .pay-next {
+    grid-template-columns: minmax(0, 2.6fr) minmax(330px, 1fr);
+    gap: 40px;
+  }
+
+  .pay-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1700px) {
+  .pay-hero {
+    grid-template-columns: minmax(0, 1fr) 44%;
+  }
+
+  .pay-next {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .pay-side {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

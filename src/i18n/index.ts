@@ -1,17 +1,71 @@
 import type { ISODate } from "@/lib/money/dates";
-import { en, type TextKey } from "./en";
+import { en as screens, type TextKey as ScreenKey } from "./en";
 import { formatDate as writtenDate, formatMoney as writtenMoney, monthName } from "./format";
+import { guide, type GuideKey } from "./guide";
+import { guide as guideHi } from "./guide-hi";
+import { guide as guideTe } from "./guide-te";
 import { hi } from "./hi";
-import { LANGUAGE_NAMES, SCREEN_LANGUAGES, type Language } from "./languages";
+import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
+import { MESSAGES, type Messages } from "./messages";
 import { te } from "./te";
 
-export type { Language, TextKey };
+export type TextKey = ScreenKey | GuideKey;
+export type { Language };
 export type Values = Record<string, string | number>;
 
 /** For the language menu. */
-export const languages = SCREEN_LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] }));
+export const languages = LANGUAGES.map((code) => ({ code, name: LANGUAGE_NAMES[code] }));
 
-const text: Partial<Record<Language, Partial<Record<TextKey, string>>>> = { en, hi, te };
+const en: Record<TextKey, string> = { ...screens, ...guide };
+const text: Partial<Record<Language, Partial<Record<TextKey, string>>>> = { en, hi: { ...hi, ...guideHi }, te: { ...te, ...guideTe } };
+
+/** The words of one language, as each file in ./more holds them. */
+export interface MoreText {
+  text: Record<string, string>;
+  messages: Record<string, string>;
+}
+
+/** Fetched when they are chosen, so nobody downloads eleven languages to read one. */
+const more: Partial<Record<Language, () => Promise<{ default: MoreText }>>> = {
+  ta: () => import("./more/ta.json"),
+  kn: () => import("./more/kn.json"),
+  ml: () => import("./more/ml.json"),
+  mr: () => import("./more/mr.json"),
+  bn: () => import("./more/bn.json"),
+  gu: () => import("./more/gu.json"),
+  pa: () => import("./more/pa.json"),
+  or: () => import("./more/or.json"),
+};
+const loading = new Map<Language, Promise<void>>();
+const listeners = new Set<() => void>();
+
+export const hasText = (language: Language): boolean => text[language] !== undefined;
+
+/** Get a language's words ready. Until then, and if they can't be fetched, the page is in English. */
+export function loadText(language: Language): Promise<void> {
+  const fetchIt = more[language];
+  if (hasText(language) || !fetchIt) return Promise.resolve();
+  let ready = loading.get(language);
+  if (!ready) {
+    ready = fetchIt().then(({ default: found }) => {
+      text[language] = found.text;
+      MESSAGES[language] = found.messages as Messages;
+      listeners.forEach((listener) => listener());
+    }).catch((error) => {
+      // Choosing the language again tries again.
+      loading.delete(language);
+      console.warn(`The ${language} words couldn't be fetched`, error);
+    });
+    loading.set(language, ready);
+  }
+  return ready;
+}
+
+/** Hear when another language is ready. */
+export function onText(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 export function translate(language: Language, key: TextKey, values: Values = {}): string {
   const template = text[language]?.[key] ?? en[key];

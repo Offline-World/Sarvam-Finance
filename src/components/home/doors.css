@@ -1,0 +1,229 @@
+/* Whose money: three separate boxes side by side, inside the page. */
+
+.doors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 32px;
+  padding-top: clamp(16px, 4vw, 64px);
+}
+
+.doors-head {
+  padding: 0 0 clamp(12px, 2.2vw, 32px) var(--side);
+}
+
+.doors .doors-own {
+  background: transparent;
+  color: var(--ink);
+}
+
+.doors .doors-own:hover {
+  background: #111111;
+  color: #ffc80a;
+  box-shadow: none;
+}
+
+.doors-own {
+  margin: 0 var(--side) clamp(12px, 2.2vw, 32px) 0;
+}
+
+.doors-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 44px);
+  margin: 0;
+  padding: 0 var(--side);
+  list-style: none;
+}
+
+.door {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 4px solid #111111;
+  border-radius: 14px;
+  background: #ffc80a;
+  color: #111111;
+  text-decoration: none;
+}
+
+.door:hover {
+  background: #ffd84d;
+  color: #111111;
+}
+
+.door:hover h3 {
+  text-decoration: underline;
+}
+
+.door:focus-visible {
+  outline: 4px solid #111111;
+  outline-offset: 4px;
+}
+
+.door-picture {
+  display: block;
+  width: 100%;
+  height: clamp(150px, 17vw, 380px);
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.door-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px clamp(12px, 1.4vw, 28px);
+  background: #111111;
+  color: #ffffff;
+}
+
+.door-name :is(h3, .icon) {
+  color: #ffc80a;
+}
+
+.door-name .icon {
+  flex: none;
+}
+
+.home .door-name h3 {
+  margin: 0;
+  padding-top: 0.1em;
+  font-family: var(--display);
+  font-size: clamp(1.625rem, 0.9rem + 1.3vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home .door-name h3:not(:lang(en)) {
+  font-size: clamp(1.25rem, 0.8rem + 0.9vw, 1.875rem);
+  line-height: 1.3;
+}
+
+.door-name > span {
+  margin-left: auto;
+  font-size: clamp(1rem, 0.7rem + 0.5vw, 1.375rem);
+  line-height: 1.2;
+  text-align: right;
+}
+
+.door-asks {
+  flex: 1;
+  margin: clamp(12px, 1.2vw, 22px) clamp(12px, 1.4vw, 28px) 14px;
+  font-family: var(--display);
+  font-size: clamp(1.375rem, 0.8rem + 1.1vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.door-asks:not(:lang(en)) {
+  font-size: clamp(1.125rem, 0.7rem + 0.85vw, 1.75rem);
+  line-height: 1.35;
+}
+
+.door-opens {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 clamp(12px, 1.4vw, 28px) clamp(12px, 1.2vw, 20px);
+  padding-top: 12px;
+  border-top: 2px solid #111111;
+  font-size: clamp(1rem, 0.8rem + 0.35vw, 1.3125rem);
+  line-height: 1.3;
+}
+
+.door-opens i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  border-radius: 4px;
+  background: #111111;
+  color: #ffc80a;
+}
+
+/* Between a phone and a computer the kind of pay goes under the name. */
+@media (max-width: 1099px) {
+  .door-name {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+  }
+
+  .door-name .icon {
+    grid-row: span 2;
+  }
+
+  .door-name > span {
+    margin: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 659px) {
+  .doors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .doors-head {
+    padding-right: var(--side);
+  }
+
+  .doors-own {
+    order: 1;
+    margin: 16px var(--side) 0;
+  }
+
+  /* One under another, each a low box with the picture on the left. */
+  .doors-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .door {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / 38% minmax(0, 1fr);
+    border-width: 3px;
+  }
+
+  .door-picture {
+    grid-row: 1 / 3;
+    height: 100%;
+    min-height: 136px;
+    object-position: 50% 30%;
+  }
+
+  .door-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 10px;
+    min-height: 0;
+    padding: 6px 12px;
+  }
+
+  .door-name .icon {
+    display: none;
+  }
+
+  .door-name > span {
+    font-size: 0.9375rem;
+  }
+
+  .door-asks {
+    align-self: center;
+    margin: 10px 12px;
+  }
+
+  /* The whole box is the button, so its last line can go. */
+  .door-opens {
+    display: none;
+  }
+}

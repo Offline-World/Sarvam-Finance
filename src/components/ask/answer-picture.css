@@ -34,8 +34,6 @@
 }
 
 .signal-mark {
-  --signal-arm: #b3260e;
-  --signal-lamp: #ff5a3c;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -44,7 +42,6 @@
 }
 
 .signal-mark[data-safe] {
-  --signal-lamp: #2fbf6b;
   color: var(--good);
 }
 

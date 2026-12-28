@@ -5,10 +5,11 @@ import { moneyState } from "../app/plan";
 import { sampleName } from "../app/sample-names";
 import { newId, setBalance, type AppState } from "../app/store";
 import { amountsIn, plain, readAmount, readSpending } from "./heard";
+import * as more from "./more-words";
 
 /** One amount in the plan that can be changed. Everyday spending is shown for a month. */
 export interface PlanLine {
-  kind: "bill" | "habit" | "balance" | "goal" | "saving" | "minimum";
+  kind: "bill" | "habit" | "payout" | "payment" | "balance" | "goal" | "saving" | "minimum";
   id: string;
   name: string;
   amount: number;
@@ -17,32 +18,46 @@ export interface PlanLine {
 export type Target = PlanLine | { kind: "new"; name: string };
 export type Change = { target: PlanLine; to: number } | { target: PlanLine; remove: true } | { target: { kind: "new"; name: string }; to: number };
 
-export function linesOf({ core }: AppState, language: Language): PlanLine[] {
+/** Payments with a date. A rider's weekly payouts are one line, and a shop's are one each. */
+function datedLines({ core, role }: AppState, language: Language): PlanLine[] {
+  const coming = (core.dated ?? []).filter(({ date }) => date > core.today);
+  if (role !== "delivery") return coming.map(({ id, name, amount }) => ({ kind: "payment", id, name: sampleName(name, language), amount }));
+  const [next] = coming.filter(({ direction }) => direction === "in").sort((a, b) => a.date.localeCompare(b.date));
+  return next ? [{ kind: "payout", id: "payout", name: translate(language, "filePayout"), amount: next.amount }] : [];
+}
+
+export function linesOf(app: AppState, language: Language): PlanLine[] {
+  const { core } = app;
   const t = (key: Parameters<typeof translate>[1]) => translate(language, key);
   const month = (perDay: number) => Math.round(perDay * DAYS_PER_MONTH);
   return [
+    ...datedLines(app, language),
     ...core.recurring.map(({ id, name, amount }): PlanLine => ({ kind: "bill", id, name, amount })),
     ...core.habits.map(({ id, name, perDay }): PlanLine => ({ kind: "habit", id, name: sampleName(name, language), amount: month(perDay) })),
     ...core.goals.map(({ id, name, target }): PlanLine => ({ kind: "goal", id, name, amount: target })),
     { kind: "balance", id: "balance", name: t("ownBalance"), amount: core.balance },
-    { kind: "saving", id: "saving", name: t("ownSaving"), amount: core.monthlySaving },
+    // Only a plan with something to save for has a saving to change.
+    ...(app.role === "me" ? [{ kind: "saving" as const, id: "saving", name: t("ownSaving"), amount: core.monthlySaving }] : []),
     { kind: "minimum", id: "minimum", name: t("minKeep"), amount: core.minimumBalance },
   ];
 }
 
 /** Different words for the same line. The first group that fits wins, so "minimum balance" isn't the bank balance. */
-const MEANINGS: [(line: PlanLine) => boolean, RegExp][] = [
-  [({ kind }) => kind === "minimum", /minimum|మినిమమ్|मिनिमम|कम से कम/],
-  [({ id }) => id === "salary", /salary|\bpay\b|income|increment|hike|జీతం|జీతా|శాలరీ|सैलरी|वेतन|तनख/],
-  [({ name }) => /^(rent|అద్దె|किराया)/i.test(name), /\brent\b|అద్దె|किराय/],
-  [({ id }) => id === "power", /electric|internet|wi-?fi|\bcurrent bill\b|broadband|కరెంట|విద్యుత్|ఇంటర్నెట్|वाईफाई|बिजली|इंटरनेट/],
-  [({ name }) => /emi/i.test(name), /\bemis?\b|emi|ఈఎంఐ|ईएमआई|వాయిదా|किस्त/],
-  [({ id }) => id === "groceries", /grocer|vegetable|కిరాణా|కూరగాయ|राशन|सब्जी|सब्ज़ी/],
-  [({ id }) => id === "transport", /travel|transport|petrol|\bauto\b|\bbus\b|ప్రయాణ|రవాణా|పెట్రోల్|ఆటో|पेट्रोल|आने.?जाने|सफर/],
-  [({ id }) => id === "eating-out", /eating|\bfood\b|restaurant|బయట|తిండి|ఫుడ్|बाहर|खाना|खाने/],
-  [({ kind }) => kind === "saving", /\bsav(e|ing|ings)\b|పొదుపు|దాచు|बचत|बचा/],
-  [({ kind }) => kind === "balance", /\bbank\b|balance|బ్యాంక్|బ్యాలెన్స్|बैंक|बैलेंस/],
-  [({ kind }) => kind === "goal", /\bgoal\b|\btarget\b|టార్గెట్|लक्ष्य/],
+const MEANINGS: [(line: PlanLine) => boolean, ...RegExp[]][] = [
+  [({ kind }) => kind === "minimum", /minimum|మినిమమ్|मिनिमम|कम से कम/, more.MEANS.minimum],
+  [({ kind }) => kind === "payout", /payout|\bweek|\bpay\b|income|వారం|వారా|హఫ్తా|हफ्त|कमाई/, more.MEANS.week],
+  [({ id }) => id === "payroll", /payroll|salar|wages|staff|జీతా|సిబ్బంది|वेतन|सैलरी|तनख/, more.MEANS.salary],
+  [({ id }) => id === "advance", /supplier|advance|సప్లయర్|అడ్వాన్స్|सप्लायर|एडवांस/, more.MEANS.supplier],
+  [({ id }) => id === "salary", /salary|\bpay\b|income|increment|hike|జీతం|జీతా|శాలరీ|सैलरी|वेतन|तनख/, more.MEANS.salary],
+  [({ name }) => /^(rent|అద్దె|किराया)/i.test(name), /\brent\b|అద్దె|किराय/, more.MEANS.rent],
+  [({ id }) => id === "power", /electric|internet|wi-?fi|\bcurrent bill\b|broadband|కరెంట|విద్యుత్|ఇంటర్నెట్|वाईफाई|बिजली|इंटरनेट/, more.MEANS.power],
+  [({ name }) => /emi/i.test(name), /\bemis?\b|emi|இஎம்ஐ|ಇಎಂಐ|ഇഎംഐ|हप्त|কিস্তি|ইএমআই|હપ્ત|ਕਿਸ਼ਤ|କିସ୍ତି|ఈఎంఐ|ईएमआई|వాయిదా|किस्त/],
+  [({ id }) => id === "groceries", /grocer|vegetable|కిరాణా|కూరగాయ|राशन|सब्जी|सब्ज़ी/, more.MEANS.groceries],
+  [({ id }) => id === "transport", /travel|transport|petrol|\bauto\b|\bbus\b|ప్రయాణ|రవాణా|పెట్రోల్|ఆటో|पेट्रोल|आने.?जाने|सफर/, more.MEANS.travel],
+  [({ id }) => id === "eating-out", /eating|\bfood\b|restaurant|బయట|తిండి|ఫుడ్|बाहर|खाना|खाने/, more.MEANS.food],
+  [({ kind }) => kind === "saving", /\bsav(e|ing|ings)\b|పొదుపు|దాచు|बचत|बचा/, more.MEANS.saving],
+  [({ kind }) => kind === "balance", /\bbank\b|balance|బ్యాంక్|బ్యాలెన్స్|बैंक|बैलेंस/, more.MEANS.bank],
+  [({ kind }) => kind === "goal", /\bgoal\b|\btarget\b|టార్గెట్|लक्ष्य/, more.MEANS.goal],
 ];
 const UP = /increas|increment|\bhike|raise|\brise|\brose\b|ఇంక్రిమెంట్|హైక్|इंक्रीमेंट|इन्क्रीमेंट|इंक्रिमेंट|हाइक|went up|gone up|\bmore\b|పెరిగ|పెంచ|ఎక్కువ|बढ|ज्यादा/;
 const DOWN = /decreas|decrement|reduc|went down|gone down|\bless\b|\bcut\b|తగ్గ|తక్కువ|घट|\u0915\u092e(?=\s|$)/;
@@ -64,8 +79,8 @@ function lineIn(said: string, lines: PlanLine[]): PlanLine | null {
     .sort((a, b) => b.name.length - a.name.length);
   if (named.length > 0 && (named.length === 1 || named[0].name.length > named[1].name.length)) return named[0];
   if (named.length > 1) return null;
-  for (const [belongs, words] of MEANINGS) {
-    if (!words.test(said)) continue;
+  for (const [belongs, ...words] of MEANINGS) {
+    if (!words.some((each) => each.test(said))) continue;
     const meant = lines.filter(belongs);
     if (meant.length === 1) return meant[0];
     if (meant.length > 1) return null;
@@ -87,6 +102,7 @@ export function newAmount(text: string, target: Target): number | null {
   if (typeof amount !== "number") return null;
   // "Add 2,000 to my rent"
   if (/\badd\b.*\bto\b/.test(said) && target.kind !== "new") return current + amount;
+  if (target.kind !== "new" && more.MOVED.test(said)) return null;
   const [up, down] = [UP.test(said), DOWN.test(said)];
   const by = BY.test(said) || THE_RISE.test(said);
   if (target.kind === "new" || up === down || (TO.test(said) && !by)) return amount;
@@ -103,11 +119,12 @@ export function readChange(text: string, lines: PlanLine[], language: Language):
   const found = amountsIn(text);
   const hasAmount = (found?.amounts.length ?? 0) > 0;
   // A new goal needs a name and a cost, which Plan asks for. It must not change the goal already there.
-  if (NEW.test(said) && GOAL.test(said)) return null;
+  const isNew = NEW.test(said) || more.NEW.test(said);
+  if (isNew && (GOAL.test(said) || more.MEANS.goal.test(said))) return null;
   const line = lineIn(said, lines);
   // "My new salary" is the salary there already. A new EMI or bill is one more.
   const onlyOne = line && (line.kind !== "bill" || line.id === "salary" || line.id === "rent");
-  if (NEW.test(said) && !onlyOne) {
+  if (isNew && !onlyOne) {
     const target = { kind: "new" as const, name: newName(text) || translate(language, "priyaNewBill") };
     const to = hasAmount ? newAmount(text, target) : null;
     return to ? { change: { target, to } } : { needsAmount: target };
@@ -142,12 +159,12 @@ export function readNew(text: string, target: Target, lines: PlanLine[], languag
 
 const NO = /\bno\b|\bnope\b|\bnot\b|don.?t|that.?s all|nothing|వద్దు|ొద్దు|కాదు|లేదు|చాలు|అంతే|\bనో\b|नहीं|नही|मत |बस|(^|\s)ना($|\s)/;
 const YES = /\byes\b|\byeah\b|\byep\b|\bok(ay)?\b|\bsure\b|correct|\bright\b|change it|అవును|సరే|ఓకే|కరెక్ట్|మార్చ|हाँ|हां|(^|\s)जी|ठीक|सही|ओके|बदल/;
-const readsAsNo = (said: string) => NO.test(said);
+const readsAsNo = (said: string) => NO.test(said) || more.NO.test(said);
 /** Yes, no, or null when it isn't clear. Anything with a no in it is a no, so nothing is changed by mistake. */
 export function readYes(text: string): boolean | null {
   const said = plain(text);
-  if (NO.test(said)) return false;
-  return YES.test(said) ? true : null;
+  if (readsAsNo(said)) return false;
+  return YES.test(said) || more.YES.test(said) ? true : null;
 }
 
 /** Pay and the amounts every plan needs can be changed, not removed. */
@@ -175,6 +192,12 @@ export function apply(draft: AppState, change: Change) {
   }
   const { to } = change;
   switch (target.kind) {
+    case "payout":
+      core.dated = core.dated?.map((item) => (item.direction === "in" && item.date > core.today ? { ...item, amount: to } : item));
+      return;
+    case "payment":
+      core.dated = core.dated?.map((item) => (item.id === target.id ? { ...item, amount: to } : item));
+      return;
     case "balance":
       return setBalance(draft, to);
     case "saving":

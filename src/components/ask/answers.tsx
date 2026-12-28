@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { formatMoney, sampleQuestions, type TextKey } from "@/i18n";
+import { formatMoney, type TextKey } from "@/i18n";
 import { forecast, isSafe, lowestPoint } from "@/lib/money/forecast";
 import { forecastSaving } from "@/lib/money/goals";
 import { possibleCuts } from "@/lib/money/savings";
@@ -15,22 +15,20 @@ import { withSampleNames } from "../app/sample-names";
 import type { Turn } from "../app/store";
 import { BigAmount, Button, Section } from "../app/ui";
 import { useApp } from "../app/use-app";
-import { Views, type AnswerProps } from "./answer-parts";
+import { Part, Views, Workings, type AnswerProps } from "./answer-parts";
 import { BreakAnswer } from "./break-answer";
+import { DailyBalance } from "./daily-balance";
 import { ExpenseAnswer } from "./expense-answer";
 import { MoneyStory } from "./money-story";
+import { Outcome } from "./outcome";
 import { PurchaseAnswer } from "./purchase-answer";
-import { FailedAnswer, MessageAnswer, Verdict } from "./replies";
+import { FailedAnswer, Frame, MessageAnswer, Verdict } from "./replies";
+import { Starters } from "./starters";
 import { yearStory } from "./story";
 import { answerClarify, type Understood } from "./understand";
 
-/** Answers that come from the 12-month forecast, so the page can show how they were worked out. */
-export const usesForecast = ({ tool }: Understood) =>
-  ["purchase", "break", "savings", "forecast", "goals", "bill"].includes(tool);
-
 export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unknown">["ask"]; retry: () => void }) {
   const view = useApp();
-  if (!view) return null;
   const { result } = turn;
   // The question keeps the numbers it was asked with. Their names follow the page's language.
   const shown = view.app.mode === "sample" ? { ...turn, state: withSampleNames(turn.state, view.language) } : turn;
@@ -82,12 +80,14 @@ function SavingsAnswer({ turn, view }: Pick<AnswerProps<"savings">, "turn" | "vi
           : t(view.app.kept.length > 0 ? "noCutsHelp" : "noFlexHelp")}
       </Verdict>
       <SavingPlanner view={view} />
+      <Workings turn={turn} view={view} />
     </div>
   );
 }
 
 /** "What about @Gym?" shows what the bill costs and what stopping it would do. */
-function BillAnswer({ turn: { state }, result, view }: AnswerProps<"bill">) {
+function BillAnswer({ turn, result, view }: AnswerProps<"bill">) {
+  const { state } = turn;
   const { t } = view;
   const before = useMemo(() => forecastSaving(state), [state]);
   const item = spendingItems(state).find(({ id }) => id === result.itemId);
@@ -102,6 +102,7 @@ function BillAnswer({ turn: { state }, result, view }: AnswerProps<"bill">) {
         <h3>{t("billWithout", { n: item.name })}</h3>
         <GoalList view={view} state={state} saving={without} before={before} wide />
       </Section>
+      <Workings turn={turn} view={view} />
     </div>
   );
 }
@@ -112,16 +113,20 @@ function ForecastAnswer({ turn, view }: Pick<AnswerProps<"forecast">, "turn" | "
   const days = useMemo(() => forecast(state), [state]);
   const room = useMemo(() => spendingRoom(state), [state]);
   const lowest = lowestPoint(nextYear(state, days));
-  const title = t(isSafe(state, days) ? "okV" : "okNo");
+  const safe = isSafe(state, days);
+  const title = t(safe ? "okV" : "okNo");
   return (
     <div className="answer-body">
-      <Verdict view={view} turn={turn} title={title}>
+      <Verdict view={view} turn={turn} title={title} safe={safe} saidBelow>
         {t("okWhy", {
           a: formatMoney(Math.floor(lowest.low)),
           d: longDate(lowest.date),
           m: formatMoney(state.minimumBalance),
         })}
       </Verdict>
+      <div className="outcomes">
+        <Outcome view={view} safe={safe} title={t("tightestDay")} lowest={{ date: lowest.date, amount: lowest.low }} state={state} />
+      </div>
       <Section>
         <h3>{t("free")}</h3>
         <BigAmount amount={room.free} />
@@ -129,13 +134,18 @@ function ForecastAnswer({ turn, view }: Pick<AnswerProps<"forecast">, "turn" | "
           <p>{t("spendWarning", { l: formatMoney(room.laterWarning.amount), d: longDate(room.laterWarning.date) })}</p>
         )}
       </Section>
-      <Views
-        label={title}
-        views={[
-          { key: "why", name: t("viewWhy"), body: <MoneyStory story={yearStory(state, days, view)} view={view} /> },
-          { key: "balance", name: t("viewBalance"), body: <BalanceChart view={view} state={state} days={days} /> },
-        ]}
-      />
+      <Part title={t("dailyBalance")} className="card">
+        <DailyBalance view={view} state={state} lines={[{ name: t("viewBalance"), safe, days }]} />
+      </Part>
+      <Workings turn={turn} view={view}>
+        <Views
+          label={title}
+          views={[
+            { key: "why", name: t("viewWhy"), body: <MoneyStory story={yearStory(state, days, view)} view={view} /> },
+            { key: "balance", name: t("viewBalance"), body: <BalanceChart view={view} state={state} days={days} /> },
+          ]}
+        />
+      </Workings>
     </div>
   );
 }
@@ -161,6 +171,7 @@ function GoalsAnswer({ turn, result: { goalId }, view }: Pick<AnswerProps<"goals
         <h3>{t("goals")}</h3>
         <GoalList view={view} state={state} saving={saving} wide />
       </Section>
+      <Workings turn={turn} view={view} />
     </div>
   );
 }
@@ -227,7 +238,7 @@ function ClarifyAnswer({ result: { about, choices }, view, ask }: AnswerProps<"c
       : choices.map((amount) => ({ label: formatMoney(amount), given: answerClarify(about, amount) }));
   return (
     <div className="stack">
-      <h2 className="verdict">{t(question[about.missing])}</h2>
+      <Frame pose="invite" head={<h2 className="verdict">{t(question[about.missing])}</h2>} />
       <div className="row">
         {buttons.map(({ label, given }) => (
           <Button key={label} onClick={() => ask(label, given)}>
@@ -248,20 +259,5 @@ function UnknownAnswer({ view, ask }: Pick<AnswerProps<"unknown">, "view" | "ask
       </Verdict>
       <Starters view={view} ask={ask} />
     </div>
-  );
-}
-
-/** Questions to start from. */
-export function Starters({ view: { app, language }, ask }: Pick<AnswerProps<"unknown">, "view" | "ask">) {
-  return (
-    <ul className="starters">
-      {sampleQuestions(app.role, language).map((question) => (
-        <li key={question}>
-          <button type="button" onClick={() => ask(question)}>
-            {question}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

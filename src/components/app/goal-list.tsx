@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { formatMoney } from "@/i18n";
+import { forecast, isSafe } from "@/lib/money/forecast";
 import type { SavingForecast } from "@/lib/money/goals";
 import { daysLater } from "@/lib/money/savings";
 import type { MoneyState } from "@/lib/money/types";
@@ -61,7 +62,15 @@ export function GoalList({ view: { t, date }, state, saving, before, wide }: Pro
         {t("noGoals")} <Link href="/plan">{t("addGoal")}</Link>
       </p>
     );
+  // Money that isn't there can't fill a goal.
+  const holds = isSafe(state, forecast(state));
   return (
+    <>
+    {!holds && (
+      <p className="late goals-unsafe">
+        <Icon name="unsafe" size={18} /> {t("goalsUnsafe")}
+      </p>
+    )}
     <ul className={`goals ${wide ? "is-wide" : ""}`}>
       {shown.map((row) => (
         <li key={row.id}>
@@ -84,5 +93,6 @@ export function GoalList({ view: { t, date }, state, saving, before, wide }: Pro
         </li>
       ))}
     </ul>
+    </>
   );
 }

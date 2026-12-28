@@ -1,23 +1,8 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { formatDate, formatMoney, translate, type Language, type TextKey, type Values } from "@/i18n";
-import { LANGUAGES } from "@/i18n/languages";
 import { sampleName } from "../app/sample-names";
+import { SAVING_ITEMS, type SavingItem, type spokenRequest } from "./spoken-request";
 
-const amount = z.number().int().nonnegative().max(1e9);
-const date = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
-
-/** Only numbers and dates, never the person's own words, so nobody can make Priya say something else. */
-export const spokenRequest = z.discriminatedUnion("kind", [
-  // Her questions that have no recording.
-  z.strictObject({ kind: z.literal("tell"), language: z.enum(LANGUAGES) }),
-  z.strictObject({ kind: z.literal("power"), language: z.enum(LANGUAGES) }),
-  z.strictObject({ kind: z.literal("offer"), language: z.enum(LANGUAGES), amount, less: z.boolean(), by: date }),
-  z.strictObject({ kind: z.enum(["change", "safer"]), language: z.enum(LANGUAGES), from: amount, to: amount }),
-  z.strictObject({
-    kind: z.literal("check"), language: z.enum(LANGUAGES), pay: amount, payday: z.number().int().min(1).max(31), balance: amount,
-    rent: amount, power: amount, emi: amount, groceries: amount, transport: amount, eatingOut: amount, otherSpending: amount, goal: z.strictObject({ cost: amount, by: date }).nullable(), saving: amount, minimum: amount,
-  }),
-]);
 /** Everyday spending, each asked on its own. */
 export const SPENDING = ["groceries", "transport", "eatingOut", "otherSpending"] as const;
 const CATEGORY = { groceries: "Groceries", transport: "Transport", eatingOut: "Eating out" } as const;
@@ -35,6 +20,32 @@ export function sentence(request: SpokenRequest): string {
   if (request.kind === "power") return say("priyaQPower");
   if (request.kind === "offer")
     return say(request.less ? "priyaOfferLess" : "priyaOffer", { a: formatMoney(request.amount), d: day(request.by) });
+  const item = (id: SavingItem) => sampleName(SAVING_ITEMS[id], language as Language).toLowerCase();
+  const all = (...parts: (string | false | null)[]) => parts.filter(Boolean).join(" ");
+  if (request.kind === "nothing") return say("pitchNothing");
+  if (request.kind === "cuts") {
+    const { total, top, added, sooner } = request;
+    if (total === 0) return say("pitchAdded", { a: formatMoney(added) });
+    return all(
+      say("pitchTotal", { a: formatMoney(total) }),
+      request.item && say("pitchTop", { x: item(request.item), a: formatMoney(top) }),
+      sooner && (sooner[0] === sooner[1] ? say("saveAllSooner", { n: sooner[0] }) : say("saveAllSoonerRange", { n: sooner[0], m: sooner[1] })),
+      say("pitchYouChoose"),
+    );
+  }
+  if (request.kind === "spending")
+    return all(
+      say("pitchSpend", { x: item(request.item), a: formatMoney(request.amount) }),
+      say("pitchTenth", { a: formatMoney(request.keeps) }),
+      say("pitchLowest", { a: formatMoney(request.low), b: formatMoney(request.before) }),
+    );
+  if (request.kind === "supplier")
+    return all(
+      say("pitchSupplier", { x: item(request.item), a: formatMoney(request.amount) }),
+      say("pitchDiscount", { n: request.percent, a: formatMoney(request.keeps) }),
+      say("pitchAfter", { a: formatMoney(request.left), b: formatMoney(request.before), d: day(request.on) }),
+      request.short > 0 ? say("pitchShort", { a: formatMoney(request.short) }) : say("pitchSafe"),
+    );
   if (request.kind !== "check")
     return say(request.kind === "change" ? "priyaSayChange" : "priyaSafeSaving", { a: formatMoney(request.from), b: formatMoney(request.to) });
   const { pay, payday, balance, rent, power, emi, goal, saving, minimum } = request;

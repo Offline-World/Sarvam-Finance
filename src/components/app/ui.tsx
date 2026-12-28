@@ -155,12 +155,19 @@ const MOST = 1e10;
  * A comma in the wrong place is unreadable: "1000,50" would otherwise become a hundred times as much.
  */
 export function readNumber(value: FormDataEntryValue | null): number {
+  const amount = readAny(value);
+  return Math.abs(amount) <= MOST ? amount : NaN;
+}
+
+/** A number that can be read but is too large to use, so nobody is told it should be 0 or more. */
+export const isTooLarge = (value: FormDataEntryValue | null) => Math.abs(readAny(value)) > MOST;
+
+function readAny(value: FormDataEntryValue | null): number {
   const typed = String(value ?? "").toLowerCase().replace(/[₹\s]/g, "");
   if (typed.includes(",") && !COMMAS.test(typed)) return NaN;
   const text = typed.replaceAll(",", "");
   const short = /^(\d+(?:\.\d+)?)(k|thousand|lac|lakh|cr|crore)s?$/.exec(text);
-  const amount = short ? Math.round(Number(short[1]) * UNITS[short[2]]) : text === "" ? NaN : Number(text);
-  return Math.abs(amount) <= MOST ? amount : NaN;
+  return short ? Math.round(Number(short[1]) * UNITS[short[2]]) : text === "" ? NaN : Number(text);
 }
 
 const LAST_YEAR = 2100;
@@ -168,6 +175,10 @@ const LAST_YEAR = 2100;
 /** Something typed that can't be read. Said before any other mistake, so it is never mistaken for an empty box. */
 export function unreadable(form: HTMLFormElement): TextKey | null {
   const boxes = [...form.querySelectorAll("input")];
+  const typed = boxes.filter((box) => box.inputMode === "numeric" && box.value.trim());
+  if (typed.some((box) => isTooLarge(box.value))) return "errTooLarge";
+  // ₹0.50 would be kept, and shown everywhere as ₹0 or ₹1.
+  if (typed.some((box) => readNumber(box.value) > 0 && readNumber(box.value) < 1)) return "errUnderOne";
   if (boxes.some((box) => box.inputMode === "numeric" && box.value.trim() && Number.isNaN(readNumber(box.value)))) return "errAmountShape";
   // A browser gives an empty value for a date it can't read, such as 31 February.
   const wrongDate = (box: HTMLInputElement) =>

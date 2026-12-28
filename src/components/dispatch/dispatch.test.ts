@@ -1,9 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { BUSINESS_ADVANCE_DATE, BUSINESS_ORDER_DATE, BUSINESS_PAYROLL_DATE } from "@/lib/money/samples";
 import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
+import { paymentPlans } from "@/lib/money/week-plans";
 import { forecast } from "@/lib/money/forecast";
 import { moneyState } from "../app/plan";
 import { checkUntil } from "./check";
+import { payLink } from "./chosen-way";
 import { dispatchRows, reminderFor, usualPayday } from "./rows";
 
 const SHOP = "sarvam-finance:business";
@@ -180,4 +182,18 @@ it("offers no reminder once the buyer has paid, or when there is no money to ask
   expect(reminderFor({ ...order, paymentId: "gone" }, state)).toBeNull();
   expect(reminderFor({ ...order, paymentId: "payroll" }, state)).toBeNull();
   expect(reminderFor(order, { ...state, dated: undefined })).toBeNull();
+});
+
+it("shows the rest of a payment in two parts, and that it needs the held order", async () => {
+  const state = moneyState((await open()).sampleApp("business"));
+  const { orders } = (await open()).sampleApp("business");
+  const parts = paymentPlans(state)!.plans.find(({ id }) => id === "parts")!;
+  const rows = dispatchRows(parts.state, orders, BUSINESS_PAYROLL_DATE, 7).map(({ id, amount, status }) => [id, amount, status]);
+  expect(rows).toContainEqual(["payroll", -85_000, "clears"]);
+  expect(rows.at(-1)).toEqual(["advance-rest", -15_000, "tooLow"]);
+});
+
+it("links to Pay everyone with the way that was picked, and to the plain page for today's plan", () => {
+  expect(payLink("parts")).toBe("/dispatch?way=parts");
+  expect(payLink("now")).toBe("/dispatch");
 });

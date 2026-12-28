@@ -131,7 +131,6 @@ export function ownApp(app: AppState, core: Core): AppState {
 
 export function OwnNumbers({ onClose }: { onClose: () => void }) {
   const view = useApp();
-  if (!view) return null;
   return view.app.mode === "own" ? (
     <OwnMenu view={view} onClose={onClose} />
   ) : (

@@ -2,20 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
 import { BalanceQuestion, useToday } from "./balance-question";
 import { Horizon } from "./horizon";
-import { OwnNumbers } from "./own-numbers";
-import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
+import { OwnNumbers } from "./dialogs";
+import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useReturning, useStorageTrouble, useToast } from "./store";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
+import { ModeStrip, ModeSwitch } from "./mode-switch";
 import { useApp } from "./use-app";
 
 type MenuItem = { page: TextKey; icon: IconName };
 const menu: MenuItem[] = (["today", "ask", "savings", "papers", "plan"] as const).map((page) => ({ page, icon: page }));
-/** A shop has people to pay before it has goals to save for. */
-const shopMenu = menu.map((item): MenuItem => (item.page === "savings" ? { page: "dispatch", icon: "calendar" } : item));
+/** A shop also has people to pay, which comes before saving. */
+const shopMenu = menu.flatMap((item): MenuItem[] => (item.page === "savings" ? [{ page: "dispatch", icon: "calendar" }, item] : [item]));
 const TOAST_MS = 7_000;
 
 /** These pages work everything out from today's balance. Plan and Papers stay open, to change numbers or look things up. */
@@ -24,7 +25,6 @@ const needsBalance = (path: string, role: string) =>
 
 export function LanguagePicker({ align }: { align?: "left" | "right" }) {
   const view = useApp();
-  if (!view) return null;
   const options = languages.map(({ code, name }) => ({ value: code, label: <span lang={code}>{name}</span> }));
   return (
     <Select
@@ -46,32 +46,34 @@ export function Shell({ children }: { children: ReactNode }) {
   const view = useApp();
   const path = usePathname();
   const today = useToday();
+  const returning = useReturning();
   const [editing, setEditing] = useState(false);
-  const language = view?.language ?? "en";
+  const language = view.language;
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
+  // Their own numbers are on the page now, so it can be seen. See the script in the root layout.
+  useEffect(() => {
+    delete document.documentElement.dataset.returning;
+  }, []);
 
-  const asks = view && today && balanceIsOld(view.app, today) && needsBalance(path, view.app.role);
-  const pages = view?.app.role === "business" ? shopMenu : menu;
+  const asks = today && balanceIsOld(view.app, today) && needsBalance(path, view.app.role);
+  const pages = view.app.role === "business" ? shopMenu : menu;
   const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
-  const label = (page: TextKey) => view?.t(page) ?? "";
+  const label = (page: TextKey) => view.t(page);
 
-  const numbers = view && (
-    <Button look="link" onClick={() => setEditing(true)}>
-      {view.t(view.app.mode === "sample" ? "sampleData" : "myNumbers")}
-    </Button>
-  );
+  const openOwn = () => setEditing(true);
 
   return (
     <div className="shell">
-      {view && path !== "/today" && <Horizon view={view} />}
+      {/* Today has the readable one, and Plan has its own line of dates. */}
+      {path !== "/today" && path !== "/plan" && <Horizon view={view} />}
       <a className="skip" href="#content">
-        {view?.t("skip") ?? "Skip to content"}
+        {view.t("skip")}
       </a>
       <header className="top">
         <Brand />
-        <nav className="main-menu" aria-label={view?.t("menu") ?? "Menu"}>
+        <nav className="main-menu" aria-label={view.t("menu")}>
           {pages.map(({ page }, i) => (
             <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
               {label(page)}
@@ -79,23 +81,22 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="top-tools">
-          {numbers}
+          <ModeSwitch view={view} onOwn={openOwn} />
           <LanguagePicker align="right" />
         </div>
       </header>
+      <ModeStrip view={view} onOwn={openOwn} />
       <main id="content">
-        {!view && <Loading />}
         <StorageNotice />
-        {asks ? <BalanceQuestion key={view.app.role} view={view} today={today} /> : children}
+        {asks ? <BalanceQuestion key={view.app.role} view={view} today={today} /> : <Fragment key={String(returning)}>{children}</Fragment>}
         {path !== "/ask" && (
           <footer className="page-links">
-            {numbers}
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </footer>
         )}
       </main>
-      <nav className="bottom" aria-label={view?.t("menu") ?? "Menu"}>
+      <nav className="bottom" data-pages={pages.length} aria-label={view.t("menu")}>
         {pages.map(({ page, icon }, i) => (
           <Link key={page} href={`/${page}`} aria-current={i === active ? "page" : undefined}>
             <Icon name={icon} size={22} />
@@ -113,7 +114,7 @@ export function Shell({ children }: { children: ReactNode }) {
 export function StorageNotice() {
   const view = useApp();
   const trouble = useStorageTrouble();
-  if (!view || !trouble) return null;
+  if (!trouble) return null;
   const { t, app, language } = view;
   const lost = trouble === "numbers";
   return (
@@ -128,21 +129,6 @@ export function StorageNotice() {
   );
 }
 
-function Loading() {
-  return (
-    <div className="page" aria-busy="true">
-      <p className="visually-hidden">Loading your numbers</p>
-      <div className="placeholder">
-        <div className="flap-wait">
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function Toasts() {
   const toast = useToast();
   const view = useApp();
@@ -153,7 +139,7 @@ function Toasts() {
   }, [toast]);
   return (
     <div className="toasts" role="status">
-      {toast && view && (
+      {toast && (
         <div className="toast" key={toast.id}>
           <span>{toast.message}</span>
           {toast.canUndo && (

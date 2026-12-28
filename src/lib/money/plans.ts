@@ -34,7 +34,7 @@ export interface PlannedGoal {
 }
 
 export interface GoalPlan {
-  id: "now" | "first" | "more";
+  id: "now" | "first" | "more" | "less";
   change: PlanChange;
   state: MoneyState;
   /** The goal this plan moves to the front, if it moves one. */
@@ -152,6 +152,9 @@ export function goalPlans(state: MoneyState): GoalPlans | null {
       const helps = isSooner(more.reserveFullOn, now.reserveFullOn)
         || more.goals.some(({ id, reachedOn }) => isSooner(reachedOn, dateOf(now, id)));
       if (helps) plans.push(more);
+    // More is moved to goals than there is money for, so none of today's dates hold. This is what can be saved.
+    } else if (monthlySaving > 0 && monthlySaving < state.monthlySaving && !plans[0].safe) {
+      plans.push(build("less", { monthlySaving }));
     }
   }
 
@@ -161,7 +164,7 @@ export function goalPlans(state: MoneyState): GoalPlans | null {
   return {
     kind: "goals",
     plans: offered,
-    suggested: first && late(first) <= late(plans[0]) ? "first" : "now",
+    suggested: offered.some(({ id }) => id === "less") ? "less" : first && late(first) <= late(plans[0]) ? "first" : "now",
     focus: focus?.id ?? null,
     year,
     savedSoFar: state.goals.reduce((sum, goal) => sum + goal.saved, state.reserve.saved),

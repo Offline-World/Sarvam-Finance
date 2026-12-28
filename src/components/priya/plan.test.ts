@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arrival, goalDate, MINIMUM, offerFor, planFrom, type Answers } from "./plan";
-import { sentence, spokenRequest } from "./readback";
+import { sentence } from "./readback";
+import { spokenRequest } from "./spoken-request";
 
 const said: Answers = { pay: 45_000, payday: 1, balance: 12_000, minimum: 5_000, rent: 10_000, power: 0, emi: 0, groceries: 4_000, transport: 1_500, eatingOut: 2_000, otherSpending: 0, goal: { name: "Bike", cost: 1_00_000 }, saving: 0 };
 

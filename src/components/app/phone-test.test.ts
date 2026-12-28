@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { languages, translate } from "@/i18n";
+import { languages, loadText, translate, type TextKey } from "@/i18n";
 import { en } from "@/i18n/en";
-import { hi } from "@/i18n/hi";
-import { te } from "@/i18n/te";
+import { guide } from "@/i18n/guide";
 import { dispatchCheck } from "@/lib/money/dispatch-check";
 import { SHOWN_ROLES } from "@/lib/money/roles";
 import { sampleCategories } from "@/lib/money/sample";
@@ -27,18 +26,30 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it("offers only languages the whole site is written in", () => {
-  const written: Record<string, object> = { en, hi, te };
-  for (const { code } of languages) expect(Object.keys(en).filter((key) => !(key in (written[code] ?? {})))).toEqual([]);
+it("offers eleven languages, and the whole site is written in each", async () => {
+  expect(languages).toHaveLength(11);
+  const slots = (words: string) => (words.match(/\{\w+\}/g) ?? []).sort();
+  // Some grammar words are empty where a language doesn't need them.
+  const all = (Object.keys({ ...en, ...guide }) as TextKey[]).filter((key) => translate("hi", key));
+  // Names and signs that are the same everywhere, such as EMI.
+  const same = new Set(all.filter((key) => !/[a-z]{3}/i.test(translate("hi", key).replace(/\{\w+\}/g, "")) || !/[\u0900-\u097f]/.test(translate("hi", key))));
+  for (const { code } of languages.filter((each) => each.code !== "en")) {
+    await loadText(code);
+    for (const key of all) {
+      const words = translate(code, key, Object.fromEntries(slots(translate("en", key)).map((slot) => [slot.slice(1, -1), slot])));
+      expect(words, `${code} ${key}`).toBeTruthy();
+      if (!same.has(key)) expect(words, `${code} ${key}`).toMatch(/[\u0900-\u0d7f]/);
+    }
+  }
 });
 
-it("opens in English for someone who had chosen a language that is no longer offered", async () => {
+it("keeps the language someone chose", async () => {
   const store = await import("./store");
   store.update((draft) => { draft.language = "ta"; });
   vi.resetModules();
   const again = await import("./store");
   expect(again.getStorageTrouble()).toBeNull();
-  expect(again.getApp().language).toBe("en");
+  expect(again.getApp().language).toBe("ta");
 });
 
 it.each(["hi", "te"] as const)("names everything in the samples in %s", (language) => {

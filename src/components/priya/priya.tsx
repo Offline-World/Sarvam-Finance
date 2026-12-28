@@ -8,6 +8,7 @@ import { ownApp } from "../app/own-numbers";
 import { replaceApp } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
+import { startsNew } from "./can-talk";
 import { Edit } from "./edit";
 import { Face } from "./face";
 import { readAmount, readDay, readGoal, readTotal } from "./heard";
@@ -63,7 +64,7 @@ export function Priya({ onClose }: { onClose: () => void }) {
 
 /** New numbers from the start, or changes to the ones already there. Saving a new plan doesn't switch from one to the other. */
 function Conversation(props: { view: AppView; onClose: () => void }) {
-  const [start] = useState(props.view.app.mode === "sample");
+  const [start] = useState(startsNew(props.view.app));
   return start ? <Talk {...props} /> : <Edit {...props} />;
 }
 

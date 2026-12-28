@@ -19,13 +19,13 @@ const VOICES: Record<Language, Voice> = {
   hi: flash("ritu_hi_banking"),
   // A Hindi voice on purpose: the Telugu ones often ran sentences together without a pause.
   te: flash("ritu_hi_banking"),
-  ta: flash("gokul_ta_narration"),
   kn: flash("chaitra_kn_conversation"),
   mr: flash("ishita_mr_conversational"),
   bn: flash("roopa_bn_conversational"),
   gu: flash("pooja_gu_conversational"),
-  pa: flash("anand_pa_conversation"),
-  // The newer model has no Malayalam or Odia voices.
+  // Priya is a woman. The newer model has only men in Tamil and Punjabi, and no Malayalam or Odia.
+  ta: { model: "bulbul:v3", speaker: "kavitha" },
+  pa: { model: "bulbul:v3", speaker: "kavitha" },
   ml: { model: "bulbul:v3", speaker: "kavitha" },
   or: { model: "bulbul:v3", speaker: "kavitha" },
 };

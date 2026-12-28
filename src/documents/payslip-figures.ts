@@ -1,4 +1,5 @@
-import { z } from "zod";
+import type { z } from "zod";
+import type { confirmedPayslip } from "./confirmed-payslip";
 import type { PayslipExtraction } from "./types";
 
 const PAY_FIGURES = ["netPay", "grossPay", "totalDeductions", "basic", "hra", "epf_employee", "professional_tax", "tds"] as const;
@@ -8,16 +9,6 @@ export type TaxFigure = (typeof TAX_FIGURES)[number];
 export const FIGURES = [...PAY_FIGURES, ...TAX_FIGURES] as const;
 export type Figure = (typeof FIGURES)[number];
 
-/** A payslip or tax return the person has checked. The browser sends it with each question, because nothing is stored on the server. */
-export const confirmedPayslip = z.strictObject({
-  id: z.string().min(1).max(100),
-  title: z.string().trim().min(1).max(200),
-  /** The month it pays for, when known: "2026-11". */
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
-  /** The financial year of a tax return: "2025-26". */
-  year: z.string().regex(/^\d{4}-\d{2}$/).optional(),
-  figures: z.partialRecord(z.enum(FIGURES), z.number().nonnegative().max(1e12)),
-});
 export type ConfirmedPayslip = z.infer<typeof confirmedPayslip>;
 
 /** Lines with the same meaning, such as two TDS rows, are added together. */

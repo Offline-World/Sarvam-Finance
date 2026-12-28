@@ -1,0 +1,232 @@
+/* Priya on the black band, with recorded questions to hear and the microphone. */
+
+.languages {
+  --focus: #ffc80a;
+  position: relative;
+  display: grid;
+  grid-template-columns: clamp(200px, 22vw, 420px) minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px clamp(24px, 3.5vw, 80px);
+  min-height: 300px;
+  padding-inline: var(--side);
+  background: #111111;
+  color: #ffffff;
+}
+
+.home .languages .home-title {
+  color: #ffc80a;
+}
+
+/* She stands behind the bottom edge, however tall the words beside her get. */
+.languages-priya {
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.languages-priya img {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  width: min(100%, 300px);
+  max-width: none;
+  height: auto;
+}
+
+.languages-words {
+  padding-block: 40px;
+}
+
+.languages-voice {
+  display: grid;
+  align-content: center;
+  /* The microphone and the names under it, before their code has come. */
+  min-height: 170px;
+  padding-block: 40px;
+}
+
+.languages-voice > a {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.languages .home-voice {
+  --ink: #ffffff;
+  --muted: #d8d5cb;
+  --edge: #77746a;
+  --button: #ffc80a;
+  --on-button: #111111;
+}
+
+.languages .home-voice-mic {
+  border-radius: 4px;
+  font-size: 1.25rem;
+}
+
+.languages .home-voice-ring {
+  border-radius: 4px;
+}
+
+.languages .home-voice-models {
+  font-size: 1rem;
+}
+
+/* What was heard and what she answers are on paper, in the page's own colours. */
+.languages :is(.home-voice-check, .home-voice-answer, .voice-check, .home-voice > .row > .button) {
+  --ink: #111111;
+  --muted: #55534c;
+  --button: #111111;
+  --on-button: #ffc80a;
+  --focus: #111111;
+  color: var(--ink);
+}
+
+.languages :is(.home-voice-check, .home-voice-answer) {
+  padding: 16px;
+  border-radius: 6px;
+  background: #fbfaf7;
+}
+
+.languages :is(a, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hear ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hear button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+
+.hear button:hover,
+.hear button[aria-pressed="true"] {
+  background: #ffc80a;
+}
+
+.hear button .icon {
+  flex: none;
+}
+
+.hear p {
+  max-width: 62ch;
+  margin: 14px 0 0;
+}
+
+.hear-note {
+  color: #d8d5cb;
+}
+
+.hear .hear-answer {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1099px) {
+  .languages {
+    grid-template-columns: clamp(130px, 24vw, 240px) minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .languages-priya {
+    grid-row: span 2;
+  }
+
+  /* With the words in one tall column there is room for the whole of her, on the bottom edge. */
+  .languages-priya img {
+    top: auto;
+    bottom: 0;
+  }
+
+  .languages-words {
+    padding-bottom: 16px;
+  }
+
+  .languages-voice {
+    padding-block: 0 32px;
+  }
+}
+
+@media (max-width: 659px) {
+  .languages {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    column-gap: 8px;
+  }
+
+  /* Beside the title. The questions get the whole width under her. */
+  .languages-priya {
+    grid-area: 1 / 2;
+    align-self: end;
+    height: 168px;
+  }
+
+  .languages-priya img {
+    top: 12px;
+    bottom: auto;
+    width: 108px;
+  }
+
+  .languages-words {
+    display: contents;
+  }
+
+  .languages .home-title {
+    grid-area: 1 / 1;
+    align-self: center;
+    font-size: 2.25rem;
+  }
+
+  .languages :is(.home-lead, .hear, .languages-voice) {
+    grid-column: 1 / -1;
+  }
+
+  .languages .home-lead {
+    position: relative;
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid #55534c;
+  }
+
+  .languages-voice {
+    grid-row: 3;
+    padding-block: 20px 0;
+  }
+
+  .hear {
+    grid-row: 4;
+    padding-bottom: 32px;
+  }
+
+  .hear button {
+    width: 100%;
+  }
+
+  .hear li {
+    width: 100%;
+  }
+}

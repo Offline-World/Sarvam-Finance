@@ -3,7 +3,6 @@
 import type { KeyboardEvent } from "react";
 import { formatMoney, formatShort, type TextKey } from "@/i18n";
 import { addDays, addMonths, type ISODate } from "@/lib/money/dates";
-import { MoneyIcon, type MoneyKind } from "./brand";
 import type { CalendarDay, CalendarItem } from "./calendar-month";
 import { ItemIcon } from "./item-icon";
 import "./month.css";
@@ -59,7 +58,7 @@ export function MonthPicker({ view: { t, date, state }, month, onMonth }: Picker
 export function MonthTotals({ view: { t }, days }: Pick<MonthProps, "view" | "days">) {
   const total = (kind: CalendarItem["kind"]) => Math.round(days.reduce((sum, day) => sum + day[kind], 0));
   const [earned, spent, saved] = [total("in"), total("out"), total("saved")];
-  const figures: [MoneyKind, TextKey, number][] = [
+  const figures: [CalendarItem["kind"] | "left", TextKey, number][] = [
     ["in", "earn", earned],
     ["out", "spend", spent],
     ["saved", "toGoals", saved],
@@ -68,14 +67,12 @@ export function MonthTotals({ view: { t }, days }: Pick<MonthProps, "view" | "da
   return (
     <dl className="month-totals" aria-live="polite">
       {figures.map(([kind, name, amount]) => (
-        <div key={kind} className="panel total" data-kind={kind} data-short={amount < 0 || undefined}>
-          <dt>
-            <span className="money-chip" data-kind={kind}>
-              <MoneyIcon kind={kind} />
-            </span>
-            {t(name)}
-          </dt>
-          <dd>{formatMoney(amount)}</dd>
+        <div key={kind} className="total" data-kind={kind} data-short={amount < 0 || undefined}>
+          <dt>{t(name)}</dt>
+          <dd>
+            {amount < 0 && <Icon name="unsafe" size={24} />}
+            {formatMoney(amount)}
+          </dd>
         </div>
       ))}
     </dl>
@@ -140,6 +137,7 @@ interface DayProps {
   day: CalendarDay;
   today: ISODate;
   selected: boolean;
+  /** The day in full, for screen readers. It follows the text on the button, so both can be said to press it. */
   label: string;
   onPick: () => void;
 }
@@ -162,7 +160,6 @@ function DayButton({ day, today, selected, label, onPick }: DayProps) {
       data-kind={kind}
       aria-pressed={selected}
       aria-current={day.date === today ? "date" : undefined}
-      aria-label={label}
       onClick={onPick}
     >
       <span className="day-top">
@@ -172,6 +169,7 @@ function DayButton({ day, today, selected, label, onPick }: DayProps) {
         ))}
       </span>
       {kind && <span className="day-amount">{amount[kind]}</span>}
+      <span className="visually-hidden">, {label}</span>
     </button>
   );
 }

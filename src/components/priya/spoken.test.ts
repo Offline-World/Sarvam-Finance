@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { translate } from "@/i18n";
 import { wordsOf, wordsSaid } from "@/voice/spoken-words";
-import { sentence, spokenRequest } from "./readback";
+import { sentence } from "./readback";
+import { spokenRequest } from "./spoken-request";
 import { sentenceNow, wordsShown } from "./spoken";
 
 describe("words that appear as she says them", () => {
