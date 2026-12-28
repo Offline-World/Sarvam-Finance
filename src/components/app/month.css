@@ -1,9 +1,21 @@
-/* One month on Today: the four totals, then the calendar. The graph's colour carries on behind them and fades out. */
+/* One month on Today: its sum, then the calendar, the spending or the goals. */
 
 .month-room {
   margin-inline: calc(-1 * var(--side));
-  padding: clamp(20px, 2vw, 32px) var(--side) 0;
-  background: linear-gradient(var(--horizon), var(--page) min(100%, 1100px));
+  padding: clamp(18px, 1.8vw, 36px) var(--side) clamp(28px, 3vw, 56px);
+  background: var(--soft);
+}
+
+.month-room:focus {
+  outline: none;
+}
+
+.month-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 40px;
 }
 
 .month-picker {
@@ -15,12 +27,12 @@ body .month-picker .glide-select__trigger {
   padding-left: 0;
   background: none;
   color: var(--focus);
-  --gs-font: clamp(24px, 1.9vw, 32px);
+  --gs-font: clamp(24px, 1.9vw, 40px);
   font-family: var(--display);
   --gs-text: var(--focus);
 }
 
-/* Money colours, the same on the totals, the calendar and the day's list. */
+/* Money colours, the same on the calendar and the day's list. */
 
 .money-chip {
   display: inline-grid;
@@ -45,85 +57,118 @@ body .month-picker .glide-select__trigger {
 
 .month-totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.total {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: clamp(14px, 1.4vw, 24px);
+  grid-template-columns: repeat(2, auto);
+  flex: 1 1 260px;
+  gap: 12px 24px;
+  margin: 0;
 }
 
 .total dt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  line-height: 1.25;
+  font-size: clamp(15px, 1.1vw, 21px);
+  line-height: 1.3;
 }
 
 .total dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
   font-family: var(--display);
-  font-size: clamp(32px, 3vw, 56px);
+  font-size: clamp(28px, 2.5vw, 60px);
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
-/* What's left is the answer, so it's the solid one. */
-.total[data-kind="left"] {
-  border-bottom: 6px double var(--sign-line);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.money-chip[data-kind="left"] {
-  background: color-mix(in srgb, var(--on-accent) 12%, transparent);
-  color: var(--on-accent);
-}
-
-.total[data-short] {
-  background: var(--panel);
+.total[data-short] dd {
   color: var(--bad);
-}
-
-.total[data-short] .money-chip {
-  color: var(--bad);
-}
-
-@media (max-width: 480px) {
-  .total dt {
-    flex-direction: column;
-    align-items: start;
-  }
 }
 
 /* Side by side, the four read as a sum. */
-@media (min-width: 900px) {
+@media (min-width: 700px) {
   .month-totals {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 40px;
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 12px clamp(18px, 2.8vw, 72px);
+  }
+
+  .total {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: clamp(18px, 2.8vw, 72px);
+  }
+
+  .total:first-child {
+    display: block;
+  }
+
+  .total > * {
+    grid-column: 2;
   }
 
   .total + .total::before {
-    position: absolute;
-    top: 50%;
-    right: 100%;
-    width: 41px;
-    color: var(--ink);
-    font-size: 26px;
+    grid-row: 1 / 3;
+    align-self: center;
+    font-family: var(--display);
+    font-size: 34px;
+    font-weight: 700;
     line-height: 1;
-    text-align: center;
     content: "−" / "";
-    translate: 0 -50%;
   }
 
   .total[data-kind="left"]::before {
     content: "=" / "";
   }
+}
+
+/* Three doors. Only one is open at a time. */
+.topics {
+  display: grid;
+  gap: 8px clamp(12px, 1.4vw, 32px);
+  margin-top: clamp(16px, 1.6vw, 32px);
+}
+
+.topics button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--card);
+  font-family: var(--display);
+  font-size: var(--button-text, 1.375rem);
+  font-weight: 600;
+}
+
+.topics button:hover {
+  background: #ffffff;
+}
+
+.topics .icon {
+  transform: rotate(90deg);
+}
+
+.topics [aria-expanded="true"] {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.topics [aria-expanded="true"] .icon {
+  transform: rotate(-90deg);
+}
+
+@media (min-width: 700px) {
+  .topics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.month-room .spending {
+  padding-top: 20px;
 }
 
 .calendar-day {
@@ -155,6 +200,7 @@ body .month-picker .glide-select__trigger {
 }
 
 .day {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -280,18 +326,5 @@ body .month-picker .glide-select__trigger {
 @media (min-width: 900px) {
   .calendar-day {
     grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  }
-}
-
-/* On a wide screen every month is named and can be pointed at, so only a phone needs telling. */
-.overview-tap {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-}
-
-@media (min-width: 700px) {
-  .overview-tap {
-    display: none;
   }
 }

@@ -21,7 +21,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sarvamai": "1.1.25",
-    "three": "^0.188.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -29,7 +28,6 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.188.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",

@@ -1,9 +1,16 @@
+import type { Given } from "../components/priya/plan";
 import type { Language } from "../i18n/languages";
 
 /** Sarvam accepts up to 30 seconds. Recording stops a little earlier. */
 export const MAX_RECORDING_MS = 28_000;
 /** Vercel rejects request bodies over 4.5 MB. */
 export const MAX_AUDIO_BYTES = 4_000_000;
+
+/** Everything said in one go to Priya: the words, and what the plan can use from them. */
+export interface ToldResult {
+  text: string;
+  answers: Given;
+}
 
 export interface ListenResult {
   text: string;

@@ -7,7 +7,7 @@ import { MAX_PAYSLIPS } from "@/documents/upload";
 import { answerOnce } from "@/agent/saved-answers";
 import { readMoneyState } from "@/agent/state";
 import { toolCatalog, type ToolName } from "@/agent/tools";
-import { confirmedPayslip } from "@/documents/payslip-figures";
+import { confirmedPayslip } from "@/documents/confirmed-payslip";
 import { noDocument, payslipAnswer } from "@/i18n/agent";
 import { financeAnswer } from "@/i18n/financeAnswers";
 import { LANGUAGES, type Language } from "@/i18n/languages";

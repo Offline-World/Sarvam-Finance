@@ -1,107 +1,110 @@
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/i18n";
 import { addDays } from "@/lib/money/dates";
+import { firstShortDay } from "@/lib/money/dispatch";
 import { missingPapers } from "@/lib/money/orders";
 import type { PaymentPlan, PaymentPlans } from "@/lib/money/week-plans";
-import { BigAmount, Button, Icon, Safety } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { DispatchBoard } from "../dispatch/board";
+import { payLink } from "../dispatch/chosen-way";
 import { paperNames } from "../dispatch/order";
-import { dispatchRows } from "../dispatch/rows";
-import { lettersFor } from "./plan-line";
-import { PlanFacts, PlanLayout, usePick } from "./plan-layout";
+import type { Stop } from "./date-line";
+import { PlanLayout, usePick } from "./plan-layout";
+import { say, wordsFor } from "./words";
 
 /** Room at both ends of the line. More would push payments a day apart into each other. */
 const DAYS_AROUND = 1;
 
-/** Who gets paid on which day. Nothing is saved here: Dispatch is where a change is tried. */
+/** Who gets paid on which day. Nothing is saved here: Pay everyone opens with the way picked here. */
 export function PaymentChoice({ view, found }: { view: AppView; found: PaymentPlans }) {
-  const { t, app, date, state } = view;
+  const { t, app, state } = view;
   const router = useRouter();
   const { plans, last, movable, buyer, laterOn } = found;
+  const { short, the, start, weekday, day } = wordsFor(view);
   const [plan, pick] = usePick(found);
-  const stops = [movable, last, buyer].filter((item) => item !== null);
-  const letters = lettersFor(stops.map(({ name }) => name));
-  const letterOf = (id: string) => letters[stops.findIndex((stop) => stop.id === id)];
-  const shortDate = (day: string) => date(day, { day: "numeric", month: "short" });
-  // All of it is a few weeks away, so the year would only add length.
-  const dayName = (day: string) => date(day, { day: "numeric", month: "long" });
+  const canChoose = plans.length > 1;
+  const minimum = formatMoney(state.minimumBalance);
+  const payday = weekday(last.date);
+
+  const priya = () => {
+    const enough = { l: short(last.name), w: payday };
+    if (found.suggested === "parts") return t("planSayParts", { n: the(movable!.name), ...enough });
+    if (buyer && plans.some((one) => one.id === "after" && one.safe))
+      return t("planSayAfter", { n: the(movable!.name), b: buyer.name, ...enough });
+    // There is always a short day here, because these plans are only made when there is.
+    const tight = firstShortDay(state, last.date)!;
+    return t("planSayShort", { a: formatMoney(tight.short), d: day(tight.date) });
+  };
+  const nameOf = ({ id }: PaymentPlan) => {
+    if (id === "now") return t("planNow");
+    return id === "parts" ? t("planTwoParts") : t("planAfterBuyer", { b: buyer!.name });
+  };
+  const leftAfter = ({ payday: { left } }: PaymentPlan) =>
+    t(left < 0 ? "planBelowAfter" : "planLeftAfter", { a: formatMoney(Math.abs(left)), n: short(last.name) });
+
+  const end = laterOn ?? last.date;
+  const stops = (plan.state.dated ?? [])
+    .filter((item) => item.date > state.today && item.date <= end && (item.direction === "out" || item.id === buyer?.id))
+    .map((item): Stop => {
+      const isMovable = movable !== null && item.id.startsWith(movable.id);
+      const held = item.direction === "in" && item.held;
+      return {
+        id: item.id,
+        name: item.direction === "in" ? `${item.name}, +${formatMoney(item.amount)}` : `${start(short(item.name))} ${formatMoney(item.amount)}`,
+        when: held ? t("planStopHeld", { d: day(item.date) }) : item.id === last.id ? t("planDayDate", { w: payday, d: day(item.date) }) : day(item.date),
+        date: item.date,
+        trouble: held,
+        chosen: isMovable && plan.id !== "now",
+        // In two parts, the first stays where it was.
+        was: item.id === movable?.id ? movable.date : undefined,
+      };
+    });
   const from = addDays(movable?.date ?? last.date, -DAYS_AROUND);
 
-  const nameOf = ({ id }: PaymentPlan) => {
-    if (id === "now" || !movable) return t("planNow");
-    return id === "parts" ? t("planParts", { n: movable.name }) : t("planAfter", { n: movable.name, b: buyer!.name });
-  };
-  const rows = plans.map((one) => {
-    const left = t(one.payday.left < 0 ? "planBelowAfter" : "planLeftAfter", { a: formatMoney(Math.abs(one.payday.left)), n: last.name });
-    return {
-      id: one.id,
-      name: nameOf(one),
-      details: [
-        ...one.pays.map((pay) => t("planPays", { a: formatMoney(pay.amount), d: dayName(pay.date) })),
-        ...(one.safe ? [left] : []),
-      ],
-      trouble: one.safe ? [] : [left],
-      marks: [
-        ...(movable ? one.pays.map((pay) => ({ id: `pay-${pay.date}`, date: pay.date, letter: letterOf(movable.id) })) : []),
-        { id: last.id, date: last.date, letter: letterOf(last.id) },
-        ...(buyer ? [{ id: buyer.id, date: buyer.date, letter: letterOf(buyer.id), trouble: buyer.held }] : []),
-      ],
-    };
-  });
-
-  const { payday, safe, later } = plan;
-  const minimum = formatMoney(state.minimumBalance);
-  const verdict = safe ? t("dayClear", { m: minimum }) : t("dayShort", { a: formatMoney(payday.short), m: minimum });
+  const { safe, later, payday: check } = plan;
+  const left = formatMoney(Math.abs(check.left));
   const missing = app.orders.filter((order) => order.paymentId === buyer?.id).flatMap(missingPapers);
-  const openDispatch = () => router.push("/dispatch");
   return (
     <PlanLayout
       view={view}
-      title={t("planPayTitle", { d: date(last.date, { weekday: "long" }) })}
-      help={t("planPayHelp")}
-      rows={rows}
+      title={t("planPayAsk", { w: payday, d: day(last.date) })}
+      lead={say(
+        t("planLeadHave", { a: formatMoney(state.balance) }),
+        canChoose && movable && t("planPickPay", { n: the(movable.name) }),
+      )}
+      priya={priya()}
+      ways={plans.map((one) => ({
+        id: one.id,
+        name: nameOf(one),
+        change: one.pays.map((pay) => t("planPays", { a: formatMoney(pay.amount), d: day(pay.date) })).join(", "),
+        safe: one.safe,
+        status: leftAfter(one),
+      }))}
       chosen={plan.id}
+      suggested={found.suggested}
       onPick={pick}
-      scale={{
-        from: from > state.today ? from : state.today,
-        to: addDays(laterOn ?? last.date, DAYS_AROUND),
-        ticks: [last, ...(buyer ? [buyer] : [])].map((item) => ({ date: item.date, label: shortDate(item.date) })),
+      line={{ stops, scale: { from: from > state.today ? from : state.today, to: addDays(end, DAYS_AROUND) }, dateName: day }}
+      safe={safe}
+      big={t(check.left < 0 ? "planBelowOn" : "planLeftWeekday", { a: left, d: payday })}
+      sub={safe
+        ? say(t("dayClear", { m: minimum }), plan.id !== "now" && buyer && laterOn && t("planNeeds", { d: day(laterOn), n: buyer.name }))
+        // The last day can be fine while an earlier one is short.
+        : check.short > 0 ? t("dayShort", { a: formatMoney(check.short), m: minimum }) : t("planFallsBelow")}
+      need={missing.map((paper) => (
+        <p key={paper.kind} className="error">
+          {t("orderMissing", { p: t(paperNames[paper.kind]), n: paper.owner })}
+        </p>
+      ))}
+      facts={later && laterOn && buyer
+        ? [
+            { name: t("planIfPaid", { n: buyer.name }), value: formatMoney(later.paid), note: t("leftOn", { d: day(laterOn) }) },
+            { name: t("planIfUnpaid", { n: buyer.name }), value: formatMoney(later.unpaid), note: t("leftOn", { d: day(laterOn) }) },
+          ]
+        : [{ name: t("minShort"), value: minimum }]}
+      next={{
+        label: t("bizSeeOrder"),
+        note: plan.id === "now" ? t("planIsToday") : say(t("planAskSupplier"), t("payCarried")),
+        onPress: () => router.push(payLink(plan.id)),
       }}
-      legend={stops.map(({ name }, i) => ({ letter: letters[i], name }))}
-      say={[t("planLeftAfter", { a: formatMoney(payday.left), n: last.name }), verdict].join(". ")}
-      result={
-        <>
-          <div>
-            <p className="plan-about">{t("leftOn", { d: dayName(payday.date) })}</p>
-            <BigAmount amount={payday.left} />
-            <Safety safe={safe} t={t} />
-            <p>{verdict}</p>
-          </div>
-          {plan.id !== "now" && buyer?.held && laterOn && (
-            <p className="error plan-need">
-              <Icon name="unsafe" size={18} />
-              <span>
-                {t("planNeeds", { d: dayName(laterOn), n: buyer.name })}{" "}
-                {missing.map((paper) => t("orderMissing", { p: t(paperNames[paper.kind]), n: paper.owner })).join(" ")}
-              </span>
-            </p>
-          )}
-          <Button look="main" onClick={openDispatch}>
-            {t("bizSeeOrder")}
-          </Button>
-          {plan.id !== "now" && <p className="note">{t("planAskSupplier")}</p>}
-          {later && laterOn && buyer && (
-            <PlanFacts
-              items={[
-                { name: t("planIfPaid", { d: dayName(laterOn), n: buyer.name }), value: formatMoney(later.paid) },
-                { name: t("planIfUnpaid", { d: dayName(laterOn), n: buyer.name }), value: formatMoney(later.unpaid) },
-              ]}
-            />
-          )}
-        </>
-      }
-      board={<DispatchBoard view={view} rows={dispatchRows(plan.state, app.orders, last.date)} onOrder={openDispatch} />}
     />
   );
 }

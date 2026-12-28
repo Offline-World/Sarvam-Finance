@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { LANGUAGES, screenLanguage, type Language } from "@/i18n/languages";
-import type { ISODate } from "@/lib/money/dates";
+import { LANGUAGES, type Language } from "@/i18n/languages";
+import { addDays, type ISODate } from "@/lib/money/dates";
 import {
   ORDER_PAPER_KINDS,
   sampleOrders,
@@ -40,6 +40,8 @@ export interface AppState {
   kept: KeptCut[];
   /** What was saved up to and including a day, before a new plan changed it. Earliest first. */
   savingBefore?: ({ through: ISODate } & Pick<MoneyState, "monthlySaving" | "savingDay">)[];
+  /** The bills and pay as they were up to and including a day, before a change. Earliest first. */
+  billsBefore?: ({ through: ISODate } & Pick<MoneyState, "recurring">)[];
   /** Unplanned payments already made, for the calendar. */
   paid: { date: ISODate; amount: number }[];
   ideas: Idea[];
@@ -182,7 +184,7 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.language !== undefined && !LANGUAGES.includes(saved.language)) throw new Error("language is unknown");
   // Numbers saved before roles existed have none.
   if (saved.role !== undefined && saved.role !== role) throw new Error(`the numbers belong to ${saved.role}`);
-  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "payouts", "turns", "savingBefore"] as const)
+  for (const name of ["entries", "kept", "paid", "ideas", "papers", "orders", "businessPapers", "payouts", "turns", "savingBefore", "billsBefore"] as const)
     if (saved[name] !== undefined && !Array.isArray(saved[name])) throw new Error(`${name} must be a list`);
   if (saved.orders?.some((order) => typeof order?.paymentId !== "string" || !Array.isArray(order.papers)))
     throw new Error("an order is incomplete");
@@ -190,8 +192,7 @@ function parseSaved(text: string, role: ShownRole): AppState {
     throw new Error("a business paper is incomplete");
   if (saved.payouts?.some((paper) => paper?.kind !== "payout" || typeof paper.fields !== "object" || !paper.fields))
     throw new Error("a payout statement is incomplete");
-  // Eight more languages used to be in the menu, with most of the site still in English.
-  const language = screenLanguage(saved.language ?? "en");
+  const language = saved.language ?? "en";
   return { ...sampleApp(role, language), ...saved, language, role };
 }
 
@@ -265,7 +266,28 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** What the server draws. A first visit has nothing saved and starts from exactly this, so the page never changes under it. */
+const FIRST_VISIT = sampleApp("me", "en");
+
+/** Whether this browser remembered something before the page opened. Read once: what is saved later is already on the page. */
+let returning: boolean | null = null;
+function isReturning(): boolean {
+  if (returning === null)
+    try {
+      returning = [ROLE_KEY, ...SHOWN_ROLES.map(keyFor)].some((key) => localStorage.getItem(key) !== null);
+    } catch {
+      returning = false;
+    }
+  return returning;
+}
+
+/** False on the server and during the first render. */
+export function useReturning(): boolean {
+  return useSyncExternalStore(subscribe, isReturning, () => false);
+}
+
 function current(): AppState {
+  if (!app && !isReturning()) app = FIRST_VISIT;
   if (!app) open(lastRole());
   return app!;
 }
@@ -276,9 +298,9 @@ function open(role: ShownRole) {
   unreadable = loaded.unreadable;
 }
 
-/** Null on the server and during the first render, because the numbers live in the browser. */
-export function useAppState(): AppState | null {
-  return useSyncExternalStore(subscribe, current, () => null);
+/** The first visit's sample on the server and during the first render, because the numbers live in the browser. */
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, current, () => FIRST_VISIT);
 }
 
 /** Something saved in this browser that couldn't be used, so the page can say so. */
@@ -291,6 +313,21 @@ export function getStorageTrouble(): StorageTrouble | null {
 
 export function useStorageTrouble(): StorageTrouble | null {
   return useSyncExternalStore(subscribe, getStorageTrouble, () => null);
+}
+
+/** Whether a role shows the person's own numbers, whether or not it is the one that is open. */
+export function hasOwnNumbers(role: ShownRole): boolean {
+  return (role === current().role ? current() : load(role).state).mode === "own";
+}
+
+/** The same as a question to ask while drawing. The server knows of none. */
+export function useOwnNumbers(): (role: ShownRole) => boolean {
+  const own = useSyncExternalStore(
+    subscribe,
+    () => SHOWN_ROLES.filter(hasOwnNumbers).join(" "),
+    () => "",
+  );
+  return (role) => own.split(" ").includes(role);
 }
 
 /** Open another role's numbers, and remember the choice. The language stays the same. */
@@ -358,6 +395,7 @@ export function update(change: (draft: AppState) => void, message?: string) {
   const before = current();
   const draft = structuredClone(before);
   change(draft);
+  keepHistory(before, draft);
   draft.turns = draft.turns.slice(-MAX_TURNS);
   app = draft;
   if (message) {
@@ -367,6 +405,19 @@ export function update(change: (draft: AppState) => void, message?: string) {
   }
   save(draft);
   notify();
+}
+
+/** A changed bill, pay or saving counts from today. The days before it keep what they had. */
+function keepHistory(before: AppState, draft: AppState) {
+  const through = addDays(lastDay(draft), -1);
+  // After a second change on the same day, the days before both still have what they had before the first.
+  const isNew = (kept: { through: ISODate }[] = []) => (kept.at(-1)?.through ?? "") < through;
+  const { recurring, monthlySaving, savingDay } = before.core;
+  if (JSON.stringify(recurring) !== JSON.stringify(draft.core.recurring) && isNew(draft.billsBefore))
+    draft.billsBefore = [...(draft.billsBefore ?? []), { through, recurring }];
+  // An accepted plan has already recorded its own, so nothing is added for it here.
+  if ((monthlySaving !== draft.core.monthlySaving || savingDay !== draft.core.savingDay) && isNew(draft.savingBefore))
+    draft.savingBefore = [...(draft.savingBefore ?? []), { through, monthlySaving, savingDay }];
 }
 
 /** A paper arrived, or turned out to be missing. The order's payment is held or released to match. */

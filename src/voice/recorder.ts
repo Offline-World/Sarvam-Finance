@@ -1,5 +1,5 @@
 import type { Language } from "../i18n/languages";
-import { MAX_RECORDING_MS, VoiceError, type ListenResult } from "./shared";
+import { MAX_RECORDING_MS, VoiceError, type ListenResult, type ToldResult } from "./shared";
 import { isSilent } from "./silence";
 
 export interface Recording {
@@ -69,13 +69,22 @@ function listenToLevel(stream: MediaStream): { level: () => number; close: () =>
   }
 }
 
-/** Send a recording to be written down. Show the text to the user before asking the agent. */
-export async function recordingToText(audio: Blob, language: Language, signal?: AbortSignal): Promise<ListenResult> {
+/** Send a recording to be written down. A `short` answer is taken to be in the chosen language. Show the text to the user before asking the agent. */
+export async function recordingToText(audio: Blob, language: Language, signal?: AbortSignal, short = false): Promise<ListenResult> {
+  return send("/api/agent/listen", audio, language, signal, short ? { short: "1" } : {});
+}
+
+/** Send a recording of all the answers at once. */
+export const recordingToAnswers = (audio: Blob, language: Language, signal?: AbortSignal): Promise<ToldResult> =>
+  send("/api/agent/tell", audio, language, signal);
+
+async function send(path: string, audio: Blob, language: Language, signal?: AbortSignal, more: Record<string, string> = {}) {
   if (await soundsSilent(audio)) throw new VoiceError("notHeard", true);
   const body = new FormData();
   body.set("audio", audio, "recording");
   body.set("language", language);
-  const response = await fetch("/api/agent/listen", { method: "POST", body, signal }).catch((cause) => {
+  for (const [name, value] of Object.entries(more)) body.set(name, value);
+  const response = await fetch(path, { method: "POST", body, signal }).catch((cause) => {
     if (signal?.aborted) throw cause;
     throw new VoiceError("offline", true, { cause });
   });

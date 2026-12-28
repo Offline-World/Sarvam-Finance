@@ -1,7 +1,8 @@
 import { forecast, isBelowMinimum, lowestPoint, type Day } from "@/lib/money/forecast";
+import type { SavingForecast } from "@/lib/money/goals";
 import { addMonths, monthlyDates, type ISODate } from "@/lib/money/dates";
-import { cashFlowSafety } from "@/lib/money/safety";
-import { habitsFromEntries, possibleCuts } from "@/lib/money/savings";
+import { annualEnd, cashFlowSafety } from "@/lib/money/safety";
+import { daysLater, habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Cut, MoneyState } from "@/lib/money/types";
 import type { AppState, KeptCut } from "./store";
@@ -73,7 +74,9 @@ export function firstUnsafeDay(state: MoneyState, days: Day[]): Day | undefined 
 /** How today's balance is spoken for: what is needed before the lowest day, the minimum, and what is free. */
 export function spendingRoom(state: MoneyState) {
   const { safeSpendingToday: free, safeThrough, laterWarning } = cashFlowSafety(state);
-  const lowest = lowestPoint(forecast(state, { through: safeThrough }));
+  // With nothing free, the amount that is missing has to cover the whole year, or it would look smaller than it is.
+  const through = free > 0 ? safeThrough : annualEnd(state.today);
+  const lowest = lowestPoint(forecast(state, { through }));
   return {
     balance: state.balance,
     neededUntil: lowest.date,
@@ -83,6 +86,15 @@ export function spendingRoom(state: MoneyState) {
     free,
     laterWarning,
   };
+}
+
+/** The fewest and most days sooner that the reserve and goals arrive, or null when none arrives sooner. */
+export function goalsSooner(before: SavingForecast, after: SavingForecast): [number, number] | null {
+  const days = [
+    daysLater(before.reserveFullOn, after.reserveFullOn),
+    ...after.goals.map(({ id, reachedOn }) => daysLater(before.goals.find((goal) => goal.id === id)?.reachedOn ?? null, reachedOn)),
+  ].flatMap((later) => (later !== null && later < 0 ? [-later] : []));
+  return days.length ? [Math.min(...days), Math.max(...days)] : null;
 }
 
 export interface SpendingItem {
@@ -144,4 +156,17 @@ export function savingChoices(app: AppState, state: MoneyState, chosen: Readonly
       })),
   ];
   return { recommended, ideas, kept, total: kept.reduce((sum, cut) => sum + cut.savedPerMonth, 0) };
+}
+
+/** The plan as it would be without the savings the person has added to it. */
+export function withoutSavings(app: AppState): MoneyState {
+  return moneyState({ ...app, kept: [] });
+}
+
+/** Whether a goal that would never have been reached gets a date. */
+export function goalsGetDates(before: SavingForecast, after: SavingForecast): boolean {
+  return (
+    (!before.reserveFullOn && !!after.reserveFullOn) ||
+    after.goals.some(({ id, reachedOn }) => reachedOn && !before.goals.find((goal) => goal.id === id)?.reachedOn)
+  );
 }

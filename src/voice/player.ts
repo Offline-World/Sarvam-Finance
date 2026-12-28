@@ -9,6 +9,8 @@ export interface Playback {
   done: Promise<void>;
   /** The current playback loudness, from 0 to 1. */
   level(): number;
+  /** Where in the answer it is, in seconds. Null before the sound starts. */
+  at(): { time: number; duration: number } | null;
   stop(): void;
 }
 
@@ -28,8 +30,29 @@ export function unlockPlayer(): void {
   audio.play().catch(() => {});
 }
 
+/** Whether the browser plays sound now. Most wait for a tap on the page first, unless the person has allowed sound for this site. */
+export async function canPlaySound(): Promise<boolean> {
+  if (navigator.userActivation?.hasBeenActive) return true;
+  return new Audio(SILENCE).play().then(() => true, () => false);
+}
+
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
-export function playAnswer(turnId: string, speech: string): Playback {
+export const playAnswer = (turnId: string, speech: string) => play(turnId, (signal) => fetchAnswer(speech, signal));
+
+/** Get an answer ready while something else plays. */
+export async function fetchAhead(turnId: string, speech: string): Promise<void> {
+  if (!kept.has(turnId)) keep(turnId, await fetchAnswer(speech, new AbortController().signal));
+}
+
+/** Play one of our own recordings from public/. */
+export const playRecording = (src: string) =>
+  play(src, async (signal) => {
+    const response = await fetch(src, { signal }).catch((cause) => { throw new VoiceError("offline", true, { cause }); });
+    if (!response.ok) throw new VoiceError("general", false);
+    return response.blob();
+  });
+
+function play(id: string, load: (signal: AbortSignal) => Promise<Blob>): Playback {
   current?.stop();
   const audio = (player ??= new Audio());
   const abort = new AbortController();
@@ -39,7 +62,7 @@ export function playAnswer(turnId: string, speech: string): Playback {
   audio.play().catch(() => {});
 
   const run = async () => {
-    const blob = kept.get(turnId) ?? (await fetchAnswer(turnId, speech, abort.signal));
+    const blob = kept.get(id) ?? keep(id, await load(abort.signal));
     if (abort.signal.aborted) return;
     const url = URL.createObjectURL(blob);
     try {
@@ -61,6 +84,7 @@ export function playAnswer(turnId: string, speech: string): Playback {
     done: run().catch((error) => { if (!abort.signal.aborted) throw error; }),
     level: () => current === playback && answerLoaded && !abort.signal.aborted && !audio.paused && !audio.ended
       ? readLevel() : 0,
+    at: () => current === playback && answerLoaded && audio.duration > 0 ? { time: audio.currentTime, duration: audio.duration } : null,
     stop: () => abort.abort(),
   };
   current = playback;
@@ -96,7 +120,7 @@ function readLevel(): number {
   return Math.min(1, Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length));
 }
 
-async function fetchAnswer(turnId: string, speech: string, signal: AbortSignal): Promise<Blob> {
+async function fetchAnswer(speech: string, signal: AbortSignal): Promise<Blob> {
   const response = await fetch("/api/agent/speak", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speech }), signal,
   }).catch((cause) => { throw new VoiceError("offline", true, { cause }); });
@@ -104,9 +128,12 @@ async function fetchAnswer(turnId: string, speech: string, signal: AbortSignal):
     const reply = await response.json().catch(() => null);
     throw new VoiceError(reply?.code ?? "general", reply?.canRetry ?? true);
   }
-  const blob = await response.blob();
+  return response.blob();
+}
+
+function keep(id: string, blob: Blob): Blob {
   const oldest = kept.keys().next();
   if (kept.size >= MAX_KEPT && !oldest.done) kept.delete(oldest.value);
-  kept.set(turnId, blob);
+  kept.set(id, blob);
   return blob;
 }

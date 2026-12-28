@@ -50,35 +50,11 @@ export const alt = `A yellow Indian railway station sign that says PennyFlow: ${
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// Khand Bold (SIL Open Font License), with only the letters English needs. next/font can't be used in a picture.
-const khand = await readFile(join(process.cwd(), "src/app/khand-bold.ttf"));
+// Google Sans Medium (SIL Open Font License), with only the letters English needs. next/font can't be used in a picture.
+const googleSans = await readFile(join(process.cwd(), "src/app/google-sans/medium.ttf"));
 
-/** The logo, as in `Mark`. That one makes its ids with a hook, which a picture can't run. */
-function Coin({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#f7d774" />
-          <stop offset=".5" stopColor="#d9a62e" />
-          <stop offset="1" stopColor="#9a6a10" />
-        </linearGradient>
-        <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#fff" />
-          <stop offset=".5" stopColor="#eef0f1" />
-          <stop offset="1" stopColor="#c3c8cb" />
-        </linearGradient>
-      </defs>
-      <circle cx="50" cy="50" r="48.500" fill="url(#ring)" stroke="#5d3d06" strokeWidth="3" />
-      <circle cx="50" cy="50" r="36" fill="url(#face)" stroke="#5d3d06" strokeWidth="2" />
-      <path
-        transform="matrix(.0772 0 0 -.0772 27.700 76)"
-        d="M518 565H363Q388 537 400 504H518V395H410Q399 324 353.5 280Q308 236 230 223L421 0H237L60 219V334H147Q240 334 260 395H60V504H254Q224 565 144 565H60V674H518Z"
-        fill="#2c3136"
-      />
-    </svg>
-  );
-}
+/** The same logo as `Mark`. A picture can't load it by its address, so it goes in whole. */
+const coin = `data:image/png;base64,${await readFile(join(process.cwd(), "public/brand/mark.png"), "base64")}`;
 
 /** One word on its flaps, one letter each. Amounts end at the right edge of their column, as on the home page. */
 function Flaps({ word, count, right, color }: { word: string; count: number; right: boolean; color: string }) {
@@ -98,7 +74,7 @@ function Flaps({ word, count, right, color }: { word: string; count: number; rig
             borderRadius: 2,
             background: "linear-gradient(#343432, #2a2a28 50%, #20201f 50%, #1c1c1b)",
             color,
-            fontSize: 58,
+            fontSize: 44,
             lineHeight: `${FLAP.height + 8}px`,
           }}
         >
@@ -116,13 +92,14 @@ export default function OpenGraphImage() {
     status === "tooLow" || status === "held" ? TROUBLE : status === "tight" ? YELLOW : status !== "today" && amount > 0 ? MONEY_IN : LETTERS
   );
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#161616", fontFamily: "Khand" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#161616", fontFamily: "Google Sans" }}>
       <div style={{ display: "flex", flexDirection: "column", height: 234, padding: "20px 48px 0", background: YELLOW, color: INK }}>
-        <div style={{ display: "flex", alignItems: "center", fontSize: 76, lineHeight: "84px" }}>
-          <Coin size={80} />
-          <div style={{ marginLeft: 20, paddingTop: 8 }}>PennyFlow</div>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 62, lineHeight: "84px" }}>
+          { }
+          <img src={coin} alt="" width={88} height={88} />
+          <div style={{ marginLeft: 20, paddingTop: 0 }}>PennyFlow</div>
         </div>
-        <div style={{ marginTop: 4, fontSize: 116, lineHeight: "126px", letterSpacing: -1, whiteSpace: "nowrap" }}>{question}</div>
+        <div style={{ marginTop: 4, fontSize: 90, lineHeight: "126px", letterSpacing: -1, whiteSpace: "nowrap" }}>{question}</div>
       </div>
       <div style={{ height: 18, borderTop: `5px solid ${INK}`, borderBottom: `5px solid ${INK}`, background: YELLOW }} />
       <div style={{ height: 14, background: CONCRETE }} />
@@ -135,11 +112,11 @@ export default function OpenGraphImage() {
           </div>
         ))}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4, height: 118, color: LETTERS }}>
-          <div style={{ fontSize: 68 }}>{saveLabel}</div>
-          <div style={{ fontSize: 124, lineHeight: "118px", color: MONEY_IN }}>{saving}</div>
+          <div style={{ fontSize: 54 }}>{saveLabel}</div>
+          <div style={{ fontSize: 100, lineHeight: "118px", color: MONEY_IN }}>{saving}</div>
         </div>
       </div>
     </div>,
-    { ...size, fonts: [{ name: "Khand", data: khand, weight: 700, style: "normal" }] },
+    { ...size, fonts: [{ name: "Google Sans", data: googleSans, weight: 500, style: "normal" }] },
   );
 }

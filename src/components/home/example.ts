@@ -8,7 +8,8 @@ import { PHONE_ON, PHONE_PRICE } from "./board-rows";
  */
 export const EXAMPLE_REQUEST: PurchaseRequest = { price: PHONE_PRICE, payOn: PHONE_ON };
 
-type Recorded = Extract<Language, "en" | "hi" | "te">;
+/** The languages with a recording. */
+export type Recorded = Extract<Language, "en" | "hi" | "te">;
 
 export const EXAMPLES: Record<Recorded, { question: string; answer: string }> = {
   en: {
@@ -24,9 +25,3 @@ export const EXAMPLES: Record<Recorded, { question: string; answer: string }> = 
     answer: "ఫిబ్రవరి 3న కొనొచ్చు. కానీ ల్యాప్‌టాప్, కారు టార్గెట్లు రెండూ 61 రోజులు ఆలస్యం అవుతాయి. అక్టోబర్ 2, 2027 వరకు ఆగితే, ఏ టార్గెట్ ఆలస్యం కాదు.",
   },
 };
-
-/** The recording in the page's language, or the English one. */
-export function exampleFor(language: Language): { language: Recorded; question: string; answer: string } {
-  const spoken = language in EXAMPLES ? (language as Recorded) : "en";
-  return { language: spoken, ...EXAMPLES[spoken] };
-}

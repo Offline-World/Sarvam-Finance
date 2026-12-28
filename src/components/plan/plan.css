@@ -1,0 +1,502 @@
+/* Plan: a question, the ways to answer it, their dates, and what the chosen way does. */
+
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+/* On phones the outcome comes before Priya's reason and the dates, so it is on the first screen. */
+.plan-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-choice > .button {
+  align-self: start;
+}
+
+.ways {
+  order: 1;
+}
+
+.plan-result {
+  order: 2;
+}
+
+.plan-priya {
+  order: 3;
+}
+
+.date-line {
+  order: 4;
+}
+
+.plan-bar {
+  order: 5;
+}
+
+/* The question */
+
+.plan h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 4.25rem);
+  line-height: 1;
+}
+
+html:not(:lang(en)) .plan h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.7vw, 3.25rem);
+  line-height: 1.3;
+}
+
+.plan h1 + .lead {
+  max-width: none;
+  margin-top: 8px;
+  font-size: 1rem;
+}
+
+.plan-priya {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 18px;
+}
+
+.plan-priya p {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+/* The corner of the speech bubble that points at her. */
+.plan-priya p::after {
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  width: 14px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 0 0 2px 2px;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+  content: "";
+}
+
+.plan-priya img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* The ways */
+
+.ways {
+  display: grid;
+  gap: 8px;
+}
+
+.way {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.way:hover {
+  background: color-mix(in srgb, var(--ink) 6%, var(--panel));
+}
+
+.way:has(:checked) {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.way:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.way-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .way-name {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.way-name > span {
+  min-width: 0;
+}
+
+.way-name small {
+  flex: none;
+  max-width: 45%;
+  padding: 3px 8px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  color: inherit;
+  font-family: var(--font-latin), var(--font-devanagari), var(--font-telugu), system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.way-name small[data-pick] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* On a phone the outcome under the list says this, so the row only has room for how it stands. */
+.way-change {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.way-status {
+  display: flex;
+  gap: 6px;
+  color: var(--good);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.way-status .icon {
+  margin-top: 1px;
+}
+
+.way-status[data-safe="false"] {
+  color: var(--bad);
+}
+
+/* The light green and red from the station board, which can be read on black. */
+.way:has(:checked) .way-status {
+  color: var(--flap-in);
+}
+
+.way:has(:checked) .way-status[data-safe="false"] {
+  color: var(--flap-held);
+}
+
+@media (forced-colors: active) {
+  .way:has(:checked) {
+    outline: 4px solid Highlight;
+  }
+}
+
+/* What the chosen way does */
+
+.plan-result {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 12px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--flap-in) 22%, var(--card));
+}
+
+.plan-result[data-safe="false"] {
+  background: color-mix(in srgb, var(--flap-held) 22%, var(--card));
+}
+
+.plan-result .coin-flag img {
+  width: 92px;
+  height: 92px;
+}
+
+.plan-outcome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.plan-outcome > p {
+  margin-top: 4px;
+}
+
+.plan-outcome h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.plan-outcome h2:focus {
+  outline: none;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .plan-outcome h2 {
+  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 2rem);
+  line-height: 1.35;
+}
+
+.plan-act {
+  display: none;
+}
+
+.plan-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding-left: 8px;
+}
+
+.plan-facts > div {
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.plan-facts dt {
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.plan-facts dd {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.plan-facts dt + dd {
+  margin-top: 2px;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .plan-facts dt + dd {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+/* The button that waits above the phone's menu. It rests at the end of this part, so it never hides the last words. */
+.plan-bar {
+  position: sticky;
+  bottom: 61px;
+  z-index: 5;
+  margin-inline: calc(var(--side) * -1);
+  padding: 10px var(--side) 6px;
+  border-top: 1px solid var(--line);
+  background: var(--page);
+  text-align: center;
+}
+
+.plan-bar .button {
+  width: 100%;
+  min-height: 52px;
+  white-space: normal;
+}
+
+@media (max-width: 699px) {
+  /* What has focus stays clear of the button too, and so does the message with Undo. */
+  html:has(.plan-bar) {
+    scroll-padding-bottom: 170px;
+  }
+
+  body:has(.plan-bar) .toasts {
+    bottom: 160px;
+  }
+}
+
+/* For AI agents */
+
+.plan-agents summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.plan-agents summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-agents[open] summary .icon {
+  transform: rotate(90deg);
+}
+
+.plan-agents .connector {
+  margin-top: 12px;
+}
+
+@media (min-width: 700px) {
+  .plan-choice {
+    gap: 18px;
+  }
+
+  .plan-choice > * {
+    order: 0;
+  }
+
+  .ways {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+    gap: 14px;
+  }
+
+  .way {
+    align-content: start;
+    gap: 6px;
+    min-height: 122px;
+    padding: 14px 18px 16px;
+  }
+
+  .way-name {
+    flex-wrap: wrap;
+    align-items: start;
+    font-size: 1.625rem;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .way-name {
+    font-size: 1.25rem;
+  }
+
+  .way-name small {
+    max-width: none;
+    margin-top: 2px;
+  }
+
+  .way-change {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 6px;
+    clip-path: none;
+  }
+
+  .plan-result {
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 14px 24px;
+    padding: 18px 26px 18px 14px;
+  }
+
+  .plan-result .coin-flag img {
+    width: 140px;
+    height: 140px;
+  }
+
+  .plan-outcome > p:not(.small) {
+    max-width: 480px;
+    margin-top: 8px;
+    font-size: 1.125rem;
+  }
+
+  .plan-act {
+    display: block;
+    margin-top: 14px;
+  }
+
+  .plan-act .button {
+    min-height: 56px;
+    padding-inline: 22px;
+  }
+
+  .plan-act p {
+    margin-top: 8px;
+  }
+
+  .plan-bar {
+    display: none;
+  }
+}
+
+@media (min-width: 1000px) {
+  .plan {
+    padding-block: 24px 8px;
+  }
+
+  .plan-choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan-choice > :not(.plan-head, .plan-priya) {
+    grid-column: 1 / -1;
+  }
+
+  .plan-choice > .button {
+    justify-self: start;
+  }
+
+  .plan-head {
+    align-self: center;
+  }
+
+  .plan h1 + .lead {
+    font-size: 1.25rem;
+  }
+
+  .plan-priya {
+    flex-direction: row;
+    align-self: end;
+    gap: 22px;
+    min-height: 176px;
+  }
+
+  .plan-priya p {
+    flex: none;
+    width: 330px;
+  }
+
+  .plan-priya p::after {
+    right: -9px;
+    left: auto;
+    border-width: 2px 2px 0 0;
+  }
+
+  /* Cut off by the top of the cards, as if she stands behind them. */
+  .plan-priya img {
+    align-self: end;
+    width: 142px;
+    height: 176px;
+  }
+
+  .plan-result {
+    grid-template-columns: 168px minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .plan-result .coin-flag img {
+    width: 168px;
+    height: 168px;
+  }
+
+  .plan-facts {
+    grid-column: auto;
+    padding: 0;
+  }
+}

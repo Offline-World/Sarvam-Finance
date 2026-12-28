@@ -24,6 +24,13 @@ function plainDigits(text: string): string {
     .replace(/(\d),(?=\d)/g, "$1");
 }
 
+/** The size of an amount written with a minus sign, such as −₹25,000. A range or a date has a digit before its dash. */
+export function negativeAmount(text: string): number | null {
+  const plain = plainDigits(text);
+  const found = /(?<!\d\s*)(?<!\p{L})[-−–](?=₹|\d)/u.exec(plain);
+  return found ? (numbersIn(plain.slice(found.index + found[0].length))[0]?.value ?? null) : null;
+}
+
 function numbersIn(text: string): Written[] {
   const plain = plainDigits(text);
   return [...plain.matchAll(/(₹|\brs\.?|\binr)?\s*(\d+(?:\.\d+)?)/giu)].map((match) => {

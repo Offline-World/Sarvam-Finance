@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { formatMoney, type TextKey } from "@/i18n";
 import type { ISODate } from "@/lib/money/dates";
 import { partsDiffer } from "@/lib/money/payout";
-import type { OwnFile } from "../app/paper-review";
-import { Button, Field, FileButton, Icon } from "../app/ui";
+import { Button, Field } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { FilePreview } from "./business-review";
+import { PaperFrame, SamplePaper, type OwnFile } from "./paper-frame";
 import {
   changePayout,
   confirmPayout,
@@ -38,57 +37,32 @@ export function PayoutReview({
   onClose: () => void;
 }) {
   const { t } = view;
-  // Beside the boxes the file starts open. Above them, on a phone, it would push them out of sight.
-  const [wide] = useState(() => matchMedia("(min-width: 900px)").matches);
   const ready = paper.status === "ready";
-  const heading = useRef<HTMLHeadingElement>(null);
-  // The heading says what to do now, both on opening and after confirming.
-  useEffect(() => heading.current?.focus(), [ready]);
   const help = paper.sample ? "bizSampleWhy" : paper.read ? "bizReadWhy" : "bizTypeInWhy";
 
   return (
-    <div className="page">
-      <Button look="link" className="back" onClick={onClose}>
-        <Icon name="previous" /> {t("allPapers")}
-      </Button>
-      <div className="page-head">
-        <h1 ref={heading} tabIndex={-1}>
-          {t(ready ? "bizConfirmed" : paper.sample || paper.read ? "isThisRight" : "bizTypeIn")}
-        </h1>
-        <p className="lead">{ready ? payoutResult(view.app, paper, view) : t(help)}</p>
-      </div>
-      <div className="columns">
-        {!paper.sample && !file && (
-          <div className="note stack tight paper-original">
-            <p>{t("fileGone")}</p>
-            <div>
-              <FileButton look="plain" onFile={onFile}>
-                {t("fileAgain")}
-              </FileButton>
-            </div>
-          </div>
-        )}
-        {(paper.sample || file) && (
-          <details className="paper-original" open={wide}>
-            <summary>{t("yourFile")}</summary>
-            {paper.sample ? <SamplePage view={view} /> : file && <FilePreview file={file} label={t("yourFile")} />}
-          </details>
-        )}
-        <div className="panel is-padded stack">
-          <h2 className="long-name">{payoutTitle(paper, view)}</h2>
-          {/* A new form after confirming or undoing, so the boxes always show what is saved. */}
-          <PayoutForm key={paper.status} view={view} paper={paper} />
-          {ready && (
-            <div className="row">
-              <Link className="button button-main" href="/today">
-                {t("payoutSeeToday")}
-              </Link>
-              <Button onClick={() => changePayout(paper.id, view)}>{t("bizChange")}</Button>
-            </div>
-          )}
+    <PaperFrame
+      t={t}
+      ready={ready}
+      title={t(ready ? "bizConfirmed" : paper.sample || paper.read ? "isThisRight" : "bizTypeIn")}
+      lead={ready ? payoutResult(view.app, paper, view) : t(help)}
+      name={payoutTitle(paper, view)}
+      sample={paper.sample && <SamplePage view={view} />}
+      file={file}
+      onFile={onFile}
+      onClose={onClose}
+    >
+      {/* A new form after confirming or undoing, so the boxes always show what is saved. */}
+      <PayoutForm key={paper.status} view={view} paper={paper} />
+      {ready && (
+        <div className="row">
+          <Link className="button button-main" href="/today">
+            {t("payoutSeeToday")}
+          </Link>
+          <Button onClick={() => changePayout(paper.id, view)}>{t("bizChange")}</Button>
         </div>
-      </div>
-    </div>
+      )}
+    </PaperFrame>
   );
 }
 
@@ -170,20 +144,11 @@ function SamplePage({ view: { t, longDate } }: { view: AppView }) {
     return isPayoutAmount(name) ? formatMoney(Number(fields[name])) : fields[name];
   };
   return (
-    <figure className="payslip">
-      <div>
-        <p className="row between">
-          <b>{t("filePayout")}</b>
-          <span>{t("samplePage")}</span>
-        </p>
-        {payoutFields.map((name) => (
-          <p key={name} className="payslip-line">
-            <span>{t(payoutFieldNames[name])}</span>
-            <b>{shown(name)}</b>
-          </p>
-        ))}
-      </div>
-      <figcaption>{t("bizSampleNote")}</figcaption>
-    </figure>
+    <SamplePaper
+      t={t}
+      title={t("filePayout")}
+      note={t("bizSampleNote")}
+      lines={payoutFields.map((name) => ({ id: name, name: t(payoutFieldNames[name]), value: shown(name) }))}
+    />
   );
 }

@@ -8,7 +8,7 @@ PennyFlow helps people in India plan around a monthly salary, weekly delivery pa
 
 | Layer | Responsibility | Entry points |
 | --- | --- | --- |
-| Frontend | Station homepage, Today, Dispatch, Ask, Savings, Papers, Plan, and confirmation controls | [Station homepage](src/components/home/station-hero.tsx), [pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
+| Frontend | Homepage, Today, Dispatch, Ask, Savings, Papers, Plan, and confirmation controls | [Homepage](src/components/pages/home.tsx), [pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
 | Backend | Next.js Route Handlers for turn streaming, tool inspection, speech, and document reading | [API routes](src/app/api) |
 | Agent | Turn orchestration, model selection, tool calling, and answer checks | [Graph](src/agent/graph.ts), [prompt](src/agent/prompt.ts), [tool catalog](src/agent/tools.ts) |
 | Money engine | Repeatable cash-flow, purchase, emergency, savings, and scenario calculations | [Money library](src/lib/money) |
@@ -39,7 +39,7 @@ Every route runs in the same Next.js project. The app can use its sample plan an
 
 | Screen | What it owns |
 | --- | --- |
-| Home | A station board with Me, Delivery, and Business tabs. It shows upcoming cash movements and a sample result for the selected plan, with links into Ask, Today, and Dispatch. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. On the Me sample, **Hear an example** plays a recorded answer without a microphone or live AI. |
+| Home | One man's story, then three people whose money can be opened: a salaried person, a delivery rider and a shop owner. Below them, the same phone bought on two dates, with his bank balance on every day of a year. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. Three questions play a recorded answer without a microphone or live AI. |
 | Today | Safe spending, the lowest balance for each month, the minimum line, a calendar of expected activity, and goal and spending views. |
 | Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. It can also preview a payment reminder for the buyer. |
 | Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
@@ -60,6 +60,7 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `POST /api/agent/tools` | Tool name and arguments | Result calculated on the fixed sample without calling a model |
 | `GET /api/agent/listen` | No request body | Voice capability status |
 | `POST /api/agent/listen` | Multipart audio and language selection | Transcript and detected language, or a typed error |
+| `POST /api/agent/tell` | Multipart audio and language selection | The words heard, and the plan answers whose figures are also in those words, or a typed error |
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
 | `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { formatDate, translate, type Language, type TextKey, type Values } from "@/i18n";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { formatDate, hasText, loadText, onText, translate, type Language, type TextKey, type Values } from "@/i18n";
 import type { ISODate } from "@/lib/money/dates";
 import type { MoneyState } from "@/lib/money/types";
 import { moneyState } from "./plan";
@@ -21,10 +21,15 @@ export interface AppView {
   longDate: (date: ISODate) => string;
 }
 
-export function useApp(): AppView | null {
-  const saved = useAppState();
+export function useApp(): AppView {
+  const chosen = useAppState();
+  const ready = useSyncExternalStore(onText, () => hasText(chosen.language), () => true);
+  useEffect(() => {
+    void loadText(chosen.language);
+  }, [chosen.language]);
   return useMemo(() => {
-    if (!saved) return null;
+    // English for the moment it takes to fetch the words, so the page is never empty.
+    const saved: AppState = ready ? chosen : { ...chosen, language: "en" };
     const { language } = saved;
     const app = shownApp(saved);
     const savedState = moneyState(saved);
@@ -44,5 +49,5 @@ export function useApp(): AppView | null {
           year: date.slice(0, 4) === state.today.slice(0, 4) ? undefined : "numeric",
         }),
     };
-  }, [saved]);
+  }, [chosen, ready]);
 }

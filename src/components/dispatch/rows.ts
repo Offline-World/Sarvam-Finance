@@ -23,7 +23,7 @@ const ROWS = 5;
 const MONTHS = 12;
 
 /** The balance, then the next money moves in order. A held order is followed by the papers it waits for. */
-export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate): DispatchRow[] {
+export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate, count = ROWS): DispatchRow[] {
   const end = addMonths(state.today, MONTHS);
   const moves = [
     ...(state.dated ?? []),
@@ -35,7 +35,7 @@ export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate
   ]
     .filter(({ date }) => date > state.today && date <= end)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, ROWS);
+    .slice(0, count);
   const covered = checkUntil(state, payday).short === 0;
   const lows = new Map(forecast(state, { through: end }).map(({ date, low }) => [date, low]));
 
@@ -53,7 +53,7 @@ export function dispatchRows(state: MoneyState, orders: Order[], payday: ISODate
     const status = isBelowMinimum(lows.get(date)!, state.minimumBalance) ? "tooLow" : date === payday && covered ? "clears" : "onTime";
     return [{ id, name, date, amount: -amount, status }];
   });
-  return [{ id: "bank", date: state.today, amount: state.balance, status: "today" } satisfies DispatchRow, ...rows].slice(0, ROWS);
+  return [{ id: "bank", date: state.today, amount: state.balance, status: "today" } satisfies DispatchRow, ...rows].slice(0, count);
 }
 
 /** The last payment going out: in the sample, payroll. */

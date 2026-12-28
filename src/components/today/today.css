@@ -1,0 +1,753 @@
+/* Today: what is free, what to look out for, what comes next, then the year and one month. */
+
+.today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 2.4vw, 56px);
+  padding-block: 16px 0;
+}
+
+.today-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.today h1 {
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 4rem);
+  line-height: 1.1;
+}
+
+.today :is(.bank-split, .year-bars) > h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 3rem);
+  text-wrap: balance;
+}
+
+/* The answer */
+
+.today-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.today-answer > :is(h1, .button) {
+  grid-column: 1 / -1;
+}
+
+/* Always on one line: a long amount gets smaller letters. */
+.today-amount {
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  margin-top: 8px;
+}
+
+.today-amount .big-amount {
+  --most: 112px;
+  height: var(--most);
+  font-size: min(var(--most), calc(100cqw / (var(--letters) * 0.47)));
+  line-height: var(--most);
+}
+
+.today-why {
+  grid-row: 3;
+  max-width: 34em;
+  line-height: 1.4;
+}
+
+.today-answer .coin-flag {
+  grid-row: 3;
+  grid-column: 2;
+}
+
+.today-answer .coin-flag img {
+  width: 92px;
+  height: 92px;
+}
+
+.today-add {
+  margin-top: 14px;
+  min-height: 52px;
+}
+
+/* What to look out for */
+
+.today-warning {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 14px;
+  border: 2px solid var(--bad);
+  border-radius: 6px;
+  background: var(--bad-soft);
+  overflow-wrap: anywhere;
+}
+
+.today-warning .coin-flag {
+  align-self: start;
+}
+
+.today-warning .coin-flag img {
+  width: 84px;
+  height: 84px;
+}
+
+.today-warning h2 {
+  font-size: clamp(1.375rem, 1.2rem + 0.7vw, 2.25rem);
+}
+
+.today-warning h2 b {
+  display: block;
+  color: var(--bad);
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.today-warning h2 ~ p {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.today-fix {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 10px;
+}
+
+.today-fix .button {
+  flex: 1 1 auto;
+  white-space: normal;
+}
+
+/* What is in the bank, in parts as wide as their amounts */
+
+.bank-split > p {
+  margin-top: 2px;
+  font-size: clamp(17px, 1.1vw, 24px);
+}
+
+.bank-line {
+  display: flex;
+  gap: 3px;
+  height: 24px;
+  margin-top: 8px;
+}
+
+.bank-line i {
+  flex: 1 1 0;
+  min-width: 8px;
+}
+
+.bank-split [data-kind="needed"] {
+  --part-color: var(--ink);
+  --part-ink: #ffffff;
+}
+
+.bank-split [data-kind="minimum"] {
+  --part-color: var(--line);
+}
+
+.bank-split [data-kind="free"] {
+  --part-color: var(--accent);
+}
+
+.bank-split [data-kind="short"] {
+  --part-color: var(--bad-soft);
+  --part-ink: var(--bad);
+}
+
+.bank-line i,
+.bank-split dl > div::before {
+  background: var(--part-color);
+}
+
+.bank-split :is(i, dd)[data-kind="short"],
+.bank-split [data-kind="short"] dd {
+  color: var(--bad);
+}
+
+.bank-line [data-kind="short"] {
+  border: 2px dashed var(--bad);
+}
+
+.bank-split dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 8px 0 0;
+}
+
+.bank-split dl > div {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  max-width: 48%;
+  padding-left: 20px;
+}
+
+.bank-split dl > div::before {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  outline: 1px solid var(--ink);
+  content: "";
+}
+
+.bank-split dt {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.bank-split dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bank-split dd .icon {
+  width: 18px;
+}
+
+/* What happens next: the station board */
+
+.next-up {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  --focus: var(--accent);
+}
+
+.next-up > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-bottom: 6px;
+}
+
+.next-up h2 {
+  color: var(--accent);
+  font-size: clamp(1.625rem, 1.2rem + 0.8vw, 2.75rem);
+}
+
+.next-up .button {
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.next-up ul {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.next-up li {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 4px;
+  border-top: 1px solid #45433c;
+  line-height: 1.25;
+}
+
+.next-up li > :first-child {
+  color: #d8d5cb;
+}
+
+.next-up li > :nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.next-up li b {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.next-up [data-kind="in"] b {
+  color: var(--flap-in);
+}
+
+.next-up [data-kind="held"] b {
+  color: #d8d5cb;
+}
+
+.next-up small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--flap-held);
+  font-weight: 600;
+}
+
+.next-up > p {
+  padding-block: 12px;
+  border-top: 1px solid #45433c;
+}
+
+/* The year */
+
+.today-year {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px clamp(24px, 2.4vw, 56px);
+  padding-top: clamp(18px, 1.8vw, 36px);
+  border-top: 2px solid var(--ink);
+}
+
+.year-bars {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.year-bars > p {
+  margin-top: 4px;
+  font-size: clamp(17px, 1.1vw, 24px);
+}
+
+.year-picked {
+  font-weight: 600;
+}
+
+.year-plot {
+  --plot: clamp(190px, 14vw, 340px);
+  position: relative;
+  margin-top: 14px;
+  border-radius: 3px;
+}
+
+.year-plot > div {
+  display: grid;
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  padding-block: 26px 28px;
+  box-sizing: content-box;
+  height: var(--plot);
+}
+
+.year-plot > div > span {
+  position: relative;
+}
+
+/* The ground, and the minimum above it. */
+.year-plot > div > span::before,
+.year-plot > div > span::after {
+  position: absolute;
+  top: var(--zero);
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--ink);
+  content: "";
+}
+
+.year-plot > div > span::after {
+  top: var(--floor);
+  border-top-style: dashed;
+}
+
+.year-plot i {
+  position: absolute;
+  right: 6%;
+  left: 6%;
+  min-height: 2px;
+  background: var(--accent);
+}
+
+.year-plot [data-low] i {
+  background: repeating-linear-gradient(135deg, var(--bad) 0 6px, color-mix(in srgb, var(--bad) 72%, var(--page)) 6px 10px);
+}
+
+.year-plot [data-picked] i {
+  background: var(--ink);
+}
+
+/* The minimum has to show on the black bar too. */
+.year-plot [data-picked]:not([data-low])::after {
+  right: 6%;
+  left: 6%;
+  border-color: #ffffff;
+}
+
+.year-plot [data-picked][data-low] i {
+  background: var(--bad);
+}
+
+.year-plot b {
+  position: absolute;
+  right: -4px;
+  left: -4px;
+  padding-bottom: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.year-plot b > :first-child {
+  display: none;
+}
+
+/* Long amounts would run into each other, so only the picked month keeps its own. */
+.year-plot[data-long] :not([data-picked]) > b {
+  display: none;
+}
+
+.year-plot [data-low] b {
+  color: var(--bad);
+}
+
+.year-plot small {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: -4px;
+  left: -4px;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.year-plot [data-picked] :is(b, small) {
+  font-weight: 700;
+}
+
+.year-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  touch-action: pan-y;
+}
+
+/* As wide as one month, so a press lands on the month under it. */
+.year-plot input::-webkit-slider-thumb {
+  width: calc(100cqw / var(--count));
+  height: 100%;
+  appearance: none;
+}
+
+.year-plot input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+.year-plot input::-moz-range-thumb {
+  width: calc(100cqw / var(--count));
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.year-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  font-size: 15px;
+}
+
+.year-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.year-key [data-key="minimum"]::before {
+  width: 30px;
+  border-top: 2px dashed var(--ink);
+  content: "";
+}
+
+.year-key [data-key="low"] {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+@container (min-width: 780px) {
+  .year-plot b {
+    font-size: clamp(13px, 1.7cqw, 22px);
+  }
+
+  .year-plot[data-long] :not([data-picked]) > b {
+    display: block;
+  }
+
+  .year-plot[data-full] b > :first-child {
+    display: inline;
+  }
+
+  .year-plot[data-full] b > :last-child {
+    display: none;
+  }
+
+  .year-plot small {
+    font-size: 16px;
+  }
+}
+
+/* Priya */
+
+.today-priya {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.today-priya h2 {
+  padding: 16px 18px;
+  font-size: clamp(1.625rem, 1.4rem + 0.7vw, 2.5rem);
+  line-height: 1.1;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .today-priya h2 {
+  font-size: clamp(1.25rem, 1rem + 0.7vw, 2rem);
+  line-height: 1.35;
+}
+
+.today-priya img {
+  align-self: end;
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+  object-position: top;
+}
+
+.today-priya .button {
+  grid-column: 1 / -1;
+  min-height: 56px;
+  border-radius: 0;
+}
+
+@media (max-width: 699px) {
+  .today-add {
+    width: 100%;
+  }
+}
+
+@media (min-width: 700px) {
+  .year-tap {
+    display: none;
+  }
+
+  .today-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(20px, 2.2vw, 52px);
+  }
+
+  .today-top > * {
+    grid-column: 1 / -1;
+  }
+
+  .today-top[data-warning] > :is(.today-answer, .today-warning) {
+    grid-column: auto;
+  }
+
+  .today-answer {
+    align-content: center;
+  }
+
+  .today-amount .big-amount {
+    --most: clamp(120px, 11.5vw, 260px);
+  }
+
+  .today-why {
+    max-width: 30em;
+    font-size: clamp(18px, 1.45vw, 28px);
+  }
+
+  .today-answer > .today-add {
+    grid-column: 1;
+    justify-self: start;
+    margin-top: 20px;
+    padding-inline: 20px 26px;
+  }
+
+  .today-answer .coin-flag {
+    grid-row: 2 / 5;
+    grid-column: 2;
+  }
+
+  .today-answer:has(.coin-flag) .today-amount {
+    grid-column: 1;
+  }
+
+  .today-answer .coin-flag img {
+    width: clamp(220px, 21vw, 440px);
+    height: auto;
+  }
+
+  .today-warning {
+    grid-template-columns: clamp(96px, 9vw, 190px) minmax(0, 1fr);
+    padding: clamp(16px, 1.6vw, 32px);
+  }
+
+  .today-warning .coin-flag img {
+    width: 100%;
+    height: auto;
+  }
+
+  .today-warning h2 ~ p {
+    font-size: clamp(16px, 1.1vw, 21px);
+  }
+
+  .next-up {
+    padding: clamp(16px, 1.4vw, 28px) clamp(18px, 1.7vw, 36px) 10px;
+  }
+
+  .next-up li {
+    font-size: clamp(17px, 1.25vw, 24px);
+  }
+
+  .next-up li b {
+    font-size: clamp(1.5rem, 1.9vw, 2.5rem);
+  }
+
+  .bank-line {
+    display: none;
+  }
+
+  .bank-split dl {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: 12px;
+  }
+
+  .bank-split dl > div {
+    flex: var(--part) 1 0;
+    justify-content: flex-end;
+    max-width: none;
+    /* Never narrower than its amount, however small its part is. */
+    min-width: min-content;
+    padding: 0;
+  }
+
+  .bank-split dl > div::before {
+    display: none;
+  }
+
+  .bank-split dd {
+    height: clamp(60px, 5vw, 104px);
+    padding: 4px 16px 0 14px;
+    background: var(--part-color);
+    color: var(--part-ink, var(--ink));
+    font-family: var(--display);
+    font-size: clamp(1.75rem, 2.8vw, 4rem);
+    font-weight: 700;
+  }
+
+  .bank-split [data-kind="short"] dd {
+    border: 2px dashed var(--bad);
+  }
+
+  .bank-split dd .icon {
+    width: 24px;
+  }
+
+  .bank-split dt {
+    min-width: 7.5em;
+    margin-top: 8px;
+    padding-right: 8px;
+    font-size: clamp(16px, 1.25vw, 23px);
+  }
+}
+
+/* Under the answer the board has the whole width, so its lines stand in two columns. */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .next-up ul {
+    display: block;
+    columns: 2;
+    column-gap: 36px;
+  }
+
+  .next-up li {
+    break-inside: avoid;
+  }
+}
+
+@media (min-width: 1000px) {
+  .today {
+    padding-block: clamp(20px, 2vw, 44px) 0;
+  }
+
+  .today-year {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 21vw, 520px);
+  }
+
+  .today-priya {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 270px;
+  }
+
+  .today-priya h2 {
+    z-index: 1;
+    align-self: start;
+    max-width: 5.6em;
+  }
+
+  .today-priya img {
+    position: absolute;
+    right: 0;
+    bottom: 56px;
+    width: 58%;
+    height: calc(100% - 56px - 14px);
+  }
+
+  .today-priya .button {
+    z-index: 1;
+  }
+}
+
+@media (min-width: 1200px) {
+  .today-top {
+    grid-template-columns: minmax(0, 1.95fr) minmax(0, 1fr);
+  }
+
+  .today-top[data-warning] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1.05fr);
+  }
+
+  .today-top > :not(.bank-split) {
+    grid-row: 1;
+    grid-column: auto;
+  }
+
+  .today-top > .next-up {
+    grid-column: -2;
+  }
+
+  .today-top > .bank-split {
+    grid-row: 2;
+  }
+}

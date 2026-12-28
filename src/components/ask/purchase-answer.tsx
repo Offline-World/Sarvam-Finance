@@ -5,9 +5,11 @@ import { coversPrice, outlastsPay, type OptionKind, type PurchaseRequest } from 
 import { BalanceChart } from "../app/balance-chart";
 import { GoalList } from "../app/goal-list";
 import { Button, Field, readNumber, Safety, unreadable } from "../app/ui";
-import { changeTurn, Views, type AnswerProps } from "./answer-parts";
+import { changeTurn, Part, Views, Workings, type AnswerProps } from "./answer-parts";
+import { DailyBalance } from "./daily-balance";
 import { MoneyStory } from "./money-story";
-import { optionDetail, optionName, optionReason, purchaseCards, purchaseVerdict, sharedDomain } from "./options";
+import { effectOnGoals, ifTitle, optionDetail, optionName, optionReason, purchaseCards, purchaseVerdict, sharedDomain } from "./options";
+import { Outcome } from "./outcome";
 import { cardTitle, Verdict } from "./replies";
 import { purchaseStory } from "./story";
 
@@ -26,64 +28,104 @@ export function PurchaseAnswer({ turn, result, view }: AnswerProps<"purchase">) 
   // The server's sentence was written for the recommended way, so it goes when another is picked.
   const other = chosen !== cards[0];
   const [title, why] = other ? [cardTitle(chosen, view), optionReason(chosen, view)] : purchaseVerdict(state, cards, view);
+  const payNow = cards.find((card) => card.kind === "payNow");
+  // What happens if it is paid today is only news when that isn't safe. With no safe way at all, it says enough by itself.
+  const danger = payNow && !payNow.safe && payNow !== chosen ? payNow : undefined;
+  const shown = danger && !turn.pick && !chosen.safe ? [danger] : [danger, chosen].filter((card) => card !== undefined);
+  const others = cards.filter((card) => card !== chosen);
+  const sooner = others.some((card) => card.safe && card.payments[0].date < chosen.payments[0].date);
+  const pick = (kind: OptionKind, button: HTMLElement) => {
+    // The button goes with its row, so the reader is taken to the new decision.
+    const article = button.closest("article");
+    changeTurn(turn.id, (draft) => {
+      draft.pick = kind;
+    });
+    article?.focus({ preventScroll: true });
+    article?.scrollIntoView({ block: "start" });
+  };
+  // "Not today" is no moment for a thumbs up, even with a safe day to wait for. Priya only shows the answer then.
+  const waits = chosen?.safe && paidInFull.includes(chosen.kind);
   return (
     <div className="answer-body">
-      <Verdict view={view} title={title} turn={other ? undefined : turn}>
+      <Verdict
+        view={view}
+        title={title}
+        safe={waits ? undefined : chosen?.safe}
+        turn={other ? undefined : turn}
+        saidBelow={danger && !other && !chosen.laterWarning}
+      >
         {why}
       </Verdict>
-      {turn.readBy === "ai" && <p className="muted">{t("readAs", { a: formatMoney(inputs.price) })}</p>}
-      <div className="options" role="group" aria-label={t("ways")}>
-        {cards.map((card) => (
-          <button
+      <div className="outcomes">
+        {shown.map((card) => (
+          <Outcome
             key={card.kind}
-            type="button"
-            className="option"
-            aria-pressed={card === chosen}
-            onClick={() =>
-              changeTurn(turn.id, (draft) => {
-                draft.pick = card.kind;
-              })
-            }
-          >
-            <span>
-              <b>{optionName(card, state, view)}</b>
-              <b>{formatMoney(card.totalCost)}</b>
-            </span>
-            <span>
-              <small>{optionDetail(card, inputs.price, view)}</small>
-              <Safety safe={card.safe} t={t} />
-            </span>
-          </button>
+            view={view}
+            safe={card.safe}
+            title={ifTitle(card, state, view)}
+            lowest={card.lowest}
+            state={state}
+            afterPaying
+            note={effectOnGoals(card, view)}
+          />
         ))}
       </div>
-      <Views
-        key={String(result.wantsEmi)}
-        label={title}
-        start={result.wantsEmi || !chosen ? "change" : "why"}
-        views={[
-          chosen && {
-            key: "why",
-            name: t("viewWhy"),
-            body: <MoneyStory key={chosen.kind} story={purchaseStory(state, chosen, view)} view={view} />,
-          },
-          chosen && {
-            key: "balance",
-            name: t("viewBalance"),
-            body: <BalanceChart view={view} state={state} days={chosen.days} domain={domain} />,
-          },
-          // The dates assume the money is paid, which an unsafe way can't do, so they would mislead.
-          chosen?.safe && {
-            key: "goals",
-            name: t("goalsTitle"),
-            body: <GoalList view={view} state={chosen.after} saving={chosen.saving} before={before} wide />,
-          },
-          {
-            key: "change",
-            name: t(result.wantsEmi ? "addEmi" : "changeNumbers"),
-            body: <PurchaseForm turn={turn} result={result} view={view} />,
-          },
-        ]}
-      />
+      {turn.readBy === "ai" && <p className="muted">{t("readAs", { a: formatMoney(inputs.price) })}</p>}
+      {shown.length > 0 && (
+        <Part title={t("dailyBalance")} className="card">
+          <DailyBalance view={view} state={state} lines={shown.map((card) => ({
+            name: ifTitle(card, state, view), safe: card.safe, days: card.days, paidOn: card.payments[0].date,
+          }))} />
+        </Part>
+      )}
+      {others.length > 0 && (
+        <Part title={t(sooner ? "waysSooner" : "waysOther", { n: others.length })} className="ways">
+          <ul>
+            {others.map((card) => (
+              <li key={card.kind}>
+                <b>{optionName(card, state, view)}</b>
+                <span>
+                  {optionDetail(card, inputs.price, view)}
+                  <small>{t("costsInAll", { a: formatMoney(card.totalCost) })}</small>
+                </span>
+                <Safety safe={card.safe} t={t} />
+                <Button look="link" aria-label={`${t("seeThis")}: ${optionName(card, state, view)}`} onClick={(event) => pick(card.kind, event.currentTarget)}>
+                  {t("seeThis")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Part>
+      )}
+      {chosen && (
+        <Workings turn={turn} view={view}>
+          <Views
+            label={title}
+            views={[
+              {
+                key: "why",
+                name: t("viewWhy"),
+                body: <MoneyStory key={chosen.kind} story={purchaseStory(state, chosen, view)} view={view} />,
+              },
+              {
+                key: "balance",
+                name: t("viewBalance"),
+                body: <BalanceChart view={view} state={state} days={chosen.days} domain={domain} />,
+              },
+              // The dates assume the money is paid, which an unsafe way can't do, so they would mislead.
+              chosen.safe && {
+                key: "goals",
+                name: t("goalsTitle"),
+                body: <GoalList view={view} state={chosen.after} saving={chosen.saving} before={before} wide />,
+              },
+            ]}
+          />
+        </Workings>
+      )}
+      <details key={String(result.wantsEmi)} className="fold" open={result.wantsEmi || !chosen}>
+        <summary>{t(result.wantsEmi ? "addEmi" : "changeNumbers")}</summary>
+        <PurchaseForm turn={turn} result={result} view={view} />
+      </details>
     </div>
   );
 }

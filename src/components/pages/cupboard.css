@@ -1,8 +1,49 @@
-/* The filing cupboard on Papers. The pictures look the same in every theme, so words on them use their own colours. */
+/*
+ * Papers: files on a shelf. The pictures look the same in every theme, so words on them use their own colours.
+ */
 
+.papers h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 5rem);
+}
+
+html:not(:lang(en)) .papers h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.7vw, 3.5rem);
+}
+
+.papers-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 40px;
+  margin-bottom: 18px;
+}
+
+.papers-head > div {
+  min-width: 0;
+}
+
+.papers-head .lead {
+  max-width: 42em;
+  margin-top: 8px;
+}
+
+.papers-kept {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.paper-status:empty {
+  display: none;
+}
+
+/* The wall and the shelf run from edge to edge. */
 .cupboard-room {
   display: grid;
-  max-width: 1440px;
+  margin-inline: calc(-1 * var(--side));
 }
 
 .cupboard-room > * {
@@ -11,20 +52,14 @@
 }
 
 .cupboard {
-  container-type: inline-size;
-  display: flex;
-  align-items: flex-end;
-  align-self: start;
-  gap: clamp(12px, 3%, 44px);
-  aspect-ratio: 1448 / 566;
-  min-height: 250px;
-  width: 100%;
-  padding: 0 4% max(16px, 2.5%) 9%;
-  border-radius: 4px;
-  /* The first picture has no size. It is here so the open file has already loaded when it is needed. */
-  background:
-    url("/papers/file-open.webp") 0 0 / 0 0 no-repeat,
-    #eeeade url("/papers/cupboard.webp") 0 0 / auto 100% no-repeat;
+  display: grid;
+  gap: 0 40px;
+  align-items: end;
+  overflow-x: clip;
+  padding: 0 var(--side);
+  border-top: 12px solid #8d6236;
+  background: #ded7c4 repeating-linear-gradient(90deg, transparent 0 78px, #cdc5b0 78px 80px);
+  color: #111111;
   transition: filter 0.3s ease;
 }
 
@@ -32,16 +67,44 @@
   filter: brightness(0.72);
 }
 
-.cupboard > li {
-  flex: 0 1 clamp(136px, 23cqw, 320px);
+.cupboard > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 0 32px;
   min-width: 0;
+}
+
+.cupboard > ul > li {
+  container-type: inline-size;
+  position: relative;
+  min-width: 0;
+  align-content: end;
+  padding: 30px 0 18px;
+}
+
+.file-spot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* The board each row of files stands on. It never reaches back over the file before it. */
+.cupboard > ul > li::before {
+  position: absolute;
+  right: -100vw;
+  bottom: 0;
+  left: calc(-1 * var(--side));
+  height: 34px;
+  border-bottom: 14px solid #8d6236;
+  background: #c99a5f;
+  content: "";
 }
 
 .file {
   position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 876 / 1071;
+  flex: none;
+  width: min(50cqw, 500px);
+  aspect-ratio: 656 / 802;
   color: #2a1d0c;
   text-align: center;
   transition: transform 0.2s ease;
@@ -51,7 +114,7 @@
   position: absolute;
   inset: 0;
   background: url("/papers/file-closed.webp") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 6px 8px #0007);
+  filter: drop-shadow(5px 4px 5px #0005);
   content: "";
 }
 
@@ -65,85 +128,304 @@
   outline-offset: 4px;
 }
 
-/* Over the blank label in the picture. */
+/* A label of its own over the one in the picture, which is too narrow for a small file. */
 .file-label {
   position: absolute;
-  top: 16.5%;
-  right: 20.5%;
-  bottom: 61%;
-  left: 18.5%;
+  inset: 13% 18% auto 7%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* Room for the letters that hang below the line in Telugu and Hindi. */
-  line-height: 1.3;
-  white-space: nowrap;
+  min-height: 28%;
+  padding: 4px 3px;
+  border-radius: 3px;
+  background: #ecd9b0;
+  box-shadow: 0 1px 2px #0006;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .file-label b {
-  font-size: clamp(15px, 2cqw, 26px);
+  font-family: var(--display);
+  font-size: clamp(1.125rem, 5.6cqw, 2.75rem);
+  line-height: 1.1;
 }
 
 .file-label span {
-  font-size: clamp(13px, 1.35cqw, 18px);
+  font-size: clamp(0.875rem, 2.6cqw, 1.25rem);
 }
 
-/* "Weekly payout" is longer, in every language, than the names beside it. */
-.file[data-kind="payout"] .file-label b {
-  font-size: clamp(14px, 1.6cqw, 22px);
-}
-
-@container (max-width: 320px) {
-  .file-label b {
-    font-size: 14px;
-  }
-}
-
-/* An old payslip can make four files, which are too many for a phone's shelf at once. */
-.cupboard[data-many] {
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-/* Three files leave little room on a narrow shelf, so each gets a wider label of its own, over the one in the picture. */
-@container (max-width: 900px) {
-  .cupboard[data-many] > li {
-    min-width: 74px;
-  }
-
-  .cupboard[data-many] .file-label {
-    inset: 9% 9% auto 5%;
-    min-height: 36%;
-    padding: 3px 2px;
-    border-radius: 3px;
-    background: #ecd9b0;
-    box-shadow: 0 1px 2px #0006;
-    line-height: 1.2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .cupboard[data-many] .file-label b {
-    font-size: 14px;
-  }
+html:not(:lang(en), :lang(hi), :lang(mr)) .file-label b {
+  font-size: clamp(0.9375rem, 4.2cqw, 1.875rem);
+  line-height: 1.3;
 }
 
 /* A flap above the file. It turns from "Reading" to what the person has to check. */
 .file-slip {
   position: absolute;
-  right: 14%;
+  right: 12%;
   bottom: calc(100% - 6px);
-  padding: 5px 10px 9px;
+  padding: 3px 10px 9px;
   border-radius: 2px 2px 0 0;
   background: var(--flap);
   color: var(--flap-tight);
   font-family: var(--display);
-  font-size: clamp(15px, 1.6cqw, 22px);
+  font-size: clamp(0.9375rem, 3.4cqw, 1.375rem);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   animation: flap-turn 0.4s ease-out;
+}
+
+/* What the file is for. It leans on the file. */
+.file-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  max-width: 400px;
+  margin: 0 0 24px -7cqw;
+  padding: 12px;
+  border: 1px solid #00000024;
+  border-radius: 6px;
+  background: #fbfaf6;
+}
+
+.file-card h2 {
+  margin-bottom: 2px;
+  font-size: clamp(1.1875rem, 5cqw, 2.125rem);
+  line-height: 1.12;
+}
+
+html:not(:lang(en), :lang(hi), :lang(mr)) .file-card h2 {
+  font-size: clamp(1rem, 3.6cqw, 1.5rem);
+  line-height: 1.35;
+}
+
+.file-card .button {
+  width: 100%;
+  padding-inline: 8px;
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.file-card .button-link {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+@container (max-width: 400px) {
+  .file-card .button .icon {
+    display: none;
+  }
+}
+
+@container (min-width: 440px) {
+  .file {
+    width: min(58cqw, 500px);
+  }
+
+  .file-label {
+    inset: 16% 20.6% auto 18.8%;
+    min-height: 22.4%;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .file-card {
+    padding: clamp(16px, 3.4cqw, 28px);
+    margin-bottom: 34px;
+  }
+}
+
+/* Priya says what will do for a photo: a small picture on a phone, standing by the shelf where there is room. */
+.cupboard-priya {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.cupboard-priya img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+/* One, two, three */
+
+.paper-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 14px 40px;
+  padding-top: 24px;
+}
+
+.paper-steps li {
+  display: flex;
+  gap: 16px;
+}
+
+.paper-steps li > span {
+  flex: none;
+  width: 0.55em;
+  font-family: var(--display);
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+.paper-steps b {
+  display: block;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+/* Pinned to the wall beside a single file. */
+.cupboard > .paper-steps {
+  align-self: center;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 20px 0;
+  padding: 20px 22px;
+  border: 2px solid #111111;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .papers > .paper-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 28px;
+  }
+}
+
+/* Two files in a row leave a place on the second shelf, and she takes it. */
+@media (min-width: 760px) and (max-width: 999px) {
+  .cupboard[data-many]:not(:has(li:nth-child(4))) > * {
+    grid-area: 1 / 1;
+  }
+
+  .cupboard[data-many]:not(:has(li:nth-child(4))) > .cupboard-priya {
+    justify-self: end;
+    width: calc(50% - 16px);
+    padding-bottom: 80px;
+  }
+
+  .cupboard[data-many]:not(:has(li:nth-child(4))) img {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .cupboard[data-many] > ul {
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 0 24px;
+  }
+}
+
+@media (min-width: 900px) {
+  .cupboard[data-one] {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .cupboard[data-one] > .cupboard-priya {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1200px) {
+  .papers-kept {
+    max-width: 24em;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .papers-kept span span {
+    display: block;
+  }
+
+  .cupboard,
+  .cupboard[data-one] {
+    grid-template-columns: minmax(0, 1fr) clamp(180px, 13vw, 300px);
+  }
+
+  .cupboard[data-one] {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) clamp(180px, 13vw, 300px);
+  }
+
+  .cupboard[data-one] > .cupboard-priya {
+    grid-column: auto;
+  }
+
+  /* Three files are smaller, and so is she. */
+  .cupboard[data-many] {
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 11vw, 270px);
+  }
+
+  .cupboard > .paper-steps {
+    margin-bottom: 54px;
+    padding: clamp(22px, 2vw, 40px);
+    gap: clamp(16px, 1.6vw, 32px);
+  }
+
+  .cupboard-priya {
+    flex-direction: column;
+    align-self: end;
+    gap: 10px;
+    padding: 24px 0 14px;
+  }
+
+  .cupboard-priya p {
+    padding: 10px 14px;
+    border: 2px solid #111111;
+    border-radius: 6px;
+    background: #ffffff;
+    line-height: 1.35;
+  }
+
+  .cupboard-priya img {
+    width: auto;
+    height: clamp(270px, 21vw, 480px);
+  }
+
+  .cupboard[data-many] .cupboard-priya {
+    padding-top: 14px;
+  }
+
+  .cupboard[data-many] .cupboard-priya img {
+    height: clamp(215px, 16.5vw, 420px);
+  }
+
+  .cupboard[data-many] .file {
+    width: min(58cqw, 500px);
+  }
+
+  .cupboard[data-many] .file-card {
+    margin-left: -11cqw;
+  }
+}
+
+@media (min-width: 1800px) {
+  .cupboard[data-one] .file-card {
+    max-width: 620px;
+  }
+
+  .paper-steps b {
+    font-size: 1.5rem;
+  }
+
+  .paper-steps small {
+    font-size: 1.125rem;
+  }
 }
 
 /* The open file. Its sheet of paper is the middle 49.6% of the picture, so narrow screens zoom in on it. */
@@ -154,10 +436,13 @@
   display: grid;
   justify-self: center;
   align-self: start;
-  width: min(100%, 940px);
+  width: min(100%, 1000px);
   min-height: 420px;
   margin-top: clamp(16px, 2.5vw, 36px);
-  background: url("/papers/file-open.webp") center / calc(100% * var(--spread)) 100% no-repeat;
+  /* The colours under the picture keep the words readable until it has loaded. */
+  background:
+    url("/papers/file-open.webp") center / calc(100% * var(--spread)) 100% no-repeat,
+    linear-gradient(90deg, #8a6a3c 25.4%, #f6e8c6 0 74.3%, #8a6a3c 0) center / calc(98% * var(--spread)) 96% no-repeat;
   filter: drop-shadow(0 18px 22px #0008);
 }
 
@@ -235,17 +520,4 @@
 
 .sheet .button-link {
   padding: 0;
-}
-
-/* "Did the buyer sign it?" on a delivery proof. */
-.signed-question {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.signed-question legend {
-  padding: 0;
-  font-weight: 600;
 }

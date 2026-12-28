@@ -5,10 +5,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { TextKey } from "@/i18n";
 import type { OrderPaperKind } from "@/lib/money/orders";
 import type { AppState, BusinessPaper, Paper } from "../app/store";
-import { Button } from "../app/ui";
+import { Button, FileButton, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { paperNames } from "../dispatch/order";
 import type { PayoutPaper } from "./payout-papers";
+import { PriyaPicture } from "../priya/picture";
 import "./cupboard.css";
 
 export type FileKind = "payslip" | NonNullable<Paper["kind"]> | OrderPaperKind | PayoutPaper["kind"];
@@ -50,13 +51,55 @@ export function tickedOnly(app: AppState, kind: FileKind | null): string[] {
     .flatMap(({ paymentId }) => app.core.dated?.find(({ id }) => id === paymentId)?.name ?? []);
 }
 
-/** One tied file for each kind of paper. Pressing one takes it off the shelf and opens it. */
+/** What each file is for, in a few words. */
+const gives: Record<FileKind, TextKey> = {
+  payslip: "paperGivesPayslip",
+  tax: "paperGivesTax",
+  payout: "paperGivesPayout",
+  purchase_order: "paperGivesOrder",
+  invoice: "paperGivesInvoice",
+  delivery_proof: "paperGivesProof",
+};
+
+/** The sample numbers have a made-up paper for every file but the tax return. */
+export const hasSample = ({ mode }: AppState, kind: FileKind) => mode === "sample" && kind !== "tax";
+
+const lastStep: Record<AppState["role"], [TextKey, TextKey]> = {
+  me: ["paperStepAsk", "paperStepAskHelp"],
+  delivery: ["paperStepPlan", "paperStepPlanHelp"],
+  business: ["paperStepOrder", "paperStepOrderHelp"],
+};
+
+/** What happens to a paper, from the photo to what it is good for. */
+export function PaperSteps({ view: { app, t } }: { view: AppView }) {
+  const steps: [TextKey, TextKey][] = [["paperStepAdd", "paperStepAddHelp"], ["paperStepCheck", "paperStepCheckHelp"], lastStep[app.role]];
+  return (
+    <ol className="paper-steps" aria-label={t("paperSteps")}>
+      {steps.map(([title, help], i) => (
+        <li key={title}>
+          <span aria-hidden="true">{i + 1}</span>
+          <div>
+            <b>{t(title)}</b>
+            <small>{t(help)}</small>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * One tied file for each kind of paper, with what it is for and a button to add one.
+ * Pressing a file takes it off the shelf and opens it.
+ */
 export function Cupboard({
-  view: { app, t },
+  view,
   open,
   reading,
   keepFocus,
   onOpen,
+  onFile,
+  onSample,
   children,
 }: {
   view: AppView;
@@ -66,9 +109,12 @@ export function Cupboard({
   /** Something inside the open file takes the focus itself. */
   keepFocus: boolean;
   onOpen: (kind: FileKind | null) => void;
+  onFile: (file: File, kind: FileKind) => void;
+  onSample: (kind: FileKind) => void;
   /** What is on the sheet of the open file. */
   children: ReactNode;
 }) {
+  const { app, language, t } = view;
   const shelf = useRef<HTMLUListElement>(null);
   const putBack = useRef<FileKind | null>(null);
   useEffect(() => {
@@ -86,33 +132,59 @@ export function Cupboard({
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
       <div className="cupboard-room">
-        <ul ref={shelf} className="cupboard" data-many={files.length > 2 || app.role === "delivery" || undefined} inert={open !== null}>
-          {files.map(({ kind, name }) => {
-            const inside = papersIn(app, kind);
-            const waiting = inside.filter(({ status }) => status === "needs_review").length;
-            const slip = reading === kind ? t("fileReading") : waiting > 0 && t("fileToCheck", { n: String(waiting) });
-            return (
-              <motion.li
-                key={kind}
-                initial={false}
-                animate={open === kind ? { opacity: 0, scale: 1.12, y: 14 } : { opacity: 1, scale: 1, y: 0 }}
-              >
-                <button type="button" className="file" data-kind={kind} onClick={() => onOpen(kind)}>
-                  <span className="file-label">
-                    <b>{t(name)}</b>{" "}
-                    <span>{inside.length > 0 ? t("fileInside", { n: String(inside.length) }) : t(tickedOnly(app, kind).length > 0 ? "fileTicked" : "fileEmpty")}</span>
-                  </span>{" "}
-                  {slip && (
-                    // A new one when the file goes back on the shelf too, so the turn is seen.
-                    <span key={open === kind ? "open" : slip} className="file-slip">
-                      {slip}
-                    </span>
-                  )}
-                </button>
-              </motion.li>
-            );
-          })}
-        </ul>
+        <div className="cupboard" data-one={files.length === 1 || undefined} data-many={files.length > 2 || undefined} inert={open !== null}>
+          <ul ref={shelf}>
+            {files.map(({ kind, name }) => {
+              const inside = papersIn(app, kind);
+              const waiting = inside.filter(({ status }) => status === "needs_review").length;
+              const title = language === "en" ? t(name).toLowerCase() : t(name);
+              const slip = reading === kind ? t("fileReading") : waiting > 0 && t("fileToCheck", { n: String(waiting) });
+              return (
+                <li key={kind}>
+                  <motion.div
+                    className="file-spot"
+                    initial={false}
+                    animate={open === kind ? { opacity: 0, scale: 1.12, y: 14 } : { opacity: 1, scale: 1, y: 0 }}
+                  >
+                    <button type="button" className="file" data-kind={kind} onClick={() => onOpen(kind)}>
+                      <span className="file-label">
+                        <b>{t(name)}</b>{" "}
+                        <span>{inside.length > 0 ? t("fileInside", { n: String(inside.length) }) : t(tickedOnly(app, kind).length > 0 ? "fileTicked" : "fileEmpty")}</span>
+                      </span>{" "}
+                      {slip && (
+                        // A new one when the file goes back on the shelf too, so the turn is seen.
+                        <span key={open === kind ? "open" : slip} className="file-slip">
+                          {slip}
+                        </span>
+                      )}
+                    </button>
+                    <div className="file-card">
+                      <h2>{t(gives[kind])}</h2>
+                      {inside.length > 0 && (
+                        <Button look={waiting > 0 ? "main" : "plain"} aria-label={`${t(waiting > 0 ? "checkIt" : "open")}: ${t(name)}`} onClick={() => onOpen(kind)}>
+                          {t(waiting > 0 ? "checkIt" : "open")}
+                        </Button>
+                      )}
+                      <FileButton look={waiting > 0 ? "plain" : "main"} disabled={reading !== undefined} onFile={(file) => onFile(file, kind)}>
+                        <Icon name="add" /> {t("paperAdd", { x: title })}
+                      </FileButton>
+                      {inside.length === 0 && hasSample(app, kind) && (
+                        <Button look="link" disabled={reading !== undefined} aria-label={`${t("bizAddSample")}: ${t(name)}`} onClick={() => onSample(kind)}>
+                          {t("bizAddSample")}
+                        </Button>
+                      )}
+                    </div>
+                  </motion.div>
+                </li>
+              );
+            })}
+          </ul>
+          {files.length === 1 && <PaperSteps view={view} />}
+          <div className="cupboard-priya">
+            <p>{t("paperTip")}</p>
+            <PriyaPicture name="invite" sizes="(min-width: 1200px) 11vw, 96px" />
+          </div>
+        </div>
         <AnimatePresence initial={false}>
           {open && (
             <motion.section

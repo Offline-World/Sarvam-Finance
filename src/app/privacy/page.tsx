@@ -35,6 +35,7 @@ export default function PrivacyPage() {
         <p>
           If you speak a question, the recording goes through our server to Sarvam AI to be written down. If you press
           “Listen” on an AI answer, the words of that answer, including its amounts, go to Sarvam AI to be read aloud.
+          When you tell Priya all your numbers at once, Sarvam AI also picks out each amount from what you said.
           Otherwise a voice already installed on your device is used. We don’t save the recording or the sound.
         </p>
         <h2>Files you choose</h2>

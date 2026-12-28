@@ -7,12 +7,14 @@ import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check"
 import { whatIf, type Change } from "@/lib/money/explain";
 import type { MoneyState } from "@/lib/money/types";
 import { missingPapers } from "@/lib/money/orders";
+import { compareSlowWeek } from "@/lib/money/slow-week";
 import { Icon } from "../app/ui";
 import { DispatchBoard } from "../dispatch/board";
 import { paperNames } from "../dispatch/order";
 import { dispatchRows } from "../dispatch/rows";
 import type { Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
+import { SignalMark } from "./signal-mark";
 import { SlowWeekPicture } from "./slow-week-picture";
 import "../dispatch/dispatch.css";
 import "./answer-picture.css";
@@ -37,20 +39,22 @@ export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn:
   }
 }
 
-/** The station's signal, small: arm down on green when it is safe, level on red when it isn't. */
-export function SignalMark({ safe, t }: { safe: boolean; t: AppView["t"] }) {
-  return (
-    <span className="signal-mark" data-safe={safe || undefined}>
-      <svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true">
-        <path d="M11 6V42M5 42H17" stroke="var(--ink)" strokeWidth="4" fill="none" />
-        <g transform={safe ? "rotate(42 11 13)" : undefined}>
-          <path d="M11 13H31" stroke="var(--signal-arm)" strokeWidth="8" />
-        </g>
-        <circle cx="11" cy="13" r="6.500" fill="var(--signal-lamp)" stroke="var(--ink)" strokeWidth="2.500" />
-      </svg>
-      {t(safe ? "safe" : "notSafe")}
-    </span>
-  );
+/** Whether what the picture shows keeps the person safe, from the same sums it is drawn from. */
+export function pictureIsSafe(picture: Picture, state: MoneyState): boolean | undefined {
+  switch (picture.kind) {
+    case "dispatch": {
+      const check = dispatchCheck(state, picture.request);
+      return check.status === "ok" ? (check.facts.after ?? check.facts.before).short === 0 : undefined;
+    }
+    case "slowWeek": {
+      const week = compareSlowWeek(state, { drop: picture.drop });
+      return week ? week.bufferNeeded <= 0 : undefined;
+    }
+    case "whatIf": {
+      const { before, after } = whatIf(state, picture.change);
+      return before.tightestDay && after.tightestDay ? after.staysAboveMinimum : undefined;
+    }
+  }
 }
 
 /** The next payments, what payday leaves, and what could be paid instead. */

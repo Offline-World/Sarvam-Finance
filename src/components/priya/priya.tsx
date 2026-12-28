@@ -1,0 +1,289 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { formatDate, formatMoney, type TextKey } from "@/i18n";
+import { recordingToAnswers } from "@/voice/recorder";
+import { ownApp } from "../app/own-numbers";
+import { replaceApp } from "../app/store";
+import { Button, Dialog } from "../app/ui";
+import { useApp, type AppView } from "../app/use-app";
+import { startsNew } from "./can-talk";
+import { Edit } from "./edit";
+import { Face } from "./face";
+import { readAmount, readDay, readGoal, readTotal } from "./heard";
+import { arrival, goalDate, MINIMUM, offerFor, planFrom, SKIPPED, STEPS, type Answers, type Given, type Offer, type Step } from "./plan";
+import { Question, Row } from "./question";
+import { sentence, SPENDING, spendingName, type SpokenRequest } from "./readback";
+import { Caption, Spoken } from "./spoken";
+import { useReply } from "./use-reply";
+import { useVoice, type Line, type Saying } from "./use-voice";
+import "./priya.css";
+
+const QUESTIONS: Record<Step, TextKey> = {
+  pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", minimum: "priyaQMin", rent: "priyaQ4", power: "priyaQPower", emi: "priyaQ5", groceries: "priyaQ6", transport: "priyaQ7",
+  eatingOut: "priyaQ8", otherSpending: "priyaQ9", goal: "priyaQ10",
+};
+const LABELS: Record<Exclude<Step, Spending>, TextKey> = {
+  pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", minimum: "minKeep", rent: "billRent", power: "billPower", emi: "priyaEmis", goal: "priyaFor",
+};
+/** Her recordings are numbered as the questions first were. The one without a recording is voiced when it is asked. */
+const RECORDED: Record<Exclude<Step, "power">, Line> = {
+  pay: "q1", payday: "q2", balance: "q3", minimum: "minimum", rent: "q4", emi: "q5", groceries: "q6", transport: "q7", eatingOut: "q8", otherSpending: "q9", goal: "q10",
+};
+/** Several bills or expenses can be said in one answer. */
+const ADDED_UP: readonly Step[] = ["power", "emi", "otherSpending"];
+type Spending = (typeof SPENDING)[number];
+const isSpending = (step: Step): step is Spending => (SPENDING as readonly Step[]).includes(step);
+/** Long enough to see the answer land on the board before the next question. */
+const LAND_MS = 1_100;
+/** The same, when many answers land at once. */
+const LAND_ALL_MS = 2_400;
+
+type Stage = { at: "tell" } | { at: "ask"; step: Step } | { at: "offer"; offer: Offer } | { at: "check" };
+
+/** The answer to one question, or undefined when it isn't clear. */
+function understood(step: Step, text: string): Given | undefined {
+  if (step === "goal") {
+    const goal = readGoal(text);
+    return goal === null ? undefined : { goal: goal === "none" ? null : goal };
+  }
+  if (step === "payday") {
+    const payday = readDay(text);
+    return payday === null ? undefined : { payday };
+  }
+  const amount = isSpending(step) || ADDED_UP.includes(step) ? readTotal(text, { everyday: isSpending(step) }) : readAmount(text);
+  if (amount === null || (amount === "none" && step === "pay")) return undefined;
+  return { [step]: amount === "none" ? 0 : amount };
+}
+
+export function Priya({ onClose }: { onClose: () => void }) {
+  const view = useApp();
+  return view && <Conversation view={view} onClose={onClose} />;
+}
+
+/** New numbers from the start, or changes to the ones already there. Saving a new plan doesn't switch from one to the other. */
+function Conversation(props: { view: AppView; onClose: () => void }) {
+  const [start] = useState(startsNew(props.view.app));
+  return start ? <Talk {...props} /> : <Edit {...props} />;
+}
+
+/** A few questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
+function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
+  const { app, t, language } = view;
+  const router = useRouter();
+  const [given, setGiven] = useState<Given>({});
+  const [stage, setStage] = useState<Stage>({ at: "tell" });
+  const [problem, setProblem] = useState("");
+  const [landing, setLanding] = useState(false);
+  const { say, sayNumbers, greet, speaking, saying, stop } = useVoice(language, [t("priyaHello"), t("priyaTell")]);
+  const reply = useReply(language, stop);
+  /** What was understood when they said everything at once. */
+  const told = useRef<Given>({});
+  const everything = useReply(language, stop, {
+    write: async (audio, spokenIn, signal) => {
+      const { text, answers } = await recordingToAnswers(audio, spokenIn, signal);
+      told.current = answers;
+      return { text };
+    },
+    // Silence can be tried again. After anything else, the questions still work, by voice or typed.
+    onFail: (code) => {
+      if (code !== "notHeard") proceed({});
+    },
+  });
+  const next = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    // After this start has settled: in development React starts everything twice, and the first one is stopped.
+    const hello = setTimeout(() => void greet(t("priyaHello"), t("priyaTell")));
+    return () => {
+      clearTimeout(hello);
+      clearTimeout(next.current);
+    };
+    // Said once, when she opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const ask = (step: Step) => {
+    setStage({ at: "ask", step });
+    if (step === "power") void sayNumbers({ kind: "power", language }, t(QUESTIONS.power));
+    else void say(RECORDED[step], t(QUESTIONS[step]));
+  };
+  const check = (all: Answers) => {
+    setStage({ at: "check" });
+    const request: SpokenRequest = {
+      kind: "check", language, pay: all.pay, payday: all.payday, balance: all.balance, rent: all.rent, power: all.power, emi: all.emi,
+      groceries: all.groceries, transport: all.transport, eatingOut: all.eatingOut, otherSpending: all.otherSpending,
+      goal: all.goal && { cost: all.goal.cost, by: goalDate() }, saving: all.saving, minimum: all.minimum,
+    };
+    void sayNumbers(request, sentence(request));
+  };
+  /** Every answer changes how much is safe to save, so the offer is worked out again. */
+  const propose = (all: Answers) => {
+    const offer = offerFor(all, language);
+    if (!offer) {
+      // Nothing to save for, so nothing is set aside each month.
+      const done = { ...all, saving: 0 };
+      setGiven(done);
+      return check(done);
+    }
+    setStage({ at: "offer", offer });
+    const by = offer.amount > 0 ? arrival({ ...all, saving: offer.amount }, language) : null;
+    if (!by) return;
+    const request: SpokenRequest = { kind: "offer", language, amount: offer.amount, less: offer.less, by };
+    void sayNumbers(request, sentence(request));
+  };
+
+  /** Ask the first question without an answer. Once there is none, offer a saving. */
+  const proceed = (all: Given) => {
+    const missing = STEPS.find((step) => all[step] === undefined);
+    if (missing) ask(missing);
+    else propose({ saving: 0, ...all } as Answers);
+  };
+  const hearAll = (text: string) => {
+    everything.show(text);
+    setGiven(told.current);
+    setLanding(true);
+    next.current = setTimeout(() => {
+      setLanding(false);
+      proceed(told.current);
+    }, LAND_ALL_MS);
+  };
+  const accept = (answer: Given) => {
+    const all = { ...given, ...answer };
+    setGiven(all);
+    reply.setTyped("");
+    setLanding(true);
+    next.current = setTimeout(() => {
+      setLanding(false);
+      reply.clear();
+      proceed(all);
+    }, LAND_MS);
+  };
+  const answer = (step: Step, text: string) => {
+    reply.show(text);
+    const read = understood(step, text);
+    if (read) return accept(read);
+    reply.setProblem(t("priyaUnsure"));
+    void say("unsure", t("priyaUnsure"));
+  };
+
+  const save = (all: Answers) => {
+    const plan = planFrom(all, language);
+    if ("error" in plan) return setProblem(t(plan.error));
+    stop();
+    replaceApp(ownApp(app, plan.core), t("ownDone"));
+    onClose();
+    router.push("/today");
+  };
+
+  const value = (step: Step): string => {
+    const answer = given[step];
+    if (answer === undefined) return "";
+    if (step === "goal") return given.goal ? `${given.goal.name || t("priyaGoal")}, ${formatMoney(given.goal.cost)}` : t("priyaNone");
+    if (step === "payday") return String(answer);
+    return answer === 0 && step !== "balance" ? t("priyaNone") : formatMoney(answer as number);
+  };
+
+  const isNew = (step: Step) => landing && (stage.at === "tell" ? given[step] !== undefined : stage.at === "ask" && stage.step === step);
+  const checking = stage.at === "check";
+  const title =
+    stage.at === "ask" ? t(QUESTIONS[stage.step])
+    : stage.at === "check" ? t("priyaCheck")
+    : null;
+
+  return (
+    <Dialog onClose={onClose} label={t("priyaTalk")} wide>
+      <div className="priya">
+        <div className="priya-talk">
+          <Face t={t} speaking={speaking} />
+          {stage.at === "tell" && (
+            <Question view={view} title={t("priyaTell")} intro={t("priyaHello")} hint={t("priyaTellHint")} reply={everything} saying={saying} waiting={landing} onAnswer={hearAll}>
+              <Button look="link" disabled={landing || everything.recording || everything.understanding} onClick={() => proceed({})}>{t("priyaOneByOne")}</Button>
+            </Question>
+          )}
+          {stage.at === "ask" && (
+            <Question
+              key={stage.step}
+              view={view}
+              title={title!}
+              hint={stage.step === "minimum" ? t("priyaMinHint", { a: formatMoney(MINIMUM) }) : ADDED_UP.includes(stage.step) ? t("priyaAddUp") : isSpending(stage.step) ? t("priyaPerDay") : ""}
+              reply={reply}
+              saying={saying}
+              waiting={landing}
+              onAnswer={(text) => answer(stage.step, text)}
+              onSkip={stage.step in SKIPPED ? () => accept({ [stage.step]: SKIPPED[stage.step as keyof typeof SKIPPED] }) : undefined}
+            />
+          )}
+          {stage.at === "offer" && (
+            <Saving view={view} answers={{ saving: 0, ...given } as Answers} offer={stage.offer} saying={saying} onSave={(saving) => {
+              const all = { ...given, saving } as Answers;
+              setGiven(all);
+              check(all);
+            }} />
+          )}
+          {checking && (
+            <>
+              <h2 className="priya-caption"><span>{saying ? <Caption saying={saying} /> : title}</span></h2>
+              <Button look="main" onClick={() => save(given as Answers)}>{t("priyaRight")}</Button>
+              {problem && <p role="alert">{problem}</p>}
+            </>
+          )}
+        </div>
+        <div className="priya-plan">
+          <ul>
+            {STEPS.map((step) => (
+              <li key={step} data-now={(stage.at === "ask" && stage.step === step) || undefined} data-new={isNew(step) || undefined}>
+                <Row label={isSpending(step) ? spendingName(step, language) : t(LABELS[step])} value={value(step)} onChange={checking ? () => ask(step) : undefined} />
+              </li>
+            ))}
+            {given.goal && given.saving !== undefined && (
+              <li>
+                <Row label={t("ownSaving")} value={formatMoney(given.saving)} onChange={checking ? () => propose(given as Answers) : undefined} />
+              </li>
+            )}
+          </ul>
+          <p className="muted small">{t("priyaPrivate")}</p>
+          <Button look="link" onClick={onClose}>{t("cancel")}</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+/** What to save each month for the goal. Their own amount is allowed, but not one that would leave them short. */
+function Saving({ view: { t, language }, answers, offer, saying, onSave }: { view: AppView; answers: Answers; offer: Offer; saying: Saying | null; onSave: (amount: number) => void }) {
+  const [amount, setAmount] = useState(String(offer.amount));
+  const [warning, setWarning] = useState("");
+  const wanted = readAmount(amount);
+  const saving = wanted === "none" ? 0 : wanted;
+  const by = saving ? arrival({ ...answers, saving }, language) : null;
+  if (offer.most === 0)
+    return (
+      <>
+        <h2>{t("priyaNoRoom")}</h2>
+        <Button look="main" onClick={() => onSave(0)}>{t("priyaNext")}</Button>
+      </>
+    );
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (saving === null) return setWarning(t("priyaUnsure"));
+    if (saving > offer.most) return setWarning(t("priyaTooMuch", { a: formatMoney(offer.most) }));
+    onSave(saving);
+  };
+  return (
+    <>
+      <h2 aria-live="polite">
+        <Spoken saying={saying} text={by && saving ? t(offer.less && saving === offer.most ? "priyaOfferLess" : "priyaOffer", { a: formatMoney(saving), d: formatDate(by, language) }) : t("priyaMonthly")} />
+      </h2>
+      <form onSubmit={submit}>
+        <input inputMode="numeric" value={amount} aria-label={t("priyaMonthly")} onChange={(event) => {
+          setAmount(event.target.value);
+          setWarning("");
+        }} />
+        <Button look="main" type="submit">{t("priyaYes")}</Button>
+      </form>
+      <p className="priya-heard" role="alert">{warning}</p>
+    </>
+  );
+}

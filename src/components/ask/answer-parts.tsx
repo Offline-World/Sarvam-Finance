@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { update, type Turn } from "../app/store";
+import { Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import type { Understood } from "./understand";
 
@@ -23,6 +24,48 @@ interface View {
   key: string;
   name: string;
   body: ReactNode;
+}
+
+/** How the answer was reached, folded away under it: the steps, and any pictures of them. */
+export function Workings({ turn: { readBy }, view: { t }, children }: { turn: Turn; view: AppView; children?: ReactNode }) {
+  return (
+    <details className="fold">
+      <summary>{t("howWorked")}</summary>
+      <ul className="workings">
+        {([readBy === "ai" ? "stepAi" : "stepRead", "stepCheck", "stepWrite"] as const).map((step) => (
+          <li key={step}>
+            <Icon name="safe" size={18} /> {t(step)}
+          </li>
+        ))}
+      </ul>
+      {children}
+    </details>
+  );
+}
+
+const wide = () => matchMedia("(min-width: 700px)");
+const watchWide = (changed: () => void) => {
+  const query = wide();
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+
+/** Part of an answer. It is open under its title where there is room, and a button to open it on a phone. */
+export function Part({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
+  const open = useSyncExternalStore(watchWide, () => wide().matches, () => true);
+  if (open)
+    return (
+      <section className={`part ${className}`}>
+        <h3>{title}</h3>
+        {children}
+      </section>
+    );
+  return (
+    <details className={`fold ${className}`}>
+      <summary>{title}</summary>
+      {children}
+    </details>
+  );
 }
 
 /** What's behind an answer, one part at a time. Parts that don't apply are left out. */

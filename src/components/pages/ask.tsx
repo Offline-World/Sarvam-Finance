@@ -4,36 +4,47 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { translate } from "@/i18n/translate";
 import { unlockPlayer } from "@/voice/player";
-import { OwnNumbers } from "../app/own-numbers";
 import { getApp, update, type Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
-import { Answer, Starters, usesForecast } from "../ask/answers";
+import { Answer } from "../ask/answers";
 import { Composer, type ComposerHandle } from "../ask/composer";
 import { mentionable, readMentions } from "../ask/mentions";
+import { PoseNow } from "../ask/priya-pose";
+import { Frame, ReadingOutNow } from "../ask/replies";
+import { Starters } from "../ask/starters";
 import type { Understood } from "../ask/understand";
 import { useAsk } from "../ask/use-ask";
 import { useReplyPlayback } from "../ask/use-reply-playback";
 import { VoiceCheckLine } from "../ask/voice-check";
+import { useIntro } from "../ask/use-intro";
+import { Welcome, WelcomePictures } from "../ask/welcome";
 import ThoughtLine from "../reactbits/ThoughtLine";
 import "../ask/chat.css";
 
 export function AskPage() {
   const view = useApp();
-  return view && <Ask view={view} />;
+  return (
+    <>
+      <WelcomePictures />
+      <Ask view={view} />
+    </>
+  );
 }
 
-/** One window: what this is about on top, the conversation in the middle, the question box at the bottom. */
+/** One window: Priya and the answers above, and the question box as the counter she stands behind. */
 function Ask({ view }: { view: AppView }) {
-  const { app, state, t, date } = view;
+  const { app, t } = view;
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [listening, setListening] = useState(false);
+  const { intro, stop: stopGreeting } = useIntro(view, app.turns.length === 0);
   const newest = useRef<HTMLElement>(null);
   const composer = useRef<ComposerHandle>(null);
   const items = useMemo(() => mentionable(view), [view]);
   const { ask: send, retry, stop, check, workingId, reached, overLimit } = useAsk(view, items);
-  const { play, speaking, stopPlaying, trouble, clearTrouble } = useReplyPlayback(view.language);
-  const stepsFor = ({ readBy }: Turn) => [t(readBy === "ai" ? "stepAi" : "stepRead"), t("stepCheck"), t("stepWrite")];
+  const { play, speaking, telling, stopPlaying, trouble, clearTrouble } = useReplyPlayback(view.language);
+  /** A question was just sent, and she hasn't started on its answer yet. It stays unsaid until she does. */
+  const [toTell, setToTell] = useState(false);
   const noticeFor = (turn?: Turn) => (turn?.readBy === "words" ? (overLimit.has(turn.id) ? "noAiLimit" : "noAi") : undefined);
   const asked = app.turns.length > 0;
 
@@ -45,102 +56,103 @@ function Ask({ view }: { view: AppView }) {
   const readReply = async (asked: Promise<string | undefined>) => {
     const id = await asked;
     const turn = getApp().turns.find((item) => item.id === id);
-    if (turn) await play(turn);
+    setToTell(false);
+    if (turn) await play(turn, true);
   };
+  /** She reads every answer out as soon as it is there. */
   const ask = (text: string, given?: Understood, spoken = false) => {
     if (workingId) return;
+    stopGreeting();
     stopPlaying();
     clearTrouble();
-    if (spoken) unlockPlayer();
+    // Phones only play sound that a tap started, and the answer arrives later.
+    unlockPlayer();
+    setToTell(true);
     const { question, named } = readMentions(text, items);
     const asked = send(question, named.map((item) => item.id), given, spoken ? text : undefined);
-    if (spoken) void readReply(asked);
+    void readReply(asked);
   };
   const retryAnswer = (turn: Turn) => {
     stopPlaying();
     clearTrouble();
-    if (turn.result.tool === "failed" && turn.result.transcript !== undefined) {
-      unlockPlayer();
-      void readReply(retry(turn));
-    } else void retry(turn);
+    unlockPlayer();
+    setToTell(true);
+    void readReply(retry(turn));
   };
 
   return (
-    <div className="chat panel">
-      <header className="chat-top">
-        <div>
-          <h1>{t("ask")}</h1>
-          {app.mode === "sample" && (
-            <p className="muted small">
-              {t("sampleAsOf", { d: date(state.today, { day: "numeric", month: "long", year: "numeric" }) })}
-            </p>
-          )}
-        </div>
-        {/* Wide screens have this in the main menu. */}
-        {!asked && (
-          <Button look="link" className="chat-numbers" onClick={() => setEditing(true)}>
-            {t(app.mode === "sample" ? "own" : "myNumbers")}
-          </Button>
-        )}
-        {asked && (
-          <Button
-            className="chat-again"
-            disabled={workingId !== undefined}
-            onClick={() => {
-              stopPlaying();
-              update((draft) => { draft.turns = []; }, t("chatCleared"));
-            }}
-          >
-            <Icon name="replay" /> <span>{t("newChat")}</span>
-          </Button>
-        )}
-      </header>
+    <div className="chat">
       <div className="chat-log">
-        {!asked && (
-          <div className="chat-empty">
-            <h2 className="verdict">{t("hello")}</h2>
-            <p className="lead">{t(app.role === "business" ? "dispatchHelp" : "helloHelp")}</p>
-            <Starters view={view} ask={ask} />
-          </div>
+        {asked ? (
+          <h1 className="visually-hidden">{t("ask")}</h1>
+        ) : (
+          <PoseNow value={listening ? "listen" : undefined}>
+            <Welcome view={view} intro={intro} />
+          </PoseNow>
         )}
         {app.turns.map((turn, i) => {
           const last = i === app.turns.length - 1;
           const busy = workingId === turn.id;
           const preview = check?.id === turn.id ? check : undefined;
+          const told = telling?.id === turn.id ? telling : toTell && last && turn.reply?.speech ? { words: 0, stage: 0 } : undefined;
           return (
             <article key={turn.id} className="turn" ref={last ? newest : undefined} tabIndex={-1}>
-              <p className="question">{turn.question}</p>
-              {!preview && (busy || usesForecast(turn.result)) && (
-                <ThoughtLine
-                  label={t("working")}
-                  doneLabel={t("howWorked")}
-                  steps={busy ? reached.map((key) => translate(view.language, key)) : stepsFor(turn)}
-                  working={busy}
-                  showTimer={false}
-                  glyph="dot"
-                  glyphColor="var(--ink)"
-                  fontSize={16}
-                />
-              )}
-              {preview && (
-                <VoiceCheckLine
-                  check={preview}
-                  t={t}
-                  onYes={() => newest.current?.focus({ preventScroll: true })}
-                  onChange={(question) => composer.current?.editTranscript(question)}
-                />
-              )}
-              <div className={busy ? undefined : "answer"} aria-live={last ? "polite" : undefined}>
-                {!busy && <>
-                  {/* Said once, where the AI stopped reading, and not again on every answer after it. */}
-                  {turn.readBy === "words" && noticeFor(turn) !== noticeFor(app.turns[i - 1]) && (
-                    <p className="muted small">{t(noticeFor(turn)!)}</p>
-                  )}
-                  <Answer turn={turn} ask={ask} retry={() => retryAnswer(turn)} />
-                  {last && speaking && <Button look="link" onClick={stopPlaying}>{translate(view.language, "action.stop")}</Button>}
-                  {last && trouble && <p className="muted small" role="status">{trouble}</p>}
-                </>}
+              <div className="asked">
+                <p className="question">
+                  <span>{t("askYou")}</span> {turn.question}
+                </p>
+                {last && (
+                  <Button
+                    look="link"
+                    className="asked-new"
+                    disabled={workingId !== undefined}
+                    onClick={() => {
+                      stopPlaying();
+                      update((draft) => { draft.turns = []; }, t("chatCleared"));
+                    }}
+                  >
+                    <Icon name="replay" /> <span>{t("askNew")}</span>
+                  </Button>
+                )}
               </div>
+              <PoseNow value={last && listening ? "listen" : undefined}>
+                {busy && (
+                  <Frame
+                    pose="think"
+                    head={preview ? (
+                      <VoiceCheckLine
+                        check={preview}
+                        t={t}
+                        onYes={() => newest.current?.focus({ preventScroll: true })}
+                        onChange={(question) => composer.current?.editTranscript(question)}
+                      />
+                    ) : (
+                      <ThoughtLine
+                        label={t("working")}
+                        doneLabel={t("howWorked")}
+                        steps={reached.map((key) => translate(view.language, key))}
+                        working
+                        showTimer={false}
+                        glyph="dot"
+                        glyphColor="var(--ink)"
+                        fontSize={20}
+                      />
+                    )}
+                  />
+                )}
+                <ReadingOutNow value={last && speaking ? { words: told?.words, stop: stopPlaying } : told && { words: told.words }}>
+                <div className={busy ? undefined : "answer"} data-stage={told?.stage} aria-live={last ? "polite" : undefined}>
+                  {!busy && <>
+                    {/* Said once, where the AI stopped reading, and not again on every answer after it. */}
+                    {turn.readBy === "words" && noticeFor(turn) !== noticeFor(app.turns[i - 1]) && (
+                      <p className="muted small">{t(noticeFor(turn)!)}</p>
+                    )}
+                    <Answer turn={turn} ask={ask} retry={() => retryAnswer(turn)} />
+                    {last && trouble && <p className="muted small" role="status">{trouble}</p>}
+                  </>}
+                </div>
+                </ReadingOutNow>
+              </PoseNow>
             </article>
           );
         })}
@@ -151,11 +163,17 @@ function Ask({ view }: { view: AppView }) {
         items={items}
         placeholder={t(asked ? "phF" : "ph")}
         busy={workingId !== undefined}
+        first={!asked}
         onSend={(question, spoken) => ask(question, undefined, spoken)}
         onStop={stop}
+        onSpeak={() => {
+          stopGreeting();
+          stopPlaying();
+        }}
+        onListening={setListening}
         onAddPaper={() => router.push("/papers")}
       />
-      {editing && <OwnNumbers onClose={() => setEditing(false)} />}
+      {!asked && <Starters view={view} ask={ask} intro={intro} />}
     </div>
   );
 }

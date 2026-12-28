@@ -1,0 +1,346 @@
+/* Priya on the yellow sign, and the plan she fills in on the board beside it. The colours are the station's own. */
+
+dialog:has(> .priya) {
+  padding: 0;
+  overflow: hidden auto;
+}
+
+.priya {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  min-height: min(620px, 82svh);
+}
+
+.priya-talk {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 32px clamp(16px, 3vw, 36px);
+  background: #ffc80a;
+  color: #111111;
+  text-align: center;
+}
+
+.priya-talk p {
+  margin: 0;
+}
+
+.priya-talk h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.priya-talk h2:not(:lang(en)) {
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.125rem);
+  line-height: 1.4;
+}
+
+/* Her greeting, above the first question. */
+.priya-talk p + h2 {
+  margin-top: 12px;
+}
+
+.priya-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+}
+
+.priya-face img {
+  width: 100%;
+  height: 100%;
+}
+
+.priya-face[data-speaking]::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #111111;
+  border-radius: 50%;
+  animation: priya-ring 1.4s ease-out infinite;
+  content: "";
+}
+
+.priya-face[data-small] {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.priya-face[data-small][data-speaking]::after {
+  animation-name: priya-ring-small;
+}
+
+@keyframes priya-ring-small {
+  to {
+    inset: -9px;
+    opacity: 0;
+  }
+}
+
+@keyframes priya-ring {
+  to {
+    inset: -22px;
+    opacity: 0;
+  }
+}
+
+.priya-mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffc80a;
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.priya-mic[aria-pressed="true"] {
+  background: #b3260e;
+  color: #ffffff;
+}
+
+.priya-mic:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Appears as she says it. Hidden words keep their place, so nothing jumps. */
+.priya-word {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.priya-word[data-said] {
+  opacity: 1;
+}
+
+/* Kept in place while empty, so the button above it doesn't jump. */
+.priya-heard {
+  min-height: 3em;
+  max-width: 34ch;
+  font-weight: 500;
+}
+
+.priya-talk form {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 380px);
+}
+
+.priya-talk input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 2px solid #111111;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+  font: inherit;
+}
+
+.priya-plan {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  padding: 32px clamp(16px, 3vw, 36px);
+}
+
+.priya-plan p {
+  margin: 0;
+}
+
+.priya-plan ul {
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border-radius: 4px;
+  background: #161616;
+  color: #f5f2e8;
+  list-style: none;
+}
+
+.priya-plan li + li {
+  margin-top: 2px;
+}
+
+.priya-plan li > * {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  background: #262626;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.priya-plan li > button {
+  cursor: pointer;
+}
+
+.priya-plan li > button:is(:hover, :focus-visible) {
+  background: #3a3a3a;
+}
+
+.priya-plan li span {
+  color: #b5b2a5;
+}
+
+.priya-plan li b {
+  max-width: 9.5em;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.priya-plan li[data-now] > * {
+  box-shadow: inset 5px 0 #ffc80a;
+}
+
+.priya-plan li[data-new] b {
+  color: #6fe08f;
+}
+
+.priya-caption {
+  display: grid;
+  align-content: center;
+  min-height: 5.6em;
+}
+
+@media (max-width: 759px) {
+  .priya {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .priya-talk {
+    gap: 12px;
+    padding-block: 20px;
+  }
+
+  .priya-face:not([data-small]) {
+    width: 96px;
+    height: 96px;
+  }
+
+  .priya-heard {
+    min-height: 1.6em;
+  }
+
+  .priya-plan {
+    padding-block: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .priya-word {
+    transition: none;
+  }
+
+  .priya-face[data-speaking]::after {
+    inset: -8px;
+    animation: none;
+  }
+}
+
+.priya-talk .row {
+  justify-content: center;
+}
+
+/* The first thing on Plan: Priya, what she can do there, and one large button. */
+.ask-priya {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-bottom: clamp(20px, 2.4vw, 36px);
+  padding: 14px clamp(14px, 2vw, 28px);
+  border: 4px solid #111111;
+  border-radius: 6px;
+  background: #ffc80a;
+  color: #111111;
+}
+
+.ask-priya img {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+
+.ask-priya > p {
+  flex: 1 1 24ch;
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ask-priya-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+
+.ask-priya-act .button-main {
+  order: -1;
+  min-height: 60px;
+  padding-inline: 32px;
+  border-color: #111111;
+  background: #111111;
+  color: #ffc80a;
+  font-size: 1.375rem;
+}
+
+.ask-priya-act :is(a, .button-link) {
+  color: #111111;
+}
+
+.ask-priya-act a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .ask-priya {
+    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .ask-priya img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .ask-priya-act {
+    grid-column: 1 / -1;
+  }
+
+  .ask-priya-act .button-main {
+    width: 100%;
+  }
+}

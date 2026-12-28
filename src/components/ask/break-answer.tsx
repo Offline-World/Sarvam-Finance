@@ -7,8 +7,9 @@ import { moneyState } from "../app/plan";
 import { getApp, showToast, update } from "../app/store";
 import { Button, Section } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { changeTurn, Views, type AnswerProps } from "./answer-parts";
+import { changeTurn, Views, Workings, type AnswerProps } from "./answer-parts";
 import { MoneyStory } from "./money-story";
+import { Outcome } from "./outcome";
 import { Verdict } from "./replies";
 import { breakStory } from "./story";
 
@@ -24,6 +25,7 @@ export function BreakAnswer({ turn, result, view }: AnswerProps<"break">) {
   const { inputs } = result;
   const plan = useMemo(() => planBreak(state, { ...inputs, date: state.today }), [state, inputs]);
   const covered = plan.uncovered <= 0;
+  const safe = covered && plan.after.safe;
   /** Once it's paid the card is a record, so it can't be changed and paid again. */
   const paid = turn.outcome === "applied";
   const setInputs = (change: Partial<typeof inputs>) =>
@@ -42,9 +44,14 @@ export function BreakAnswer({ turn, result, view }: AnswerProps<"break">) {
 
   return (
     <div className="answer-body">
-      <Verdict view={view} turn={turn} title={title}>
+      <Verdict view={view} turn={turn} title={title} safe={safe}>
         {t(breakTypes.find(([type]) => type === inputs.type)![2])}
       </Verdict>
+      {covered && (
+        <div className="outcomes">
+          <Outcome view={view} safe={safe} title={t("tightestAfter")} lowest={plan.lowest} state={state} />
+        </div>
+      )}
       <div>
         <p className="muted small">{t("whatKind")}</p>
         <div className="segments" role="group" aria-label={t("whatKind")}>
@@ -113,37 +120,39 @@ export function BreakAnswer({ turn, result, view }: AnswerProps<"break">) {
             </div>
           ))}
       </Section>
-      <Views
-        label={title}
-        views={[
-          {
-            key: "why",
-            name: t("viewWhy"),
-            body: <MoneyStory key={inputs.type} story={breakStory(state, plan, view)} view={view} />,
-          },
-          {
-            key: "balance",
-            name: t("viewBalance"),
-            body: <BalanceChart view={view} state={state} days={plan.after.days} />,
-          },
-          {
-            key: "goals",
-            name: t("goalsTitle"),
-            body: (
-              <div className="stack">
-                <GoalList
-                  view={view}
-                  state={plan.after.state}
-                  saving={plan.after.saving}
-                  before={plan.before.saving}
-                  wide
-                />
-                <CatchUp plan={plan} t={t} />
-              </div>
-            ),
-          },
-        ]}
-      />
+      <Workings turn={turn} view={view}>
+        <Views
+          label={title}
+          views={[
+            {
+              key: "why",
+              name: t("viewWhy"),
+              body: <MoneyStory key={inputs.type} story={breakStory(state, plan, view)} view={view} />,
+            },
+            {
+              key: "balance",
+              name: t("viewBalance"),
+              body: <BalanceChart view={view} state={state} days={plan.after.days} />,
+            },
+            {
+              key: "goals",
+              name: t("goalsTitle"),
+              body: (
+                <div className="stack">
+                  <GoalList
+                    view={view}
+                    state={plan.after.state}
+                    saving={plan.after.saving}
+                    before={plan.before.saving}
+                    wide
+                  />
+                  <CatchUp plan={plan} t={t} />
+                </div>
+              ),
+            },
+          ]}
+        />
+      </Workings>
     </div>
   );
 }

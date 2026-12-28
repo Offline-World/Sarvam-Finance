@@ -39,6 +39,18 @@ async function savedBeforeRoles() {
 }
 
 describe("each role's own numbers", () => {
+  it("says which roles hold the person's own numbers, open or not", async () => {
+    const tab = await openTab();
+    expect(SHOWN_ROLES.map(tab.hasOwnNumbers)).toEqual([false, false, false]);
+    tab.switchRole("delivery");
+    tab.update((draft) => {
+      draft.mode = "own";
+    }, "Saved");
+    tab.switchRole("me");
+    expect(SHOWN_ROLES.map(tab.hasOwnNumbers)).toEqual([false, true, false]);
+    expect(SHOWN_ROLES.map((await openTab()).hasOwnNumbers)).toEqual([false, true, false]);
+  });
+
   it("starts every role from its own sample", async () => {
     const tab = await openTab();
     expect(tab.getApp().role).toBe("me");

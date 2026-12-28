@@ -1,0 +1,346 @@
+/* Whose money is on the page. Every person has the same yellow and black: the name, the picture and the strip tell them apart. */
+
+.shell > .top {
+  gap: 10px 16px;
+  border-bottom: 0;
+}
+
+.mode-row {
+  display: none;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--on-accent);
+  border-radius: 6px;
+}
+
+.mode-row button,
+.mode-now {
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 4px 13px 4px 10px;
+  border-radius: 3px;
+  color: var(--on-accent);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.mode-row button {
+  display: flex;
+}
+
+.mode-row button:hover {
+  background: var(--accent-soft);
+}
+
+.mode-row [aria-pressed="true"],
+.mode-row [aria-pressed="true"]:hover,
+.mode-now {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+.mode-row [aria-pressed="true"] {
+  animation: flap-turn 0.4s ease-out;
+}
+
+:is(.mode-row, .mode-now) :focus-visible,
+.mode-now:focus-visible {
+  outline-color: var(--on-accent);
+}
+
+:is(.mode-row, .mode-now) span {
+  min-width: 0;
+  font-size: 1rem;
+}
+
+:is(.mode-row, .mode-now) small {
+  display: block;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+:is(.mode-row [aria-pressed="true"], .mode-now) small {
+  color: #ffffff;
+}
+
+.mode-now {
+  display: inline-flex;
+}
+
+/* The strip */
+
+.mode-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  min-height: 44px;
+  padding: 0 var(--side);
+  background: #111111;
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.mode-strip b {
+  color: var(--accent);
+}
+
+.mode-strip .button {
+  flex: none;
+  min-height: 44px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mode-strip .button:focus-visible {
+  outline-color: var(--accent);
+}
+
+.mode-less {
+  display: none;
+}
+
+/* The page starts under the strip, not against it. */
+.shell > main {
+  padding-top: 8px;
+}
+
+/* The list on small screens, up from the bottom like a phone's own sheet. */
+
+dialog:has(> .mode-sheet) {
+  width: 100%;
+  max-width: 520px;
+  margin-bottom: 0;
+  padding: 18px 16px 22px;
+  border-radius: 14px 14px 0 0;
+  animation: mode-sheet 0.25s ease-out;
+}
+
+@keyframes mode-sheet {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+.mode-sheet {
+  display: grid;
+  gap: 10px;
+}
+
+.mode-sheet h2 {
+  font-size: 2.25rem;
+}
+
+.mode-card {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  padding: 3px 14px 3px 3px;
+  border: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  line-height: 1.35;
+  text-align: start;
+}
+
+.mode-card[aria-pressed="true"] {
+  border-color: var(--on-accent);
+}
+
+.mode-card img {
+  width: 104px;
+  height: 104px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.mode-card :is(b, strong, small) {
+  display: block;
+}
+
+.mode-card b {
+  font-family: var(--display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mode-card strong {
+  font-weight: 600;
+}
+
+.mode-card small {
+  color: inherit;
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 999px) {
+  .shell > .top {
+    padding-block: 7px;
+  }
+}
+
+@media (max-width: 699px) {
+  .shell .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .shell .top-tools {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .mode-strip {
+    min-height: 34px;
+    font-size: 0.875rem;
+  }
+
+  .mode-strip .button {
+    min-height: 34px;
+  }
+
+  /* The button above already says the name. */
+  .mode-strip b:not(:only-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .mode-more {
+    display: none;
+  }
+
+  .mode-less {
+    display: inline;
+  }
+}
+
+@media (min-width: 1300px) {
+  .mode-row {
+    display: flex;
+  }
+
+  .mode-now {
+    display: none;
+  }
+}
+
+.coin-flag {
+  display: block;
+  flex: none;
+}
+
+.coin-flag img {
+  max-width: none;
+}
+
+/* Six pages, or a script with longer words, leave no room beside the menu for all three names. */
+@media (min-width: 1000px) and (max-width: 1499px) {
+  .top:has(.main-menu a:nth-child(6)) .mode-row {
+    display: none;
+  }
+
+  .top:has(.main-menu a:nth-child(6)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .top:has(.main-menu a:nth-child(6)) .main-menu {
+    margin-inline-start: 0;
+  }
+
+  .top:has(.main-menu a:nth-child(6)) .main-menu a {
+    padding-inline: 7px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* Tamil has the longest words of all. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .main-menu:lang(ta) a {
+    padding-inline: 3px;
+    font-size: 0.9375rem;
+  }
+
+  .top:lang(ta) .mode-now small {
+    display: none;
+  }
+
+  .shell .top:lang(ta) .brand {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1799px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .mode-row {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 2099px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .mode-row {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .mode-now {
+    display: inline-flex;
+  }
+}
+
+/* Six long names don't fit in a row here, so the menu stays at the bottom, as on a phone. */
+@media (min-width: 1000px) and (max-width: 1499px) {
+  html:not(:lang(en), :lang(hi), :lang(mr)) .top:has(.main-menu a:nth-child(6)) .main-menu {
+    display: none;
+  }
+
+  html:not(:lang(en), :lang(hi), :lang(mr)) .bottom[data-pages="6"] {
+    display: grid;
+  }
+}
+
+@media (max-width: 479px) {
+  .shell .top-tools {
+    min-width: 0;
+  }
+
+  .mode-now {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .mode-now :is(span, small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shell :is(.safety, .button):not(:lang(en)) {
+    white-space: normal;
+  }
+
+  .mode-strip:not(:lang(en)) {
+    font-size: 0.875rem;
+  }
+
+  .mode-strip:not(:lang(en)) .button {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    text-align: end;
+    white-space: normal;
+  }
+}
