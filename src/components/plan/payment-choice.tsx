@@ -5,6 +5,7 @@ import { firstShortDay } from "@/lib/money/dispatch";
 import { missingPapers } from "@/lib/money/orders";
 import type { PaymentPlan, PaymentPlans } from "@/lib/money/week-plans";
 import type { AppView } from "../app/use-app";
+import { payLink } from "../dispatch/chosen-way";
 import { paperNames } from "../dispatch/order";
 import type { Stop } from "./date-line";
 import { PlanLayout, usePick } from "./plan-layout";
@@ -13,7 +14,7 @@ import { say, wordsFor } from "./words";
 /** Room at both ends of the line. More would push payments a day apart into each other. */
 const DAYS_AROUND = 1;
 
-/** Who gets paid on which day. Nothing is saved here: Pay everyone is where a change is tried. */
+/** Who gets paid on which day. Nothing is saved here: Pay everyone opens with the way picked here. */
 export function PaymentChoice({ view, found }: { view: AppView; found: PaymentPlans }) {
   const { t, app, state } = view;
   const router = useRouter();
@@ -101,8 +102,8 @@ export function PaymentChoice({ view, found }: { view: AppView; found: PaymentPl
         : [{ name: t("minShort"), value: minimum }]}
       next={{
         label: t("bizSeeOrder"),
-        note: plan.id === "now" ? t("planIsToday") : say(t("planAskSupplier"), t("planNotSaved")),
-        onPress: () => router.push("/dispatch"),
+        note: plan.id === "now" ? t("planIsToday") : say(t("planAskSupplier"), t("payCarried")),
+        onPress: () => router.push(payLink(plan.id)),
       }}
     />
   );
