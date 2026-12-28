@@ -10,7 +10,7 @@ const COUNTED_SECONDS = 30;
 const MAX_ATTEMPTS = 2;
 
 /** Turn one recording into text. Spoken amounts come back as digits. */
-export async function listen(audio: Blob, chosen: Language): Promise<ListenResult> {
+export async function listen(audio: Blob, chosen: Language, { detect = true } = {}): Promise<ListenResult> {
   const apiSubscriptionKey = process.env.SARVAM_API_KEY?.trim();
   if (!apiSubscriptionKey) throw new Error("SARVAM_API_KEY is missing. Set it in .env.local.");
   const client = new SarvamAIClient({ apiSubscriptionKey, maxRetries: MAX_ATTEMPTS - 1 });
@@ -33,6 +33,12 @@ export async function listen(audio: Blob, chosen: Language): Promise<ListenResul
   };
 
   try {
+    if (!detect) {
+      // One or two words are too few to tell the language from. "लाख" alone is written down as English.
+      const text = (await send(toSarvamCode(chosen, "standard"))).transcript.trim();
+      if (!text) throw new VoiceError("notHeard", true);
+      return { text, detectedLanguage: null };
+    }
     // Detect the language: when told the wrong one, Sarvam translates the speech instead of writing it down.
     let reply = await send("unknown");
     let detectedLanguage = reply.language_code ? fromSarvamCode(reply.language_code) : null;

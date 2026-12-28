@@ -28,6 +28,8 @@ export function mentionNext({ name }: Mention) {
 
 export interface ComposerHandle {
   editTranscript: (question: string) => void;
+  /** Start listening, as the microphone button does. */
+  speak: () => void;
 }
 
 interface Props {
@@ -39,11 +41,13 @@ interface Props {
   busy: boolean;
   onSend: (question: string, spoken: boolean) => void;
   onStop: () => void;
+  /** The person is about to speak, so nothing else should. */
+  onSpeak: () => void;
   onAddPaper: () => void;
 }
 
 /** Where a question is typed, spoken, or pointed at something. "+" and "@" open the same list. */
-export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, onAddPaper }: Props) {
+export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, onSpeak, onAddPaper }: Props) {
   const { t, language } = view;
   const [draft, setDraft] = useState(unsent.text);
   const spoken = useRef(unsent.spoken);
@@ -76,14 +80,6 @@ export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, 
     unsent.text = draft;
     unsent.spoken = spoken.current;
   }, [draft]);
-  useImperativeHandle(ref, () => ({
-    editTranscript(question) {
-      spoken.current = true;
-      setDraft(question);
-      setMenu(null);
-      input.current?.focus();
-    },
-  }), []);
   useLayoutEffect(() => {
     const box = input.current!;
     box.style.height = "0";
@@ -131,6 +127,7 @@ export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, 
   const speak = async () => {
     show(null);
     if (listening) return dictation.stop();
+    onSpeak();
     setListening(true);
     const heard = await dictation.start();
     if (!here.current) return;
@@ -141,6 +138,16 @@ export function Composer({ ref, view, items, placeholder, busy, onSend, onStop, 
     }
     input.current?.focus();
   };
+
+  useImperativeHandle(ref, () => ({
+    editTranscript(question) {
+      spoken.current = true;
+      setDraft(question);
+      setMenu(null);
+      input.current?.focus();
+    },
+    speak: () => void speak(),
+  }));
 
   const press = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;

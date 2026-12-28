@@ -6,7 +6,7 @@ import { recordingToText, startRecording, type Recording } from "@/voice/recorde
 import { VoiceError, type ListenResult } from "@/voice/shared";
 
 /** Record a question and write it down. The person can correct the words before sending them. */
-export function useDictation(language: Language) {
+export function useDictation(language: Language, { short = false } = {}) {
   const [note, setNote] = useState<MessageKey | null>(null);
   const recording = useRef<Recording | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -32,7 +32,7 @@ export function useDictation(language: Language) {
       recording.current = null;
       if (!audio || signal.aborted) return;
       setNote("status.understanding");
-      const heard = await recordingToText(audio, language, signal);
+      const heard = await recordingToText(audio, language, signal, short);
       setNote("status.checkText");
       return heard;
     } catch (error) {

@@ -14,7 +14,7 @@ export async function GET() {
   return Response.json({ live: liveEnabled() });
 }
 
-/** Form data in: `audio` and `language`. Out: ListenResult, or `{ code, canRetry }` with an error status. */
+/** Form data in: `audio`, `language`, and `short` for an answer of a word or two. Out: ListenResult, or `{ code, canRetry }` with an error status. */
 export async function POST(request: Request) {
   // TODO before the public link: getUserId() and checkUsage(userId, "voice") from the backend layer.
   try {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       return Response.json({ code: "general", canRetry: false }, { status: 400 });
     if (audio.size === 0) throw new VoiceError("notHeard", true);
     if (audio.size > MAX_AUDIO_BYTES) throw new VoiceError("audioTooLong", false);
-    return Response.json(await listen(audio, language));
+    return Response.json(await listen(audio, language, { detect: !form?.has("short") }));
   } catch (error) {
     return errorResponse(error);
   }

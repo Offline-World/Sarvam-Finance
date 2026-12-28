@@ -359,3 +359,30 @@
     bottom: 0;
   }
 }
+
+.chat-talk {
+  margin-block: 16px 20px;
+}
+
+/* Priya needs the room, so the button keeps its icon and its words are only read out. */
+@media (max-width: 599px) {
+  .chat-again span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat .chat-top {
+    flex-wrap: wrap;
+  }
+
+  /* On its own line, so the title stays whole. */
+  .chat .chat-top .chat-numbers {
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    text-align: start;
+  }
+}

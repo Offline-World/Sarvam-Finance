@@ -69,12 +69,13 @@ function listenToLevel(stream: MediaStream): { level: () => number; close: () =>
   }
 }
 
-/** Send a recording to be written down. Show the text to the user before asking the agent. */
-export async function recordingToText(audio: Blob, language: Language, signal?: AbortSignal): Promise<ListenResult> {
+/** Send a recording to be written down. A `short` answer is taken to be in the chosen language. Show the text to the user before asking the agent. */
+export async function recordingToText(audio: Blob, language: Language, signal?: AbortSignal, short = false): Promise<ListenResult> {
   if (await soundsSilent(audio)) throw new VoiceError("notHeard", true);
   const body = new FormData();
   body.set("audio", audio, "recording");
   body.set("language", language);
+  if (short) body.set("short", "1");
   const response = await fetch("/api/agent/listen", { method: "POST", body, signal }).catch((cause) => {
     if (signal?.aborted) throw cause;
     throw new VoiceError("offline", true, { cause });
