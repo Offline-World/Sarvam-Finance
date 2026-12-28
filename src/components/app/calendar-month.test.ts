@@ -81,6 +81,25 @@ describe("calendarMonth totals for the samples", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps what was saved on the days before the saving is changed", async () => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    const { getApp, update } = await import("./store");
+    const saved = (first: string) =>
+      month(getApp(), first).filter((day) => day.saved > 0).map((day) => [day.date, day.saved]);
+    const change = (monthlySaving: number, savingDay: number) =>
+      update((draft) => {
+        Object.assign(draft.core, { monthlySaving, savingDay });
+      }, "Saved");
+
+    change(20_000, 2);
+    expect([saved("2026-12-01"), saved("2027-01-01")]).toEqual([[["2026-12-02", 15_000]], [["2027-01-02", 20_000]]]);
+    // A second change the same day doesn't rewrite the past either.
+    change(10_000, 5);
+    expect([saved("2026-12-01"), saved("2027-01-01")]).toEqual([[["2026-12-02", 15_000]], [["2027-01-05", 10_000]]]);
+    vi.unstubAllGlobals();
+  });
+
   it("leaves the forecast alone", () => {
     const app = sampleApp("delivery");
     const state = moneyState(app);
