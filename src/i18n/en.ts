@@ -71,11 +71,6 @@ export const en = {
 
   // Today
   free: "Free to spend today",
-  spokenFor: "Balance in use",
-  meterShort: "You need {a}, including your minimum. You have {b}.",
-  used: "needed",
-  outOf: "of",
-  shortBy: "Short by",
   neededUntil: "Needed until {d}",
   minKeep: "Minimum balance to keep",
   minShort: "Your minimum",
@@ -118,7 +113,6 @@ export const en = {
   smallerOnes: "{n} smaller ones",
   other: "Something else",
 
-  tightest: "You stay above your {m} minimum all year. {d} is your tightest month.",
   tightestUnsafe: "You go below your {m} minimum on {d}.",
   yearLow: "Lowest balance each month, next 12 months",
   minimumShort: "Your minimum, {a}",
@@ -465,7 +459,6 @@ export const en = {
   laterDip: "After that, it could drop to {l} on {d}.",
   goalMoneyUsed: "{p} of it comes from that goal’s savings.",
   spendWarning: "Spend all of it and your balance could drop to {l} on {d}.",
-  sampleAsOf: "Sample data for {d}.",
   catchUpPart: "You can safely save {a} more a month. Some dates will still move.",
   readAs: "Price used: {a}. If that’s wrong, change the numbers below.",
   noAi: "AI isn’t available right now. This question was read by matching words, so check that it was understood.",
@@ -722,7 +715,6 @@ export const en = {
   picEachMonth: "Left each month",
   picTightest: "Tightest day",
   picNeeds: "{a} more would keep you safe",
-  todayGraph: "Your lowest balance each month",
 
   // Step 17: the plan page
   planWays: "Ways to do it",
@@ -1022,6 +1014,34 @@ export const en = {
   planTypeAmount: "Or type an amount",
   planBy: "by {d}",
   planAgents: "For AI agents: connect to PennyFlow",
+
+  // Today, 28 December redesign
+  todayAsk: "How much can I spend today?",
+  todayCan: "You can spend {a} today. Bills and daily spending until {d} are already counted.",
+  todayNone: "Nothing is free to spend today.",
+  todayNeeded: "Payments until {d} need it.",
+  todayAdd: "Add something I spent",
+  todayFall: "On {d} you fall to",
+  todayLow: "Today you have only",
+  todaySlow: "If this week is slow, on {d} you fall to",
+  todayBelow: "That is {a} below your {m} minimum.",
+  todaySlowPlan: "See the plan for a slow week",
+  todayWays: "See safe ways to pay",
+  todayBank: "You have {a} in the bank",
+  todayNeeds: "You need {a} until {d}, with your minimum.",
+  todayHave: "In the bank now",
+  todayMissing: "Short",
+  todayKept: "Your minimum, kept back",
+  todayNext: "What happens next",
+  todayOpenCalendar: "Open the calendar",
+  todayNothingNext: "Nothing is coming up.",
+  todayAbove: "You stay above your {m} minimum all year",
+  todayMonths: "The least you will have in each month.",
+  todayTightest: "{m} is tightest: {a} on {d}.",
+  todayLeast: "{m}: {a} on {d}.",
+  todayGoesOut: "{n} goes out that day.",
+  todayBelowKey: "Below your minimum",
+  todayAskPriya: "Ask Priya",
 } as const;
 
 export type TextKey = keyof typeof en;
