@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { localeOf, type TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import { playAnswer, type Playback } from "@/voice/player";
@@ -8,8 +8,9 @@ import { VoiceError } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { AnswerPicture } from "./answer-picture";
+import { AnswerPicture, pictureIsSafe } from "./answer-picture";
 import type { PurchaseCard } from "./options";
+import { poseFor, PriyaPose, type Pose } from "./priya-pose";
 import type { Failure } from "./understand";
 
 /** The headline for one way to pay. */
@@ -24,29 +25,55 @@ export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t"
   return t("buyOn", { d: longDate(card.payments[0].date) });
 }
 
+/**
+ * What every answer starts with: the decision, and Priya beside it with the reason in her bubble. On a computer she
+ * stands in the hall down the left side of the answer. On a phone she is a small picture beside the decision.
+ */
+export function Frame({ pose, head, children }: { pose: Pose; head?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="said">
+      {head && <div className="said-head">{head}</div>}
+      <div className="said-side">
+        <div className="said-hall">
+          {children && <div className="said-bubble">{children}</div>}
+          <div className="said-priya">
+            <PriyaPose pose={pose} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface VerdictProps {
   view: AppView;
   title: string;
+  /** Only where the numbers say so. Without it Priya just shows the answer. */
+  safe?: boolean;
   /** With the turn, the server's answer is shown in place of the reason, and can be read aloud. */
   turn?: Turn;
+  /** The coins under it give the same reason, so a phone leaves the words out. */
+  saidBelow?: boolean;
   children?: string;
 }
 
+/** A line never ends between a minus sign and its amount. */
+const together = (text: string) => text.replaceAll("-₹", "-\u2060₹");
+
 /** The decision first, then why. */
-export function Verdict({ view, title, turn, children }: VerdictProps) {
+export function Verdict({ view, title, safe, turn, saidBelow, children }: VerdictProps) {
   const reply = turn?.reply;
   const why = reply ? undefined : children;
   return (
-    <div>
-      <h2 className="verdict">{title}</h2>
-      {why && <p className="lead">{why}</p>}
+    <Frame pose={poseFor(safe)} head={<h2 className="verdict">{title}</h2>}>
+      {why && <p className={`lead ${saidBelow ? "is-said-below" : ""}`}>{together(why)}</p>}
       {reply && (
         <p className="lead" lang={reply.language}>
-          {reply.text}
+          {together(reply.text)}
         </p>
       )}
       <Listen key={reply?.speech} view={view} turn={turn} text={reply?.text ?? [title, why].filter(Boolean).join(" ")} />
-    </div>
+    </Frame>
   );
 }
 
@@ -107,17 +134,32 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   );
 }
 
+/** Longer than this, an answer in words is a paragraph and not a headline. */
+const HEADLINE = 90;
+
 /** An answer in words alone, or a question back to the person. */
 export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
-  if (!turn.reply) return null;
+  const { reply, result } = turn;
+  if (!reply) return null;
+  const picture = result.tool === "message" ? result.picture : undefined;
+  const safe = picture && pictureIsSafe(picture, turn.state);
+  const long = reply.text.length > HEADLINE;
   return (
-    <div className="stack">
-      <p className="lead" lang={turn.reply.language}>
-        {turn.reply.text}
-      </p>
-      {turn.reply.speech && <Listen key={turn.reply.speech} view={view} turn={turn} text={turn.reply.text} />}
-      {turn.reply.asks && <p className="muted">{view.t("orType")}</p>}
-      {turn.result.tool === "message" && turn.result.picture && <AnswerPicture picture={turn.result.picture} turn={turn} view={view} />}
+    <div className="answer-body">
+      <Frame
+        pose={poseFor(safe)}
+        head={
+          <>
+            {/* The numbers have an answer of their own, and it goes first. */}
+            {long && safe !== undefined && <h2 className="verdict">{view.t(safe ? "safe" : "notSafe")}</h2>}
+            <p className={long ? "in-words" : "verdict"} lang={reply.language}>{together(reply.text)}</p>
+          </>
+        }
+      >
+        {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}
+      </Frame>
+      {reply.asks && <p className="muted">{view.t("orType")}</p>}
+      {picture && <AnswerPicture picture={picture} turn={turn} view={view} />}
     </div>
   );
 }
@@ -132,9 +174,14 @@ const failures: Record<Failure, TextKey> = {
 
 export function FailedAnswer({ code, onRetry, view: { t } }: { code: Failure; onRetry?: () => void; view: AppView }) {
   return (
-    <div className="note row between" role="alert">
-      <span>{t(failures[code])}</span>
-      {onRetry && <Button onClick={onRetry}>{t("retry")}</Button>}
-    </div>
+    <Frame
+      pose="invite"
+      head={
+        <div className="note row between" role="alert">
+          <span>{t(failures[code])}</span>
+          {onRetry && <Button onClick={onRetry}>{t("retry")}</Button>}
+        </div>
+      }
+    />
   );
 }

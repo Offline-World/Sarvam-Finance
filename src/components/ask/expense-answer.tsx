@@ -6,14 +6,14 @@ import { changesBalance, lastDay, newId, update } from "../app/store";
 import { sampleName } from "../app/sample-names";
 import { Button, Field, readNumber, Select, unreadable } from "../app/ui";
 import { changeTurn, type AnswerProps } from "./answer-parts";
-import { Verdict } from "./replies";
+import { Frame, Verdict } from "./replies";
 
 export function ExpenseAnswer({ turn, result: { draft }, view }: AnswerProps<"expense">) {
   const { t, app } = view;
   const latest = lastDay(app);
   const [category, setCategory] = useState(draft.category);
   const [error, setError] = useState<TextKey | null>(null);
-  if (turn.outcome === "dismissed") return <p className="why">{t("notSaved")}</p>;
+  if (turn.outcome === "dismissed") return <Frame pose="invite" head={<p className="verdict">{t("notSaved")}</p>} />;
   if (turn.outcome === "applied")
     return (
       <div className="stack">
@@ -50,10 +50,9 @@ export function ExpenseAnswer({ turn, result: { draft }, view }: AnswerProps<"ex
   ];
   return (
     <div className="stack narrow-form">
-      <div>
-        <h2 className="verdict">{t(draft.amount ? "addQ" : "logExpense")}</h2>
-        <p className="why">{turn.reply?.text ?? t(draft.amount ? "addWhy" : "addEmptyHelp")}</p>
-      </div>
+      <Frame pose="invite" head={<h2 className="verdict">{t(draft.amount ? "addQ" : "logExpense")}</h2>}>
+        <p className="lead">{turn.reply?.text ?? t(draft.amount ? "addWhy" : "addEmptyHelp")}</p>
+      </Frame>
       <form onSubmit={submit} className="stack" noValidate>
         <div className="fields">
           <Field label={t("amount")}>

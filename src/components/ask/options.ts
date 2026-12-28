@@ -42,6 +42,33 @@ export function optionName(card: PurchaseCard, state: MoneyState, { t, date }: P
   return t(card.kind, { d });
 }
 
+/** "If you wait until 2 October 2027": one way to pay, as the start of what it leads to. */
+export function ifTitle(card: PurchaseCard, state: MoneyState, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
+  const first = card.payments[0].date;
+  const d = longDate(first);
+  switch (card.kind) {
+    case "payNow":
+      return t("ifToday");
+    case "onDate":
+      return t("ifOn", { d });
+    case "emi":
+      return t("ifEmi", { d });
+    case "cheaper":
+      return first === state.today ? t("ifCheaperNow") : t("ifCheaperOn", { d });
+    case "withCuts":
+      return t("ifCuts");
+    default:
+      return t("ifWait", { d });
+  }
+}
+
+/** What a safe way asks of the goals, or that it asks nothing. Without goals there is nothing to say. */
+export function effectOnGoals(card: PurchaseCard, { t }: Pick<AppView, "t">): string | undefined {
+  if (card.pausedMonths > 0) return t("goalsPause", { n: card.pausedMonths });
+  if (card.goalMoneyUsed > 0) return t("goalMoneyUsed", { p: formatMoney(card.goalMoneyUsed) });
+  return card.goalDelays.length > 0 && card.goalDelays.every(({ days }) => days === 0) ? t("goalsKeep") : undefined;
+}
+
 export function optionDetail(card: PurchaseCard, price: number, view: Pick<AppView, "t" | "longDate">): string {
   const { t } = view;
   if (!card.safe) return t("falls");
