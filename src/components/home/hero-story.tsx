@@ -1,63 +1,107 @@
 "use client";
 
-import { animate, motion, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { formatDate, formatMoney, type Language } from "@/i18n";
+import coin from "../../../public/home/coin-face.webp";
+import coinTilt from "../../../public/home/coin-tilt.webp";
+import manWorried from "../../../public/home/man-worried.webp";
+import { sampleName } from "../app/sample-names";
 import type { AppView } from "../app/use-app";
-import { HeroPile, ramp } from "./hero-pile";
-import { signLifts } from "./reveal";
+import { PHONE_PRICE } from "./board-rows";
+import { FILMS, storyFacts, TAGS } from "./story";
 import "./hero-story.css";
 
-/**
- * The opening, in two beats: a man's money leaves his wallet, then the same money is stacked beside him.
- * Scrolling moves between them. With less motion, CSS shows both beats, him relieved and the stacks, still.
- *
- * Everything follows the spring, not the scroll value itself. Given the scroll value and plain ranges, Motion
- * hands opacity to the browser's scroll timeline, which runs it back to where it began after the last step.
- */
-export function HeroStory({ t }: { t: AppView["t"] }) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  // A little weight, and no overshoot, so the jumps of a mouse wheel don't show.
-  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.0005, skipInitialAnimation: true });
-  const spill = useMotionValue(0);
-  useEffect(() => {
-    let left = false;
-    let run: ReturnType<typeof animate> | undefined;
-    void signLifts.then(() => {
-      // The wait lets the sign clear the wallet, so the first coin is seen to leave it.
-      if (!left) run = animate(spill, 1, { delay: 0.25, duration: 1.2, ease: "linear" });
-    });
-    return () => {
-      left = true;
-      run?.stop();
-    };
-  }, [spill]);
-  // The first beat has gone before the second starts to show, so the two are never printed over each other.
-  const firstOpacity = useTransform(progress, (p) => 1 - ramp(p, 0.26, 0.4));
-  const firstY = useTransform(progress, (p) => -16 * ramp(p, 0.26, 0.4));
-  const secondOpacity = useTransform(progress, (p) => ramp(p, 0.43, 0.57));
-  const secondY = useTransform(progress, (p) => 16 * (1 - ramp(p, 0.43, 0.57)));
+interface Props {
+  t: AppView["t"];
+  language: Language;
+  /** Open the way to enter their own numbers. */
+  onTry: () => void;
+}
+
+/** The first screen: one person's question, his story, and the way to ask about your own money. */
+export function HeroStory({ t, language, onTry }: Props) {
+  const film = FILMS[language];
+  const video = useRef<HTMLVideoElement>(null);
+  const [scene, setScene] = useState<"picture" | "film" | "ended" | "words">("picture");
+
+  const watch = () => {
+    if (!film) return setScene("words");
+    // Drawn before this tap is over, because phones only play sound that a tap started.
+    flushSync(() => setScene("film"));
+    // If it is refused, the player's own play button is there.
+    video.current?.play().catch(() => {});
+  };
+  const label = t(film ? "heroWatch" : "heroRead");
 
   return (
-    <section ref={ref} className="hero">
-      <div className="hero-view">
-        <div className="hero-words">
-          <div className="hero-beats">
-            <motion.div className="hero-beat" style={{ opacity: firstOpacity, y: firstY }}>
-              <h1>{t("storyOneTitle")}</h1>
-              <p>{t("storyOneText")}</p>
-            </motion.div>
-            <motion.div className="hero-beat" style={{ opacity: secondOpacity, y: secondY }}>
-              <h2>{t("storyThreeTitle")}</h2>
-              <p>{t("storyThreeText")}</p>
-            </motion.div>
-          </div>
-          <a className="station-button" href="#station">{t("storySkip")}</a>
-        </div>
-        <div className="hero-scene" aria-hidden="true">
-          <HeroPile progress={progress} spill={spill} t={t} />
+    <section className="hero">
+      <div className="hero-words">
+        <h1>{t("heroTitle", { p: formatMoney(PHONE_PRICE) })}</h1>
+        <p>{t("heroLine")}</p>
+        <div className="hero-actions">
+          {scene === "picture" && (
+            <button type="button" className="station-button hero-watch" onClick={watch}>
+              {label}
+              {film && <small>{t("heroSeconds", { n: film.seconds })}</small>}
+            </button>
+          )}
+          <button type="button" className="hero-skip" onClick={onTry}>{t("heroSkip")}</button>
         </div>
       </div>
+
+      <div className="hero-stage" data-scene={scene}>
+        {scene === "picture" && (
+          <button type="button" className="hero-picture" aria-label={label} onClick={watch}>
+            <Image className="hero-coin" src={coin} alt="" sizes="96px" />
+            <Image className="hero-coin" src={coinTilt} alt="" sizes="96px" />
+            <Image className="hero-coin" src={coin} alt="" sizes="96px" />
+            <Image className="hero-man" src={manWorried} alt="" sizes="(max-width: 899px) 70vw, 420px" preload fetchPriority="high" />
+            <span className="hero-tags" aria-hidden="true">
+              {TAGS.map(({ name, amount }) => <span key={name}>{sampleName(name, language)} {formatMoney(amount)}</span>)}
+            </span>
+            <span className="hero-play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d={film ? "M7 3.500v17L21 12z" : "M4 6h16M4 12h16M4 18h10"} /></svg>
+              <span>{label}</span>
+            </span>
+          </button>
+        )}
+        {(scene === "film" || scene === "ended") && film && (
+          // Its captions are part of the picture, in the film's own language.
+          <video
+            key={film.src}
+            ref={video}
+            src={film.src}
+            controls={scene === "film"}
+            playsInline
+            preload="none"
+            aria-label={label}
+            onEnded={() => setScene("ended")}
+            onError={() => setScene("words")}
+          />
+        )}
+        {(scene === "ended" || scene === "words") && (
+          <div className="hero-after">
+            {scene === "words" && <Words t={t} language={language} />}
+            <button type="button" className="station-button" onClick={onTry}>{t("heroTry")}</button>
+            {scene === "ended" && <button type="button" className="hero-skip" onClick={watch}>{t("heroAgain")}</button>}
+          </div>
+        )}
+      </div>
     </section>
+  );
+}
+
+/** The same story to read, when there is no film to play. */
+function Words({ t, language }: Pick<Props, "t" | "language">) {
+  const { price, boughtOn, lowest, lowestOn, waitUntil } = storyFacts();
+  const day = (date: string) => formatDate(date, language);
+  // Keeps the minus sign on the same line as its amount.
+  const balance = formatMoney(lowest).replace("-", "-\u2060");
+  return (
+    <p role="status">
+      {t("heroStory", { p: formatMoney(price), d: day(boughtOn), a: balance, l: day(lowestOn), w: day(waitUntil) })}
+    </p>
   );
 }
