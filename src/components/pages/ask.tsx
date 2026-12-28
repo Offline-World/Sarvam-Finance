@@ -26,7 +26,7 @@ export function AskPage() {
   return (
     <>
       <WelcomePictures />
-      {view && <Ask view={view} />}
+      <Ask view={view} />
     </>
   );
 }

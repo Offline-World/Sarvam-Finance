@@ -18,7 +18,6 @@ const ADVANCE_STEP = 500;
 
 export function DispatchPage() {
   const view = useApp();
-  if (!view) return null;
   if (view.app.role === "business") return <Dispatch view={view} />;
   return (
     <div className="page stack">

@@ -21,10 +21,9 @@ export interface AppView {
   longDate: (date: ISODate) => string;
 }
 
-export function useApp(): AppView | null {
+export function useApp(): AppView {
   const saved = useAppState();
   return useMemo(() => {
-    if (!saved) return null;
     const { language } = saved;
     const app = shownApp(saved);
     const savedState = moneyState(saved);

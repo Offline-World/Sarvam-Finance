@@ -9,8 +9,7 @@ import { Numbers } from "../plan/numbers";
 import { PlanChoice } from "../plan/plan-choice";
 
 export function PlanPage() {
-  const view = useApp();
-  return view && <Plan view={view} />;
+  return <Plan view={useApp()} />;
 }
 
 /** One question, the ways to answer it, and the numbers it all comes from. */

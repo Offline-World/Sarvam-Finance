@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { translate } from "@/i18n";
 import { unlockPlayer } from "@/voice/player";
 import { Reveal } from "../home/reveal";
@@ -14,8 +14,13 @@ import { useApp, type AppView } from "../app/use-app";
 import { canTalk } from "../priya/can-talk";
 import { StationHero } from "../home/station-hero";
 
+const never = () => () => {};
+const useStarted = () => useSyncExternalStore(never, () => true, () => false);
+
 export function HomePage() {
-  const view = useApp();
+  const saved = useApp();
+  // The hero is drawn first and the station after it, so the 3D never holds up the first screen.
+  const view = useStarted() ? saved : null;
   const [editing, setEditing] = useState(false);
   const [talking, setTalking] = useState(false);
   const withPriya = view !== null && canTalk(view.app);

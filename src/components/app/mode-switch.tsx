@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import type { TextKey } from "@/i18n";
 import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
-import { hasOwnNumbers, switchRole } from "./store";
+import { switchRole, useOwnNumbers } from "./store";
 import { Button, Dialog } from "./ui";
 import type { AppView } from "./use-app";
 import "./mode-switch.css";
@@ -24,7 +24,10 @@ export function PersonIcon({ role, size = 24 }: { role: ShownRole; size?: number
 }
 
 /** The made-up person's name, or "My numbers" once that type holds the reader's own. */
-const nameOf = (role: ShownRole, t: AppView["t"]) => t(hasOwnNumbers(role) ? "myNumbers" : PEOPLE[role].person);
+function useNames(t: AppView["t"]) {
+  const isOwn = useOwnNumbers();
+  return { isOwn, nameOf: (role: ShownRole) => t(isOwn(role) ? "myNumbers" : PEOPLE[role].person) };
+}
 
 function useOpenRole() {
   const router = useRouter();
@@ -41,6 +44,7 @@ function useOpenRole() {
 export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const open = useOpenRole();
+  const { isOwn, nameOf } = useNames(t);
   const { role } = app;
   const now = PEOPLE[role];
   return (
@@ -50,7 +54,7 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
           <button key={one} type="button" aria-pressed={one === role} onClick={() => open(one)}>
             <PersonIcon role={one} />
             <span>
-              {nameOf(one, t)}
+              {nameOf(one)}
               <small>{t(PEOPLE[one].type)}</small>
             </span>
           </button>
@@ -60,12 +64,12 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
         type="button"
         className="mode-now"
         aria-haspopup="dialog"
-        aria-label={t("modeChange", { n: nameOf(role, t), k: t(now.type) })}
+        aria-label={t("modeChange", { n: nameOf(role), k: t(now.type) })}
         onClick={() => setChoosing(true)}
       >
         <PersonIcon role={role} size={22} />
         <span>
-          {nameOf(role, t)}
+          {nameOf(role)}
           <small>{t(now.type)}</small>
         </span>
         <HugeiconsIcon icon={ArrowDown01Icon} size={18} strokeWidth={2.5} aria-hidden="true" className="icon" />
@@ -92,9 +96,9 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
               >
                 <Image src={`/people/${one}.webp`} width={104} height={104} alt="" unoptimized />
                 <span>
-                  <b>{nameOf(one, t)}</b>
+                  <b>{nameOf(one)}</b>
                   <strong>{t(PEOPLE[one].type)}</strong>
-                  {!hasOwnNumbers(one) && <small>{t(PEOPLE[one].pay)}</small>}
+                  {!isOwn(one) && <small>{t(PEOPLE[one].pay)}</small>}
                 </span>
                 {one === role && <HugeiconsIcon icon={Tick02Icon} size={26} strokeWidth={3} aria-hidden="true" className="icon" />}
               </button>
@@ -118,9 +122,8 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
 /** The form asks about a salary and bills, so a shop only sees it once it holds its own numbers. */
 const canUseOwn = ({ role, mode }: AppView["app"]) => role !== "business" || mode === "own";
 
-/** The black strip under the sign: whose money this is, and that it is made up. It is there from the start, so nothing moves. */
-export function ModeStrip({ view, onOwn }: { view: AppView | null; onOwn: () => void }) {
-  if (!view) return <div className="mode-strip" />;
+/** The black strip under the sign: whose money this is, and that it is made up. */
+export function ModeStrip({ view, onOwn }: { view: AppView; onOwn: () => void }) {
   const { app, state, t, date } = view;
   const own = app.mode === "own";
   const now = PEOPLE[app.role];

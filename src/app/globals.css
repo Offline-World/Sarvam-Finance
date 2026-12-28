@@ -802,26 +802,9 @@ dialog::backdrop {
   }
 }
 
-/* While saved numbers are read: a board with nothing on it yet. It waits, so a quick start doesn't flash. */
-.flap-wait {
-  display: grid;
-  gap: 8px;
-  max-width: 900px;
-  padding: 16px;
-  border-radius: 4px;
-  background: var(--board);
-  animation: flap-wait 0.2s 0.3s ease-out both;
-}
-
-.flap-wait i {
-  height: 48px;
-  background: var(--flap);
-}
-
-@keyframes flap-wait {
-  from {
-    opacity: 0;
-  }
+/* Set before the first paint for someone with saved numbers, until theirs are on the page. */
+[data-returning] .shell :is(.mode-row, .mode-now, .mode-strip, #content, .horizon) {
+  visibility: hidden;
 }
 
 .page-links {
@@ -856,10 +839,6 @@ dialog::backdrop {
 
 :is(h1, .verdict) + .lead {
   margin-top: 14px;
-}
-
-.placeholder {
-  height: 60svh;
 }
 
 .bottom {
@@ -990,6 +969,13 @@ dialog::backdrop {
   /* The dot on the last month reaches past the edge of the page. */
   overflow-x: clip;
   --ac-fade: var(--accent-soft);
+}
+
+/* The server draws the phone's graph. The taller one has its room from the start. */
+@media (min-width: 700px) {
+  .overview > .year {
+    min-height: 430px;
+  }
 }
 
 .year-minimum {

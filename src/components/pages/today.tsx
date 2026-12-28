@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { formatMoney } from "@/i18n";
 import { forecast } from "@/lib/money/forecast";
 import { forecastSaving } from "@/lib/money/goals";
@@ -37,7 +37,7 @@ function firstMonth({ entries }: AppState, { today, recurring, habits, dated = [
 export function TodayPage() {
   const view = useApp();
   // A new starting day also starts the calendar again.
-  return view && <Today key={view.state.today} view={view} />;
+  return <Today key={view.state.today} view={view} />;
 }
 
 function Today({ view }: { view: AppView }) {
@@ -97,6 +97,13 @@ function Today({ view }: { view: AppView }) {
   );
 }
 
+const phone = () => matchMedia("(max-width: 699px)");
+const watchPhone = (changed: () => void) => {
+  const media = phone();
+  media.addEventListener("change", changed);
+  return () => media.removeEventListener("change", changed);
+};
+
 /** What's free today, in front of the year ahead. */
 function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forecast> }) {
   const { state, t, date, longDate } = view;
@@ -107,7 +114,7 @@ function Overview({ view, days }: { view: AppView; days: ReturnType<typeof forec
   const peak = Math.max(...lows.map((day) => day.low));
   const tucked = lows.slice(0, TUCK_MONTHS).every((day) => day.low < peak * TUCK_BELOW);
   const minimum = formatMoney(state.minimumBalance);
-  const [height] = useState(() => (matchMedia("(max-width: 699px)").matches ? 200 : 330));
+  const height = useSyncExternalStore(watchPhone, () => (phone().matches ? 200 : 330), () => 200);
 
   return (
     <div className={`overview ${tucked ? "is-tucked" : ""}`}>

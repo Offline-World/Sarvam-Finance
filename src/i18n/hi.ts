@@ -874,7 +874,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   modeMadeUpShort: "बनाए हुए आँकड़े",
   modeOwn: "आपके अपने आँकड़े।",
   modeOwnSaved: "सिर्फ़ इसी ब्राउज़र में सेव हैं।",
-  modeChange: "किसके पैसे: {n}, {k}। बदलें",
+  modeChange: "किसके पैसे: {n} {k}। बदलें",
   modeNote: "ये तीनों लोग काल्पनिक हैं। आपके अपने आँकड़े सिर्फ़ इसी ब्राउज़र में सेव होते हैं।",
   close: "बंद करें",
 

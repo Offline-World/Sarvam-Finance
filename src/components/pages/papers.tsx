@@ -40,7 +40,6 @@ export function PapersPage() {
   const [trouble, setTrouble] = useState<{ file: File; kind: FileKind; why: Trouble } | null>(null);
   const work = useRef<AbortController | null>(null);
   const files = useFiles();
-  if (!view) return null;
   const { app, t } = view;
   const paperOpen = app.papers.find((paper) => paper.id === openId);
   const businessOpen = app.businessPapers.find((paper) => paper.id === openId);

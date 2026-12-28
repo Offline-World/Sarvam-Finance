@@ -874,7 +874,7 @@ export const te: Partial<Record<TextKey, string>> = {
   modeMadeUpShort: "కల్పిత లెక్కలు",
   modeOwn: "మీ సొంత లెక్కలు.",
   modeOwnSaved: "ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి.",
-  modeChange: "ఎవరి డబ్బు: {n}, {k}. మార్చండి",
+  modeChange: "ఎవరి డబ్బు: {n} {k}. మార్చండి",
   modeNote: "ఈ ముగ్గురూ కల్పిత వ్యక్తులు. మీ సొంత లెక్కలు ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి.",
   close: "మూసేయండి",
 

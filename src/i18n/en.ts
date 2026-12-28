@@ -875,7 +875,7 @@ export const en = {
   modeMadeUpShort: "Made-up numbers",
   modeOwn: "Your own numbers.",
   modeOwnSaved: "Saved only in this browser.",
-  modeChange: "Whose money: {n}, {k}. Change",
+  modeChange: "Whose money: {n} {k}. Change",
   modeNote: "These three people are made up. Your own numbers are saved only in this browser.",
   close: "Close",
 

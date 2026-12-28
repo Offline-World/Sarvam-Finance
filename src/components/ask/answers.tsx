@@ -29,7 +29,6 @@ import { answerClarify, type Understood } from "./understand";
 
 export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unknown">["ask"]; retry: () => void }) {
   const view = useApp();
-  if (!view) return null;
   const { result } = turn;
   // The question keeps the numbers it was asked with. Their names follow the page's language.
   const shown = view.app.mode === "sample" ? { ...turn, state: withSampleNames(turn.state, view.language) } : turn;

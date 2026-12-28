@@ -5,7 +5,6 @@ import { useApp } from "../app/use-app";
 
 export function SavingsPage() {
   const view = useApp();
-  if (!view) return null;
   return (
     <div className="page">
       <div className="page-head">

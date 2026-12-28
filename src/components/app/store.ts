@@ -267,7 +267,28 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
+/** What the server draws. A first visit has nothing saved and starts from exactly this, so the page never changes under it. */
+const FIRST_VISIT = sampleApp("me", "en");
+
+/** Whether this browser remembered something before the page opened. Read once: what is saved later is already on the page. */
+let returning: boolean | null = null;
+function isReturning(): boolean {
+  if (returning === null)
+    try {
+      returning = [ROLE_KEY, ...SHOWN_ROLES.map(keyFor)].some((key) => localStorage.getItem(key) !== null);
+    } catch {
+      returning = false;
+    }
+  return returning;
+}
+
+/** False on the server and during the first render. */
+export function useReturning(): boolean {
+  return useSyncExternalStore(subscribe, isReturning, () => false);
+}
+
 function current(): AppState {
+  if (!app && !isReturning()) app = FIRST_VISIT;
   if (!app) open(lastRole());
   return app!;
 }
@@ -278,9 +299,9 @@ function open(role: ShownRole) {
   unreadable = loaded.unreadable;
 }
 
-/** Null on the server and during the first render, because the numbers live in the browser. */
-export function useAppState(): AppState | null {
-  return useSyncExternalStore(subscribe, current, () => null);
+/** The first visit's sample on the server and during the first render, because the numbers live in the browser. */
+export function useAppState(): AppState {
+  return useSyncExternalStore(subscribe, current, () => FIRST_VISIT);
 }
 
 /** Something saved in this browser that couldn't be used, so the page can say so. */
@@ -298,6 +319,16 @@ export function useStorageTrouble(): StorageTrouble | null {
 /** Whether a role shows the person's own numbers, whether or not it is the one that is open. */
 export function hasOwnNumbers(role: ShownRole): boolean {
   return (role === current().role ? current() : load(role).state).mode === "own";
+}
+
+/** The same as a question to ask while drawing. The server knows of none. */
+export function useOwnNumbers(): (role: ShownRole) => boolean {
+  const own = useSyncExternalStore(
+    subscribe,
+    () => SHOWN_ROLES.filter(hasOwnNumbers).join(" "),
+    () => "",
+  );
+  return (role) => own.split(" ").includes(role);
 }
 
 /** Open another role's numbers, and remember the choice. The language stays the same. */
