@@ -153,11 +153,11 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
             {/* The numbers have an answer of their own, and it goes first. */}
             {long && safe !== undefined && <h2 className="verdict">{view.t(safe ? "safe" : "notSafe")}</h2>}
             <p className={long ? "in-words" : "verdict"} lang={reply.language}>{together(reply.text)}</p>
+            {/* Not in her bubble: the words are here, so it would hold nothing else. */}
+            {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}
           </>
         }
-      >
-        {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}
-      </Frame>
+      />
       {reply.asks && <p className="muted">{view.t("orType")}</p>}
       {picture && <AnswerPicture picture={picture} turn={turn} view={view} />}
     </div>

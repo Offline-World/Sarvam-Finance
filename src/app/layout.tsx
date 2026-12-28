@@ -15,10 +15,16 @@ export const metadata: Metadata = {
 // The on-screen keyboard shrinks the page, so the question box stays above it.
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
+/** The server draws the sample. Someone with saved numbers waits for theirs, and never sees the sample as if it were theirs. */
+const hideSample = `try{if(Object.keys(localStorage).some(k=>k.startsWith("sarvam-finance")))document.documentElement.dataset.returning=""}catch{}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: hideSample }} />
+        {children}
+      </body>
     </html>
   );
 }

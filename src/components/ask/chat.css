@@ -1036,14 +1036,10 @@ html:not([lang="en"]) .composer-speak {
 
 @media (min-width: 1000px) {
   .turn {
-    --hall: clamp(300px, 26vw, 440px);
+    --hall: clamp(300px, 26vw, 560px);
     position: relative;
     min-height: var(--view);
     padding: 26px clamp(24px, 3.4vw, 72px) 40px calc(var(--hall) + clamp(24px, 3vw, 60px));
-  }
-
-  .turn > * {
-    max-width: 1240px;
   }
 
   .question {
@@ -1240,5 +1236,55 @@ html:not([lang="en"]) .composer-speak {
 @media (max-height: 559px) and (min-width: 1000px) {
   .composer {
     bottom: 0;
+  }
+}
+
+/* Letters in Hindi and Telugu are wider, and one long word has nowhere to break. */
+.outcome > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+html:not([lang="en"]) .outcome-amount {
+  font-size: clamp(1.75rem, 2.2vw, 2.5rem);
+  line-height: 1.2;
+}
+
+/* On a wide screen the graph takes one side, and the other ways and the workings the other. */
+@media (min-width: 1700px) {
+  .answer-body:has(> .card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: repeat(12, auto) 1fr;
+    align-items: start;
+  }
+
+  .answer-body:has(> .card) > * {
+    grid-column: 2;
+  }
+
+  .answer-body:has(> .card) > :is(.said, .outcomes, .muted) {
+    grid-column: 1 / -1;
+  }
+
+  .answer-body:has(> .card) > .card {
+    grid-column: 1;
+    grid-row: 3 / -1;
+  }
+
+  .answer-body:has(> .card):has(> .muted) > .card {
+    grid-row: 4 / -1;
+  }
+
+  .answer-body:has(> .card) > .said {
+    grid-row: 1;
+  }
+
+  .answer-body:has(> .card) > .outcomes {
+    grid-row: 2;
+  }
+
+  .answer-body:has(> .card) > .muted {
+    grid-row: 3;
   }
 }

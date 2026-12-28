@@ -52,7 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
-  // Their own numbers are on the page now, so it can be seen. See the script in the app's layout.
+  // Their own numbers are on the page now, so it can be seen. See the script in the root layout.
   useEffect(() => {
     delete document.documentElement.dataset.returning;
   }, []);
