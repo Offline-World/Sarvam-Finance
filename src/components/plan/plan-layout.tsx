@@ -1,44 +1,56 @@
+import Image from "next/image";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import type { TextKey } from "@/i18n";
+import type { ISODate } from "@/lib/money/dates";
 import type { PlanChange } from "@/lib/money/plans";
+import { CoinFlag } from "../app/coin-flag";
 import { update } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { acceptPlan } from "./accept";
-import { PlanLine, PlanScale, type LineMark, type LineScale } from "./plan-line";
-import "../dispatch/dispatch.css";
-import "./plan-choice.css";
+import { DateLine, type LineScale, type Stop } from "./date-line";
+import "./plan.css";
 
-export interface PlanRow {
+export interface Way {
   id: string;
   name: string;
-  details: string[];
-  /** Late, short or unsafe. */
-  trouble: string[];
-  marks: LineMark[];
+  /** What it changes, in a few words. */
+  change: string;
+  safe: boolean;
+  /** "Every goal in time", or what goes wrong. */
+  status: string;
+}
+
+export interface Fact {
+  name: string;
+  value: string;
+  note?: string;
 }
 
 interface Props {
   view: AppView;
   title: string;
-  help: string;
-  rows: PlanRow[];
+  /** The problem in figures. */
+  lead: string;
+  /** Why Priya picks what she picks. */
+  priya: string;
+  ways: Way[];
   chosen: string;
+  /** Only a way that differs from today's plan gets her tag. */
+  suggested: string;
   onPick: (id: string | null) => void;
-  scale: LineScale;
-  legend: { letter: string; name: string }[];
-  /** What the upright lines are, when their dates don't say it. */
-  tickName?: string;
-  /** One sentence for screen readers after each choice. */
-  say: string;
-  /** The big figure and what goes with it. */
-  result: ReactNode;
-  board: ReactNode;
-  /** What "Make this my plan" saves. Without it, nothing here can be saved. */
+  line: { stops: Stop[]; scale: LineScale; dateName: (date: ISODate) => string };
+  safe: boolean;
+  /** The big line in the green or red panel. */
+  big: string;
+  sub: string;
+  facts: Fact[];
+  /** What still has to happen, under the outcome. */
+  need?: ReactNode;
+  /** What "Make this my plan" saves. */
   change?: PlanChange;
-  /** Under the button. */
-  after?: ReactNode;
+  /** For numbers that aren't saved here: the button that goes on from this page. */
+  next?: { label: string; note: string; onPress: () => void };
 }
 
 /** The plan on screen: the one picked, or the one suggested until then. */
@@ -48,144 +60,118 @@ export function usePick<P extends { id: string }>({ plans, suggested }: { plans:
   return [plan, pick] as const;
 }
 
-/** Pick a line, see what it does, and keep it with one press. */
-export function PlanLayout({ view: { t }, title, help, rows, chosen, onPick, scale, legend, tickName, say, result, board, change, after }: Props) {
+/** The question and Priya's reason, side by side on a computer. */
+export function PlanHead({ view: { t }, title, lead, priya }: Pick<Props, "view" | "title" | "lead" | "priya">) {
+  return (
+    <>
+      <div className="plan-head">
+        <h1>{title}</h1>
+        {lead && <p className="lead">{lead}</p>}
+      </div>
+      <div className="plan-priya">
+        <p>
+          <span className="visually-hidden">{t("priyaName")}: </span>
+          {priya}
+        </p>
+        <Image src="/priya/listen.webp" width={278} height={400} alt="" loading="eager" unoptimized />
+      </div>
+    </>
+  );
+}
+
+/** Pick a way, see its dates and what it does, and keep it with one press. */
+export function PlanLayout({ view, title, lead, priya, ways, chosen, suggested, onPick, line, safe, big, sub, facts, need, change, next }: Props) {
+  const { t } = view;
   const group = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
-  const keep = (plan: PlanChange) => {
+  const press = () => {
+    if (next) return next.onPress();
+    if (!change) return;
     flushSync(() => {
-      update((draft) => acceptPlan(draft, plan), t("planKept"));
+      update((draft) => acceptPlan(draft, change), t("planKept"));
       onPick(null);
     });
-    // The button is gone now, so the keyboard goes on from the line that was kept.
-    group.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    // The button is gone now, so the keyboard goes on from the way that was kept, or from the result when it is the only one.
+    const kept = group.current?.querySelector<HTMLInputElement>("input:checked");
+    (kept ?? heading.current)?.focus({ preventScroll: true });
   };
+  const action = next ?? (change && chosen !== "now" ? { label: t("planKeep"), note: t("planUntilPress") } : null);
   return (
     <section id="choice" className="plan-choice">
-      <div>
-        <h1>{title}</h1>
-        <p className="lead">{help}</p>
-      </div>
-      <div className="plan-room">
-        <div className="plan-ways">
-          <h2 id={`${id}-ways`} className="visually-hidden">{t("planWays")}</h2>
-          <PlanScale scale={scale} />
-          <div ref={group} role="radiogroup" aria-labelledby={`${id}-ways`} className="plan-rows">
-            {rows.map((row) => (
-              <label key={row.id} className="plan-row">
-                <input
-                  type="radio"
-                  name={`${id}-plan`}
-                  checked={row.id === chosen}
-                  onChange={() => onPick(row.id)}
-                  aria-labelledby={`${id}-${row.id}`}
-                  aria-describedby={`${id}-${row.id}-more`}
-                />
-                <span className="plan-words">
-                  <span id={`${id}-${row.id}`} className="plan-name">
-                    {row.name}
-                    {row.id === "now" && change && <span className="plan-yours">{t("planYours")}</span>}
-                  </span>
-                  <span id={`${id}-${row.id}-more`}>
-                    {row.details.map((detail) => (
-                      <span key={detail}>{detail}</span>
-                    ))}
-                    {row.trouble.map((trouble) => (
-                      <span key={trouble} className="plan-trouble">
-                        <Icon name="unsafe" size={16} /> {trouble}
-                      </span>
-                    ))}
-                  </span>
+      <PlanHead view={view} title={title} lead={lead} priya={priya} />
+      {ways.length > 1 && (
+        <div ref={group} role="radiogroup" aria-label={t("planWays")} className="ways">
+          {ways.map((way) => (
+            <label key={way.id} className="way">
+              <input
+                type="radio"
+                className="visually-hidden"
+                name={`${id}-plan`}
+                checked={way.id === chosen}
+                onChange={() => onPick(way.id)}
+                aria-labelledby={`${id}-${way.id}`}
+                aria-describedby={`${id}-${way.id}-more`}
+              />
+              <span id={`${id}-${way.id}`} className="way-name">
+                <span>{way.name}</span>
+                {way.id === "now" && <small>{t("planToday")}</small>}
+                {way.id === suggested && way.id !== "now" && <small data-pick>{t("planPriyaPick")}</small>}
+              </span>
+              <span id={`${id}-${way.id}-more`}>
+                <span className="way-change">
+                  {way.change}
+                  <span className="visually-hidden">. </span>
                 </span>
-                <PlanLine scale={scale} marks={row.marks} />
-              </label>
-            ))}
-          </div>
-          <ul className="plan-legend" aria-hidden="true">
-            {legend.map(({ letter, name }) => (
-              <li key={letter}>
-                <b>{letter}</b> {name}
-              </li>
-            ))}
-            {tickName && (
-              <li>
-                <i /> {tickName}
-              </li>
-            )}
-          </ul>
-        </div>
-        <div className="plan-result">
-          <p className="visually-hidden" role="status">
-            {say}
-          </p>
-          {result}
-          {change && chosen !== "now" && (
-            <>
-              <Button look="main" onClick={() => keep(change)}>
-                {t("planKeep")}
-              </Button>
-              <p className="muted">{t("tryingNote")}</p>
-            </>
-          )}
-          {after}
-        </div>
-        <div className="plan-board">{board}</div>
-      </div>
-    </section>
-  );
-}
-
-/** A figure for the chosen plan, and what it is now when that differs. */
-export function PlanFacts({ items }: { items: { name: string; value: string; note?: string | false }[] }) {
-  return (
-    <dl className="plan-facts">
-      {items.map(({ name, value, note }) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>
-            {value}
-            {note && <small>{note}</small>}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-export type BoardTone = "today" | "clears" | "onTime" | "tooLow";
-
-/** The plain black board, for rows that aren't in Dispatch. */
-export function PlanBoard({ t, caption, about, rows }: {
-  t: AppView["t"];
-  caption: string;
-  /** What the second column holds. */
-  about: TextKey;
-  rows: { id: string; when: string; name: string; amount: string; status: string; tone: BoardTone }[];
-}) {
-  return (
-    <div className="dispatch-board">
-      <table>
-        <caption className="visually-hidden">{caption}</caption>
-        <thead>
-          <tr>
-            {(["boardDate", about, "boardRupees", "boardStatus"] as const).map((key) => (
-              <th key={key} scope="col">
-                {t(key)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.id} data-status={row.tone}>
-              <td>{row.when}</td>
-              <th scope="row">{row.name}</th>
-              <td>{row.amount}</td>
-              <td>{row.status}</td>
-            </tr>
+                <span className="way-status" data-safe={way.safe}>
+                  <Icon name={way.safe ? "safe" : "unsafe"} size={18} /> {way.status}
+                </span>
+              </span>
+            </label>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </div>
+      )}
+      <DateLine {...line} t={t} />
+      <div className="plan-result" data-safe={safe}>
+        <p className="visually-hidden" role="status">
+          {`${big}. ${sub}`}
+        </p>
+        <CoinFlag safe={safe} size={168} />
+        <div className="plan-outcome">
+          <h2 ref={heading} tabIndex={-1}>{big}</h2>
+          {sub && <p>{sub}</p>}
+          {need}
+          {action ? (
+            <div className="plan-act">
+              <Button look="main" onClick={press}>
+                {action.label}
+                <Icon name="next" size={22} />
+              </Button>
+              <p className="small">{action.note}</p>
+            </div>
+          ) : (
+            <p className="small">{t("planIsToday")}</p>
+          )}
+        </div>
+        <dl className="plan-facts">
+          {facts.map(({ name, value, note }) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+              {note && <dd>{note}</dd>}
+            </div>
+          ))}
+        </dl>
+      </div>
+      {/* On phones the button waits above the menu until the reader gets to the end of this part. */}
+      {action && (
+        <div className="plan-bar">
+          <Button look="main" onClick={press}>
+            {action.label}
+          </Button>
+          <p className="small">{action.note}</p>
+        </div>
+      )}
+    </section>
   );
 }
