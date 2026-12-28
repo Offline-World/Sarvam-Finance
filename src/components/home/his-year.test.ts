@@ -10,9 +10,8 @@ const low = (year: typeof buys, date: string) => year.lows[daysBetween(HIM.today
 
 describe("what happens on a day of his year", () => {
   it("is what his plan says", () => {
-    expect(moves("2026-12-26")).toEqual([["trainPhone", -40_000]]);
     expect(moves("2027-01-01")).toEqual([["ownSalary", 65_000]]);
-    expect(moves("2027-01-02")).toEqual([["trainSavings", -15_000]]);
+    expect(moves("2027-01-02")).toEqual([["trainPhone", -40_000], ["trainSavings", -15_000]]);
     expect(moves("2027-01-03")).toEqual([["billRent", -16_000], ["trainParents", -8_000]]);
     expect(moves("2027-01-05")).toEqual([["trainBike", -4_200]]);
   });
@@ -20,9 +19,10 @@ describe("what happens on a day of his year", () => {
     expect(moves("2027-01-04")).toEqual([]);
     expect(dailySpending(HIM)).toBe(460);
   });
-  it("has the phone on 2 October if he waits, and not today", () => {
-    expect(waits.phoneOn).toBe("2027-10-02");
-    expect(moves("2026-12-26", waits.phoneOn)).toEqual([]);
+  it("has the phone on 2 January, or on 2 October if he waits, and never today", () => {
+    expect([buys.phoneOn, waits.phoneOn]).toEqual(["2027-01-02", "2027-10-02"]);
+    expect(moves("2026-12-26")).toEqual([]);
+    expect(moves("2027-01-02", waits.phoneOn)).toEqual([["trainSavings", -15_000]]);
     expect(moves("2027-10-02", waits.phoneOn)).toEqual([["trainPhone", -40_000], ["trainSavings", -15_000]]);
   });
   it("accounts for every rupee of the balance, in both years", () => {
@@ -41,17 +41,17 @@ describe("his two years", () => {
   it("run for 365 days, to 25 December", () => {
     expect([buys.lows.length, waits.lows.length, dateOf(LAST)]).toEqual([365, 365, "2027-12-25"]);
   });
-  it("have 188 days below his minimum if he buys today, and none if he waits", () => {
-    expect([buys.below, waits.below]).toEqual([188, 0]);
+  it("have 181 days below his minimum if he buys on 2 January, and none if he waits", () => {
+    expect([buys.below, waits.below]).toEqual([181, 0]);
   });
   it("leave him this much on the first days", () => {
     const dates = ["2026-12-26", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-05"];
-    expect(dates.map((date) => low(buys, date))).toEqual([-22_000, -24_760, 24_780, 320, -4_800]);
+    expect(dates.map((date) => low(buys, date))).toEqual([18_000, 15_240, 24_780, 320, -4_800]);
     expect(dates.map((date) => low(waits, date))).toEqual([18_000, 15_240, 64_780, 40_320, 35_200]);
   });
   it("are tightest just before a salary", () => {
     const tightest = ({ lows }: typeof buys) => [addDays(HIM.today, lowestDay(lows)), Math.min(...lows)];
-    expect(tightest(buys)).toEqual(["2027-01-01", -24_760]);
+    expect(tightest(buys)).toEqual(["2027-02-01", -21_820]);
     expect(tightest(waits)).toEqual(["2027-11-01", 7_400]);
   });
 });
