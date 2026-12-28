@@ -13,7 +13,8 @@ import {
 } from "next/font/google";
 
 /** One family, Anek, for English and the ten Indian scripts. The Indian ones load only when used. */
-const latin = Anek_Latin({ variable: "--font-latin", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
+// latin-ext has the rupee sign. `subsets` only says what is preloaded: every other one still loads when a letter needs it.
+const latin = Anek_Latin({ variable: "--font-latin", subsets: ["latin", "latin-ext"] });
 const devanagari = Anek_Devanagari({
   variable: "--font-devanagari",
   subsets: ["devanagari"],
@@ -33,7 +34,8 @@ const gurmukhi = Anek_Gurmukhi({ variable: "--font-gurmukhi", subsets: ["gurmukh
 const odia = Anek_Odia({ variable: "--font-odia", subsets: ["oriya"], preload: false });
 
 /** The station's sign and board lettering. */
-const display = Khand({ variable: "--font-display", subsets: ["latin", "devanagari"], weight: ["600", "700"] });
+// Only the Latin is preloaded, so English pages don't fetch the Devanagari. Hindi titles still load it.
+const display = Khand({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700"] });
 
 export const fontVariables = [
   display,
