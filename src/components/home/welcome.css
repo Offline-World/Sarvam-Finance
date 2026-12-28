@@ -1,6 +1,6 @@
 /* The first screen: Priya on the yellow sign, what she says in a speech bubble, and what to do next. */
 
-.welcome {
+.hello {
   /* The height of the home page header, which lies over the top of this screen. */
   --bar: 80px;
   box-sizing: border-box;
@@ -16,7 +16,7 @@
   color: #111111;
 }
 
-.welcome-priya {
+.hello-priya {
   display: grid;
   /* She stands on the bottom edge. When she is too tall for the screen, her legs go below it instead of her head above it. */
   align-items: safe end;
@@ -26,13 +26,13 @@
   height: min(calc(92svh - 112px), 740px);
 }
 
-.welcome-priya img {
+.hello-priya img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.welcome-words {
+.hello-words {
   position: relative;
   align-self: center;
   box-sizing: border-box;
@@ -45,7 +45,7 @@
 }
 
 /* The bubble's point, towards her face. */
-.welcome-words::before {
+.hello-words::before {
   position: absolute;
   top: 84px;
   left: -20px;
@@ -58,7 +58,7 @@
   transform: rotate(45deg);
 }
 
-.welcome h1 {
+.hello h1 {
   margin: 0;
   font-family: var(--display);
   font-size: clamp(2.5rem, 1.2rem + 3.6vw, 5rem);
@@ -66,38 +66,38 @@
   line-height: 1.05;
 }
 
-.welcome h1:not(:lang(en)) {
+.hello h1:not(:lang(en)) {
   font-size: clamp(2rem, 1.1rem + 2.6vw, 3.75rem);
   line-height: 1.3;
 }
 
-.welcome-words > p {
+.hello-words > p {
   max-width: 48ch;
   margin: 14px 0 0;
   font-size: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
   line-height: 1.5;
 }
 
-.welcome-ways {
+.hello-ways {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 26px;
 }
 
-.welcome-ways .station-button {
+.hello-ways .station-button {
   gap: 10px;
   min-height: 58px;
   background: #ffc80a;
   color: #111111;
 }
 
-.welcome-ways .welcome-main {
+.hello-ways .hello-main {
   background: #111111;
   color: #ffc80a;
 }
 
-.welcome-hear {
+.hello-hear {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -115,13 +115,13 @@
 }
 
 /* Srishanth with an empty wallet, and what his money goes on. */
-.welcome-him {
+.hello-him {
   position: relative;
   align-self: end;
   height: min(calc(92svh - 130px), 680px);
 }
 
-.welcome-man {
+.hello-man {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -132,36 +132,36 @@
   object-position: left bottom;
 }
 
-.welcome-coin {
+.hello-coin {
   position: absolute;
   top: 2%;
   right: 0;
   width: 26%;
   height: auto;
-  animation: welcome-hang 3.2s ease-in-out infinite alternate;
+  animation: hello-hang 3.2s ease-in-out infinite alternate;
 }
 
-.welcome-coin:nth-child(2) {
+.hello-coin:nth-child(2) {
   top: 21%;
   right: 24%;
   width: 16%;
   animation-duration: 2.7s;
 }
 
-.welcome-coin:nth-child(3) {
+.hello-coin:nth-child(3) {
   top: 31%;
   right: 2%;
   width: 19%;
   animation-duration: 3.9s;
 }
 
-@keyframes welcome-hang {
+@keyframes hello-hang {
   to {
     translate: 0 -10%;
   }
 }
 
-.welcome-tags {
+.hello-tags {
   position: absolute;
   right: 0;
   bottom: 24px;
@@ -170,7 +170,7 @@
   gap: 8px;
 }
 
-.welcome-tags > span {
+.hello-tags > span {
   padding: 6px 12px;
   border-radius: 2px;
   background: #161616;
@@ -183,58 +183,58 @@
 
 /* A large screen, where the same sizes would leave most of the sign empty. */
 @media (min-width: 1700px) {
-  .welcome-priya {
+  .hello-priya {
     width: min(100%, 540px);
     height: min(calc(92svh - 112px), 860px);
   }
 
-  .welcome {
+  .hello {
     min-height: min(92svh, 980px);
   }
 
-  .welcome-him {
+  .hello-him {
     height: min(calc(92svh - 130px), 820px);
   }
 
-  .welcome-words {
+  .hello-words {
     max-width: none;
     padding: clamp(48px, 2.8vw, 72px);
   }
 
-  .welcome h1 {
+  .hello h1 {
     font-size: clamp(5rem, 4.2vw, 6.5rem);
   }
 
-  .welcome-words > p {
+  .hello-words > p {
     max-width: 44ch;
     font-size: clamp(1.75rem, 1.4vw, 2.25rem);
   }
 
-  .welcome-ways .station-button {
+  .hello-ways .station-button {
     min-height: 72px;
     padding-inline: 34px;
     font-size: 1.625rem;
   }
 
-  .welcome-hear {
+  .hello-hear {
     margin-top: 16px;
     font-size: 1.375rem;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-priya img {
-    animation: welcome-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  .hello-priya img {
+    animation: hello-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-coin {
+  .hello-coin {
     animation: none;
   }
 }
 
-@keyframes welcome-up {
+@keyframes hello-up {
   from {
     transform: translateY(40%);
   }
@@ -242,41 +242,41 @@
 
 /* No room for three side by side: he stands under what she says. */
 @media (max-width: 1099px) {
-  .welcome {
+  .hello {
     grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.5fr);
     row-gap: 0;
     min-height: 0;
   }
 
-  .welcome-priya {
+  .hello-priya {
     height: 460px;
   }
 
-  .welcome-words {
+  .hello-words {
     margin-bottom: 24px;
   }
 
-  .welcome-him {
+  .hello-him {
     grid-column: 1 / -1;
     justify-self: center;
     width: min(100%, 460px);
     height: 300px;
   }
 
-  .welcome-man {
+  .hello-man {
     left: 6%;
   }
 
-  .welcome-coin {
+  .hello-coin {
     width: 15%;
   }
 
-  .welcome-coin:nth-child(2) {
+  .hello-coin:nth-child(2) {
     right: 19%;
     width: 9%;
   }
 
-  .welcome-coin:nth-child(3) {
+  .hello-coin:nth-child(3) {
     right: 32%;
     width: 11%;
     top: 6%;
@@ -284,7 +284,7 @@
 }
 
 @media (max-width: 759px) {
-  .welcome {
+  .hello {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     align-content: start;
@@ -292,30 +292,30 @@
     padding: calc(var(--bar) + 12px) var(--side) 0;
   }
 
-  .welcome-priya {
+  .hello-priya {
     justify-self: center;
     width: 190px;
     height: 200px;
     overflow: hidden;
   }
 
-  .welcome-words {
+  .hello-words {
     margin: 0;
     padding: 20px;
   }
 
-  .welcome-him {
+  .hello-him {
     height: 230px;
     margin-top: 20px;
   }
 
-  .welcome-words::before {
+  .hello-words::before {
     top: -20px;
     left: calc(50% - 16px);
     border-width: 4px 0 0 4px;
   }
 
-  .welcome-ways .station-button {
+  .hello-ways .station-button {
     flex: 1 1 100%;
     min-height: 54px;
   }

@@ -44,7 +44,7 @@ export function useGreeting(t: AppView["t"], language: Language) {
       words = setInterval(() => {
         count += 1;
         // Read now, because the saved language is known only after the page has started.
-        const all = document.querySelectorAll(".welcome .priya-word").length;
+        const all = document.querySelectorAll(".hello .priya-word").length;
         setSilent((now) => (now === Infinity || count >= all ? Infinity : count));
         if (count >= all) clearInterval(words);
       }, WORD_MS);

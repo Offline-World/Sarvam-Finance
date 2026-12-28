@@ -30,15 +30,15 @@ export function Welcome({ t, language, greeting, onStart, onWatch, onShow }: Pro
     <Spoken text={text} saying={greeting.words === Infinity ? null : { texts: [text], index: 0, words: greeting.words - before }} />
   );
   return (
-    <section className="welcome">
-      <div className="welcome-priya">
+    <section className="hello">
+      <div className="hello-priya">
         <PriyaPicture name="hello" sizes="(min-width: 1100px) 300px, 40vw" first />
       </div>
-      <div className="welcome-words">
+      <div className="hello-words">
         <h1>{said(hi, 0)}</h1>
         <p>{said(line, wordsOf(hi).length)}</p>
-        <div className="welcome-ways">
-          <button type="button" className="station-button welcome-main" onClick={onStart}>
+        <div className="hello-ways">
+          <button type="button" className="station-button hello-main" onClick={onStart}>
             {t("guideStart")}
           </button>
           <button type="button" className="station-button" onClick={onWatch}>
@@ -47,16 +47,16 @@ export function Welcome({ t, language, greeting, onStart, onWatch, onShow }: Pro
           </button>
           <button type="button" className="station-button" onClick={onShow}>{t("guideShow")}</button>
         </div>
-        <button type="button" className="welcome-hear" onClick={greeting.hear}>
+        <button type="button" className="hello-hear" onClick={greeting.hear}>
           <Icon name="listen" size={24} /> {t("guideHear")}
         </button>
       </div>
-      <div className="welcome-him" aria-hidden="true">
-        <Image className="welcome-coin" src={coin} alt="" sizes="96px" />
-        <Image className="welcome-coin" src={coinTilt} alt="" sizes="96px" />
-        <Image className="welcome-coin" src={coin} alt="" sizes="96px" />
-        <Image className="welcome-man" src={manWorried} alt="" sizes="(max-width: 1099px) 200px, 24vw" />
-        <span className="welcome-tags">
+      <div className="hello-him" aria-hidden="true">
+        <Image className="hello-coin" src={coin} alt="" sizes="96px" />
+        <Image className="hello-coin" src={coinTilt} alt="" sizes="96px" />
+        <Image className="hello-coin" src={coin} alt="" sizes="96px" />
+        <Image className="hello-man" src={manWorried} alt="" sizes="(max-width: 1099px) 200px, 24vw" />
+        <span className="hello-tags">
           {TAGS.map(({ name, amount }) => <span key={name}>{sampleName(name, language)} {formatMoney(amount)}</span>)}
         </span>
       </div>

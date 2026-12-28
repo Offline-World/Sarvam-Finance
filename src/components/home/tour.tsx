@@ -13,7 +13,7 @@ const STOPS: { part: string; text: TextKey; line: Line }[] = [
   { part: ".doors", text: "guidePeople", line: "guide-people" },
   { part: ".dates", text: "guideDates", line: "guide-dates" },
   { part: ".languages", text: "guideLanguages", line: "guide-languages" },
-  { part: ".welcome", text: "guideEnd", line: "guide-end" },
+  { part: ".hello", text: "guideEnd", line: "guide-end" },
 ];
 
 /** Priya goes down the page with someone, one part at a time, and ends by offering to start. */

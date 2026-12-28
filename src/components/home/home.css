@@ -59,7 +59,7 @@ html .home.station {
 }
 
 /* The opening starts behind the header, so the two make one screen. A storage notice above it pushes it down. */
-.home .welcome:first-child {
+.home .hello:first-child {
   margin-top: -80px;
 }
 

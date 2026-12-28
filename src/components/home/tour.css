@@ -101,7 +101,7 @@
   scroll-margin-top: 0;
 }
 
-.home [data-toured]:not(.welcome) .home-title {
+.home [data-toured]:not(.hello) .home-title {
   text-decoration: underline;
   text-decoration-color: #ffc80a;
   text-decoration-thickness: 0.14em;
