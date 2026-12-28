@@ -114,6 +114,16 @@
   cursor: pointer;
 }
 
+/* The browser keeps her silent until the first tap, so the way to hear her stands out. */
+.hello-hear[data-waiting] {
+  margin-top: 16px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffc80a;
+  text-decoration: none;
+}
+
 /* Srishanth with an empty wallet, and what his money goes on. */
 .hello-him {
   position: relative;
@@ -223,6 +233,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hello-hear[data-waiting] .icon {
+    animation: hello-sound 1.2s ease-in-out infinite alternate;
+  }
+
   .hello-priya img {
     animation: hello-up 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.1);
   }
@@ -231,6 +245,12 @@
 @media (prefers-reduced-motion: reduce) {
   .hello-coin {
     animation: none;
+  }
+}
+
+@keyframes hello-sound {
+  to {
+    scale: 1.25;
   }
 }
 

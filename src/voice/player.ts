@@ -30,6 +30,12 @@ export function unlockPlayer(): void {
   audio.play().catch(() => {});
 }
 
+/** Whether the browser plays sound now. Most wait for a tap on the page first, unless the person has allowed sound for this site. */
+export async function canPlaySound(): Promise<boolean> {
+  if (navigator.userActivation?.hasBeenActive) return true;
+  return new Audio(SILENCE).play().then(() => true, () => false);
+}
+
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
 export const playAnswer = (turnId: string, speech: string) => play(turnId, (signal) => fetchAnswer(speech, signal));
 

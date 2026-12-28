@@ -47,7 +47,7 @@ export function Welcome({ t, language, greeting, onStart, onWatch, onShow }: Pro
           </button>
           <button type="button" className="station-button" onClick={onShow}>{t("guideShow")}</button>
         </div>
-        <button type="button" className="hello-hear" onClick={greeting.hear}>
+        <button type="button" className="hello-hear" data-waiting={greeting.waiting || undefined} onClick={greeting.hear}>
           <Icon name="listen" size={24} /> {t("guideHear")}
         </button>
       </div>

@@ -1,61 +1,91 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Language } from "@/i18n";
+import { canPlaySound } from "@/voice/player";
 import type { AppView } from "../app/use-app";
 import { useVoice } from "../priya/use-voice";
 import { signLifts } from "./reveal";
 
-/** Set once she has said hello, for as long as the tab is open. */
-const GREETED = "pennyflow-welcomed";
+/** Set once she has said hello aloud, or someone has moved on, for as long as the tab is open. */
+const GREETED = "pennyflow-said-hello";
 /** How fast her words come when the browser won't play sound. */
 const WORD_MS = 280;
+/** A tap on one of these already does something else. */
+const CONTROLS = "a, button, input, select, summary, video, dialog, [role]";
 
 /**
- * Priya's hello on the home page. Her words appear as she says them. Browsers play sound only after a tap somewhere
- * on the site, so on a first visit the words come at the pace she speaks, silently, until "Hear Priya" is pressed.
+ * Priya speaks first: her hello starts as soon as the opening sign lifts, and her words appear as she says them.
+ * Most browsers play no sound before the first tap. There the words come silently at the pace she speaks,
+ * and she says them aloud at the first tap on the page that isn't on a button, or once a language is chosen.
  */
 export function useGreeting(t: AppView["t"], language: Language) {
-  const { say, saying, speaking, stop: hush } = useVoice(language);
+  const { say, saying, stop: hush } = useVoice(language);
   /** How far the silent words are. Infinity when they have all come, or when the voice leads. */
   const [silent, setSilent] = useState(Infinity);
+  /** She has something to say, and the browser hasn't let her yet. */
+  const [waiting, setWaiting] = useState(false);
+  const words = useRef<ReturnType<typeof setInterval>>(undefined);
 
-  const hear = () => {
+  const settle = () => {
+    clearInterval(words.current);
+    sessionStorage.setItem(GREETED, "1");
+    setWaiting(false);
     setSilent(Infinity);
+  };
+  const hear = () => {
+    settle();
     void say("guide-hi", `${t("guideHi")} ${t("guideLine")}`);
   };
   /** All her words are on the page from here on. */
   const stop = () => {
-    setSilent(Infinity);
+    settle();
     hush();
   };
+  const begin = useEffectEvent(hear);
 
   useEffect(() => {
     if (sessionStorage.getItem(GREETED)) return;
     let here = true;
-    let words: ReturnType<typeof setInterval> | undefined;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Under the opening sign, so nobody sees them go.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!still) setSilent(0);
-    void signLifts.then(() => {
-      if (!here) return;
-      sessionStorage.setItem(GREETED, "1");
+    void signLifts.then(canPlaySound).then((can) => {
+      if (!here || sessionStorage.getItem(GREETED)) return;
+      if (can) return begin();
+      setWaiting(true);
       if (still) return;
       let count = 0;
-      words = setInterval(() => {
+      words.current = setInterval(() => {
         count += 1;
         // Read now, because the saved language is known only after the page has started.
         const all = document.querySelectorAll(".hello .priya-word").length;
-        setSilent((now) => (now === Infinity || count >= all ? Infinity : count));
-        if (count >= all) clearInterval(words);
+        setSilent(count >= all ? Infinity : count);
+        if (count >= all) clearInterval(words.current);
       }, WORD_MS);
     });
     return () => {
       here = false;
-      clearInterval(words);
+      clearInterval(words.current);
     };
   }, []);
 
-  return { words: saying?.words ?? silent, speaking, hear, stop };
+  useEffect(() => {
+    if (!waiting) return;
+    const tapped = ({ target }: MouseEvent) => {
+      if (target instanceof Element && !target.closest(CONTROLS)) begin();
+    };
+    addEventListener("click", tapped);
+    return () => removeEventListener("click", tapped);
+  }, [waiting]);
+  // Choosing a language is a tap too, and she then says hello in it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (waiting && navigator.userActivation?.hasBeenActive) begin();
+    // Only when the language changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
+
+  return { words: saying?.words ?? silent, waiting, hear, stop };
 }
 
 export type Greeting = ReturnType<typeof useGreeting>;
