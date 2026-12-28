@@ -10,6 +10,7 @@ import { OwnNumbers } from "./own-numbers";
 import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useStorageTrouble, useToast } from "./store";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
+import { ModeStrip, ModeSwitch } from "./mode-switch";
 import { useApp } from "./use-app";
 
 type MenuItem = { page: TextKey; icon: IconName };
@@ -57,11 +58,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
   const label = (page: TextKey) => view?.t(page) ?? "";
 
-  const numbers = view && (
-    <Button look="link" onClick={() => setEditing(true)}>
-      {view.t(view.app.mode === "sample" ? "sampleData" : "myNumbers")}
-    </Button>
-  );
+  const openOwn = () => setEditing(true);
 
   return (
     <div className="shell">
@@ -79,17 +76,18 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="top-tools">
-          {numbers}
+          {view && <ModeSwitch view={view} onOwn={openOwn} />}
           <LanguagePicker align="right" />
         </div>
       </header>
+      <ModeStrip view={view} onOwn={openOwn} />
       <main id="content">
         {!view && <Loading />}
         <StorageNotice />
         {asks ? <BalanceQuestion key={view.app.role} view={view} today={today} /> : children}
-        {path !== "/ask" && (
+        {/* Not while the numbers are being read: it would be pushed down as the page appears. */}
+        {view && path !== "/ask" && (
           <footer className="page-links">
-            {numbers}
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </footer>

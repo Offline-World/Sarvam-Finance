@@ -500,10 +500,10 @@ export const en = {
   roleKeep: "Use these",
 
   // Step 6
-  dispatch: "Dispatch",
+  dispatch: "Pay everyone",
   dispatchTitle: "Can I pay everyone?",
   dispatchHelp: "See what is due, what is held up, and what changes if someone pays late.",
-  dispatchOther: "Dispatch is for a shop. Your numbers here stay as they are.",
+  dispatchOther: "Pay everyone is for a shop. Your numbers here stay as they are.",
   dispatchOpen: "Open the shop",
   boardCaption: "The next payments in and out",
   boardDate: "Date",
@@ -553,9 +553,9 @@ export const en = {
   homeMe: "Srishanth",
   homeDelivery: "Ravi",
   homeBusiness: "Lakshmi",
-  homeTypeMe: "Salary",
+  homeTypeMe: "Monthly salary",
   homeTypeDelivery: "Delivery rider",
-  homeTypeBusiness: "Shop",
+  homeTypeBusiness: "Shop owner",
   homeAskMe: "Where is my money going?",
   homeAskDelivery: "What if this week is slow?",
   homeAskBusiness: "Can I pay everyone Friday?",
@@ -576,7 +576,7 @@ export const en = {
   homeSeeYear: "See your whole year",
   hearExample: "Hear an example",
   hearExampleNote: "An example, recorded earlier",
-  homeOpenDispatch: "Open Friday dispatch",
+  homeOpenDispatch: "See Friday’s payments",
   homeTightNote: "That is {date}, with your numbers.",
   heroTitle: "Can Srishanth afford a {p} phone?",
   heroLine: "PennyFlow checks every day of his year before he pays. Then it can check yours.",
@@ -660,7 +660,7 @@ export const en = {
   bizDeletedHeld: "Paper deleted. Order {n} is on hold until it has another one.",
   bizChangeHeld: "Order {n} is on hold until you confirm this paper again.",
   bizChange: "Change it",
-  bizSeeOrder: "Open Dispatch",
+  bizSeeOrder: "Open Pay everyone",
 
   // Step 16: payout statement
   filePayout: "Weekly payout",
@@ -769,7 +769,7 @@ export const en = {
   planFreeUsual: "Free to spend today, in a usual week",
   planAskLender: "Ask your lender first. They may charge for it.",
   planPayTitle: "A plan for {d}’s payments",
-  planPayHelp: "Compare ways to pay everyone. Nothing is saved here. To try one, open Dispatch.",
+  planPayHelp: "Compare ways to pay everyone. Nothing is saved here. To try one, open Pay everyone.",
   planParts: "{n} in two parts",
   planAfter: "{n} after {b}",
   planPays: "{a} on {d}",
@@ -819,7 +819,7 @@ export const en = {
   tryingPaid: "{n} paid on {d}.",
   tryingPay: "{n}: {a}.",
   fileTicked: "You have it, no file",
-  fileTickedHelp: "{n}: Dispatch says you have this paper. There’s no file of it here yet.",
+  fileTickedHelp: "{n}: Pay everyone says you have this paper. There’s no file of it here yet.",
   picOnlyIf: "This only works once {n} is released. Still missing: {p}.",
 
   // Priya
@@ -892,6 +892,20 @@ export const en = {
   priyaNewBill: "New bill",
   priyaAloudWhat: "What would you like to change? For example, say, my salary is now fifty thousand.",
   priyaAloudMuch: "What is the new amount?",
+
+  // Whose money is on the page, in the header
+  modeTitle: "Whose money?",
+  modeOf: "{n}’s money.",
+  modeMe: "Paid on the 1st of every month.",
+  modeDelivery: "Paid every Monday.",
+  modeBusiness: "Pays staff and suppliers.",
+  modeMadeUp: "Made-up numbers for {d}.",
+  modeMadeUpShort: "Made-up numbers",
+  modeOwn: "Your own numbers.",
+  modeOwnSaved: "Saved only in this browser.",
+  modeChange: "Whose money: {n}, {k}. Change",
+  modeNote: "These three people are made up. Your own numbers are saved only in this browser.",
+  close: "Close",
 } as const;
 
 export type TextKey = keyof typeof en;

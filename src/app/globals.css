@@ -758,8 +758,7 @@ dialog::backdrop {
   gap: 22px;
 }
 
-.main-menu,
-.top-tools .button {
+.main-menu {
   display: none;
 }
 
@@ -940,11 +939,6 @@ dialog::backdrop {
     margin: 0 auto 0 clamp(16px, 2.4vw, 56px);
   }
 
-  .top-tools .button {
-    display: inline-flex;
-  }
-
-  .page-links > .button,
   .bottom {
     display: none;
   }

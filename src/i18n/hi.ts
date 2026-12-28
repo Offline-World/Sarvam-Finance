@@ -117,10 +117,10 @@ export const hi: Partial<Record<TextKey, string>> = {
   roleKeep: "यही रखें",
 
   // Step 6
-  dispatch: "डिस्पैच",
+  dispatch: "भुगतान",
   dispatchTitle: "क्या सबको पैसे दे पाएँगे?",
   dispatchHelp: "देखें कि क्या देना है, क्या अटका है, और कोई देर से दे तो क्या बदलेगा।",
-  dispatchOther: "डिस्पैच दुकान के लिए है। यहाँ के आपके आँकड़े वैसे ही रहेंगे।",
+  dispatchOther: "“भुगतान” दुकान के लिए है। यहाँ के आपके आँकड़े वैसे ही रहेंगे।",
   dispatchOpen: "दुकान खोलें",
   boardCaption: "आने और जाने वाले अगले पेमेंट",
   boardDate: "तारीख",
@@ -561,9 +561,9 @@ export const hi: Partial<Record<TextKey, string>> = {
   homeMe: "श्रीशांत",
   homeDelivery: "रवि",
   homeBusiness: "लक्ष्मी",
-  homeTypeMe: "सैलरी",
+  homeTypeMe: "महीने की सैलरी",
   homeTypeDelivery: "डिलीवरी राइडर",
-  homeTypeBusiness: "दुकान",
+  homeTypeBusiness: "दुकान मालिक",
   homeAskMe: "मेरा पैसा कहाँ जा रहा है?",
   homeAskDelivery: "इस हफ़्ते कम काम मिला तो?",
   homeAskBusiness: "क्या शुक्रवार को सबको पैसे दे पाऊँगा?",
@@ -582,7 +582,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   homeSeeYear: "पूरे साल का हिसाब देखें",
   hearExample: "एक उदाहरण सुनें",
   hearExampleNote: "उदाहरण, पहले से रिकॉर्ड किया हुआ",
-  homeOpenDispatch: "शुक्रवार का डिस्पैच खोलें",
+  homeOpenDispatch: "शुक्रवार के भुगतान देखें",
   homeTightNote: "आपके आँकड़ों के हिसाब से वह दिन {date} है।",
   heroTitle: "क्या श्रीशांत {p} का फ़ोन खरीद सकते हैं?",
   heroLine: "पैसे देने से पहले PennyFlow उनके साल का हर दिन देखता है। फिर आपका भी देख सकता है।",
@@ -672,7 +672,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   bizDeletedHeld: "काग़ज़ हटा दिया। दूसरा काग़ज़ मिलने तक ऑर्डर {n} अटका रहेगा।",
   bizChangeHeld: "जब तक आप इस काग़ज़ को दोबारा पक्का नहीं करते, ऑर्डर {n} अटका रहेगा।",
   bizChange: "बदलें",
-  bizSeeOrder: "डिस्पैच खोलें",
+  bizSeeOrder: "भुगतान खोलें",
 
   // Step 16: payout statement
   filePayout: "साप्ताहिक पेआउट",
@@ -768,7 +768,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   planFreeUsual: "आम हफ़्ते में आज खर्च कर सकते हैं",
   planAskLender: "पहले लोन देने वाले से पूछें। वे इसके पैसे ले सकते हैं।",
   planPayTitle: "{d} के पेमेंट का प्लान",
-  planPayHelp: "सबको पैसे देने के तरीके मिलाकर देखें। यहाँ कुछ सेव नहीं होता। आज़माने के लिए डिस्पैच खोलें।",
+  planPayHelp: "सबको पैसे देने के तरीके मिलाकर देखें। यहाँ कुछ सेव नहीं होता। आज़माने के लिए “भुगतान” खोलें।",
   planParts: "{n} दो हिस्सों में",
   planAfter: "{b} के बाद {n}",
   planPays: "{d} को {a}",
@@ -818,7 +818,7 @@ export const hi: Partial<Record<TextKey, string>> = {
   tryingPaid: "{n} का पैसा {d} को मिला।",
   tryingPay: "{n}: {a}।",
   fileTicked: "आपके पास है, फ़ाइल नहीं",
-  fileTickedHelp: "{n}: डिस्पैच के हिसाब से यह कागज़ आपके पास है। यहाँ इसकी फ़ाइल अभी नहीं है।",
+  fileTickedHelp: "{n}: “भुगतान” के हिसाब से यह कागज़ आपके पास है। यहाँ इसकी फ़ाइल अभी नहीं है।",
   picOnlyIf: "यह तभी होगा जब {n} का पैसा रुका न रहे। अभी नहीं मिला: {p}।",
 
   // Priya
@@ -891,4 +891,18 @@ export const hi: Partial<Record<TextKey, string>> = {
   priyaNewBill: "नया बिल",
   priyaAloudWhat: "क्या बदलना है? जैसे कहें, सैलरी पचास हज़ार हो गई।",
   priyaAloudMuch: "अब वह कितना है?",
+
+  // Whose money is on the page, in the header
+  modeTitle: "किसके पैसे?",
+  modeOf: "{n} के पैसे।",
+  modeMe: "हर महीने की 1 तारीख को सैलरी।",
+  modeDelivery: "हर सोमवार को पैसे मिलते हैं।",
+  modeBusiness: "स्टाफ़ और सप्लायर को पैसे देने होते हैं।",
+  modeMadeUp: "{d} के बनाए हुए आँकड़े।",
+  modeMadeUpShort: "बनाए हुए आँकड़े",
+  modeOwn: "आपके अपने आँकड़े।",
+  modeOwnSaved: "सिर्फ़ इसी ब्राउज़र में सेव हैं।",
+  modeChange: "किसके पैसे: {n}, {k}। बदलें",
+  modeNote: "ये तीनों लोग काल्पनिक हैं। आपके अपने आँकड़े सिर्फ़ इसी ब्राउज़र में सेव होते हैं।",
+  close: "बंद करें",
 };
