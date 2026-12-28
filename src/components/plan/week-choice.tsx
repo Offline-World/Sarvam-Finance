@@ -1,132 +1,135 @@
-import { formatMoney, type TextKey } from "@/i18n";
+import { formatMoney } from "@/i18n";
 import { monthlyDates } from "@/lib/money/dates";
 import type { SlowWeekPlan, SlowWeekPlans } from "@/lib/money/week-plans";
-import { BigAmount, Safety } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { boardMoves, type MoveStatus } from "../home/board-rows";
-import { lettersFor } from "./plan-line";
-import { PlanBoard, PlanFacts, PlanLayout, usePick, type BoardTone } from "./plan-layout";
-
-const BOARD_ROWS = 6;
-
-/** The words and colour for each row. A payment asked about never appears here, so "best" is only another safe one. */
-const statuses: Record<MoveStatus, [TextKey, BoardTone]> = {
-  today: ["boardToday", "today"],
-  onTime: ["boardOnTime", "onTime"],
-  tight: ["boardTight", "onTime"],
-  tooLow: ["boardTooLow", "tooLow"],
-  held: ["boardHeld", "tooLow"],
-  best: ["boardOnTime", "onTime"],
-};
+import type { Stop } from "./date-line";
+import { PlanLayout, usePick } from "./plan-layout";
+import { say, wordsFor } from "./words";
 
 /** How the bills still get paid if this week brings in less. */
 export function WeekChoice({ view, found }: { view: AppView; found: SlowWeekPlans }) {
   const { t, date, state } = view;
+  const { today } = state;
   const { plans, through } = found;
+  const { short, the, start, nth, day } = wordsFor(view);
   const [plan, pick] = usePick(found);
   const now = plans[0];
-  const bills = state.recurring.filter((bill) => bill.direction === "out");
-  const letters = lettersFor(bills.map(({ name }) => name));
-  const shortDate = (day: string) => date(day, { day: "numeric", month: "short" });
-  // All of it is a few weeks away, so the year would only add length.
-  const dayName = (day: string) => date(day, { day: "numeric", month: "long" });
+  const canChoose = plans.length > 1;
+  const minimum = formatMoney(state.minimumBalance);
+
+  const paysIn = (one: SlowWeekPlan) =>
+    (one.slowState.dated ?? [])
+      .filter((item) => item.direction === "in" && !item.held && item.date > today && item.date <= through)
+      .toSorted((a, b) => a.date.localeCompare(b.date));
+
+  /** The bill that has to move, with the pay it is waiting for when that comes in between. */
+  const moving = plans.find(({ moved }) => moved);
+  const move = moving?.moved;
+  const movingId = moving?.change.billDay?.id;
+  const oldDays = move ? monthlyDates(today, through, move.from) : [];
+  const out = oldDays.findLast((one) => one <= now.tightest.date);
+  const to = move && out && monthlyDates(today, through, move.to).find((one) => one > out);
+  const pay = out && to && paysIn(now).find((one) => one.date >= out && one.date < to)?.date;
+
+  const priya = () => {
+    if (move && pay) return t("planSayMove", { n: start(the(move.name)), d: day(out), p: day(pay), e: day(to) });
+    if (move) return t("planSayMoveDay", { n: the(move.name), a: nth(move.to), b: nth(move.from) });
+    return now.safe ? t("planSlowBest") : t("planSayNeed", { a: formatMoney(now.tightest.short) });
+  };
 
   const nameOf = ({ id, moved }: SlowWeekPlan) => {
     if (id === "now") return t("planNow");
-    if (!moved) return t("planCushion");
-    return t(id === "cushion" ? "planAfterPaydayCushion" : "planAfterPayday", { n: moved.name });
+    if (id === "cushion") return t(moved ? "planAndAside" : "planCushion");
+    return t(pay ? "planPayAfter" : "planPayLater", { n: the(moved!.name) });
   };
-  const rows = plans.map((one) => {
-    const { moved, cushion, tightest } = one;
-    const left = t(tightest.left < 0 ? "planBelowOn" : "planLeftOn", {
-      a: formatMoney(Math.abs(tightest.left)),
-      d: dayName(tightest.date),
-    });
-    return {
-      id: one.id,
-      name: nameOf(one),
-      details: [
-        ...(moved ? [t("planBillDay", { n: moved.to, b: moved.from })] : []),
-        ...(cushion ? [t("planAside", { a: formatMoney(cushion.monthly), n: cushion.day })] : []),
-        ...(one.safe ? [left] : []),
-      ],
-      trouble: one.safe ? [] : [left],
-      marks: one.state.recurring.flatMap((bill) => {
-        const at = bills.findIndex(({ id }) => id === bill.id);
-        return at < 0
-          ? []
-          : monthlyDates(state.today, bill.endsOn && bill.endsOn < through ? bill.endsOn : through, bill.day)
-              .map((day) => ({ id: `${bill.id}-${day}`, date: day, letter: letters[at] }));
+  const changeOf = ({ id, moved, cushion }: SlowWeekPlan) => {
+    if (cushion) return t("planAsideOn", { a: formatMoney(cushion.monthly), n: nth(cushion.day) });
+    if (id === "now") return move ? t("planBillOn", { n: start(short(move.name)), d: nth(move.from) }) : t("planUsualDays");
+    return t("planDayNot", { a: nth(moved!.to), b: nth(moved!.from) });
+  };
+  const leftOn = ({ tightest: { left, date: on } }: SlowWeekPlan) =>
+    t(left < 0 ? "planBelowOn" : "planLeftOn", { a: formatMoney(Math.abs(left)), d: day(on) });
+
+  const stopsIn = (one: SlowWeekPlan): Stop[] => [
+    ...paysIn(one).map((item, i): Stop => ({
+      id: item.id,
+      name: `+${formatMoney(item.amount)}`,
+      when: t(i === 0 ? "planPaySlow" : "planPayOn", { d: day(item.date) }),
+      date: item.date,
+      side: "above",
+    })),
+    ...one.state.recurring
+      .filter((bill) => bill.direction === "out")
+      .flatMap((bill) => {
+        const isMoved = bill.id === one.change.billDay?.id;
+        const early = one.id === "now" && bill.id === movingId;
+        const until = bill.endsOn && bill.endsOn < through ? bill.endsOn : through;
+        return monthlyDates(today, until, bill.day).map((on): Stop => ({
+          id: `${bill.id}-${on}`,
+          name: `${start(short(bill.name))} ${formatMoney(bill.amount)}`,
+          when: early ? t("planStopEarly", { d: day(on) }) : day(on),
+          date: on,
+          side: "below",
+          trouble: early,
+          chosen: isMoved,
+          was: isMoved ? oldDays.findLast((old) => old < on) : undefined,
+        }));
       }),
-    };
-  });
+    ...(one.cushion
+      ? monthlyDates(today, through, one.cushion.day).map((on): Stop => ({
+          id: `aside-${on}`,
+          name: t("planAsideStop", { a: formatMoney(one.cushion!.monthly) }),
+          when: day(on),
+          date: on,
+          side: "below",
+          chosen: true,
+        }))
+      : []),
+  ];
 
   const { tightest, safe, moved, cushion } = plan;
-  const minimum = formatMoney(state.minimumBalance);
-  const verdict = safe ? t("safe") : t("dayShort", { a: formatMoney(tightest.short), m: minimum });
+  const free = formatMoney(plan.freeToday);
   return (
     <PlanLayout
       view={view}
-      title={t("planSlowTitle")}
-      help={t("planSlowHelp", { a: formatMoney(found.slowPay), b: formatMoney(found.usualPay) })}
-      rows={rows}
+      title={t("planSlowAsk")}
+      lead={say(
+        t("planLeadSlow", { a: formatMoney(found.slowPay), b: formatMoney(found.usualPay) }),
+        canChoose && t(now.safe ? "planPickWay" : "planPickSafe"),
+      )}
+      priya={priya()}
+      ways={plans.map((one) => ({
+        id: one.id,
+        name: nameOf(one),
+        change: changeOf(one),
+        safe: one.safe,
+        status: one.safe ? t("planLowestDay", { a: formatMoney(one.tightest.left) }) : leftOn(one),
+      }))}
       chosen={plan.id}
+      suggested={found.suggested}
       onPick={pick}
-      scale={{
-        from: state.today,
-        to: through,
-        ticks: (state.dated ?? [])
-          .filter((item) => item.direction === "in" && !item.held && item.date > state.today && item.date <= through)
-          .map((item) => ({ date: item.date, label: shortDate(item.date) })),
-      }}
-      legend={bills.map(({ name }, i) => ({ letter: letters[i], name }))}
-      tickName={t("planPayday")}
-      say={[dayName(tightest.date), formatMoney(tightest.left), verdict].join(", ")}
+      line={{ stops: stopsIn(plan), scale: { from: today, to: through }, dateName: day }}
+      safe={safe}
+      big={safe ? t("planLowest", { a: formatMoney(tightest.left) }) : leftOn(plan)}
+      sub={safe
+        ? say(
+            t("planThatIs", { d: day(tightest.date) }),
+            t("planKeepsMin", { m: minimum }),
+            cushion?.fullOn && t("planAsideBy", { a: formatMoney(cushion.target), d: date(cushion.fullOn) }),
+          )
+        : t("dayShort", { a: formatMoney(tightest.short), m: minimum })}
+      facts={[
+        {
+          name: t("planFreeUsual"),
+          value: free,
+          note: plan.id === "now" ? undefined
+            : plan.freeToday === now.freeToday ? t("noChange") : t("planNowIs", { a: formatMoney(now.freeToday) }),
+        },
+        moved
+          ? { name: t("planLenderFirst"), value: t("planLenderFee") }
+          : { name: t("minShort"), value: minimum },
+      ]}
       change={plan.change}
-      result={
-        <>
-          <div>
-            <p className="plan-about">{t("homeSlowLabel")}</p>
-            <BigAmount amount={tightest.left} />
-            <p>{dayName(tightest.date)}</p>
-            {safe ? <Safety safe t={t} /> : <p className="error">{verdict}</p>}
-          </div>
-          <PlanFacts
-            items={[
-              {
-                name: t("planFreeUsual"),
-                value: formatMoney(plan.freeToday),
-                note: plan.freeToday !== now.freeToday && t("planAsNow", { a: formatMoney(now.freeToday) }),
-              },
-              ...(cushion ? [{ name: t("planCushionFull", { a: formatMoney(cushion.target) }), value: date(cushion.fullOn) }] : []),
-            ]}
-          />
-          {moved && <p className="note">{t("planAskLender")}</p>}
-        </>
-      }
-      after={
-        plan.id === "now" && (safe
-          ? <p>{t("planSlowBest")}</p>
-          : plans.length === 1 && <p>{t("picNeeds", { a: formatMoney(tightest.short) })}</p>)
-      }
-      board={
-        <PlanBoard
-          t={t}
-          caption={t("planSlowBoard")}
-          about="boardMoney"
-          rows={boardMoves(plan.slowState, BOARD_ROWS).map((move) => {
-            const [status, tone] = statuses[move.status];
-            return {
-              id: move.id,
-              when: shortDate(move.date),
-              name: move.name ?? t("boardInBank"),
-              amount: formatMoney(move.amount),
-              status: t(status),
-              tone,
-            };
-          })}
-        />
-      }
     />
   );
 }

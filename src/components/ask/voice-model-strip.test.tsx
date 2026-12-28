@@ -7,10 +7,10 @@ const render = (phase: VoicePhase) => renderToStaticMarkup(<VoiceModelStrip phas
 
 describe("voice model strip", () => {
   it.each([
-    ["writing", "Saaras"],
-    ["understanding", "DeepSeek"],
+    ["writing", "Sarvam Saaras"],
+    ["understanding", "DeepSeek on Sarvam"],
     ["calculating", "our engine"],
-    ["speaking", "Bulbul"],
+    ["speaking", "Sarvam Bulbul"],
   ] as const)("highlights only the step for %s", (phase, name) => {
     const html = render(phase);
     const active = html.split('<li aria-current="step">');

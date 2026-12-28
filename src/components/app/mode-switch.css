@@ -208,6 +208,11 @@ dialog:has(> .mode-sheet) {
   .mode-strip .button {
     min-height: 34px;
   }
+
+  /* The button above already says the name. */
+  .mode-strip b:not(:only-child) {
+    display: none;
+  }
 }
 
 @media (max-width: 899px) {

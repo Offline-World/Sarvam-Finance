@@ -216,14 +216,8 @@ dialog:has(> .priya) {
   color: #6fe08f;
 }
 
-.priya-start {
-  margin-bottom: 24px;
-  display: grid;
-  gap: 14px;
-}
-
-.priya-start h2 {
-  margin: 0;
+.priya-start img {
+  border-radius: 50%;
 }
 
 @media (max-width: 759px) {

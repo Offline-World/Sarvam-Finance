@@ -883,7 +883,17 @@ dialog::backdrop {
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
+}
+
+/* "Pay everyone" has to fit in a fifth of the screen. */
+@media (max-width: 479px) {
+  .bottom a {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
 }
 
 .bottom [aria-current] {
@@ -1702,95 +1712,6 @@ dialog::backdrop {
   margin-top: 14px;
 }
 
-/* Plan */
-
-.plan > nav {
-  display: none;
-}
-
-.minimum {
-  display: grid;
-  justify-items: center;
-  gap: 24px clamp(32px, 4vw, 80px);
-}
-
-.plan-parts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-.dial-result {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 48px;
-}
-
-.dial-result dt {
-  color: var(--muted);
-  font-size: 16px;
-}
-
-.dial-result dd {
-  font-family: var(--display);
-  font-size: 34px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.dial-result .safety {
-  font-size: 20px;
-}
-
-.plan-part {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px clamp(32px, 4vw, 80px);
-}
-
-.plan-part > :first-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.plan-part h2 {
-  font-size: clamp(1.75rem, 1.5rem + 0.7vw, 2.25rem);
-}
-
-@media (min-width: 900px) {
-  .minimum {
-    grid-template-columns: 220px minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .plan-part {
-    grid-template-columns: 240px minmax(0, 1fr);
-  }
-
-  .plan-part > :first-child {
-    display: grid;
-    justify-items: start;
-    align-content: start;
-  }
-}
-
-@media (min-width: 1300px) {
-  .plan {
-    display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 64px);
-  }
-
-  .plan > nav {
-    position: sticky;
-    top: 40px;
-    display: flex;
-    align-self: start;
-  }
-}
-
 /* The question, its answer and what to do next, then the year itself. */
 
 .home-foot {
@@ -1989,16 +1910,6 @@ body .context-meter__remaining {
   color: var(--ink);
 }
 
-body .line-sidebar__label::after {
-  position: absolute;
-  inset: -12px -20px;
-  content: "";
-}
-
-body .line-sidebar__label[aria-current] {
-  font-weight: 600;
-}
-
 body .glide-select {
   --gs-font: 16px;
 }
@@ -2042,21 +1953,6 @@ body .thought-line__head::before {
   position: absolute;
   inset: -12px 0;
   content: "";
-}
-
-body .comet-dial {
-  margin: 4px 0 -18px;
-}
-
-body .comet-dial__figure {
-  font-family: var(--display);
-  font-size: 1.15em;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-body .comet-dial__ring:focus-visible {
-  outline: 3px solid var(--focus);
 }
 
 @media (prefers-reduced-motion: reduce) {

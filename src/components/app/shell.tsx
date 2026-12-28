@@ -62,7 +62,8 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
-      {view && path !== "/today" && <Horizon view={view} />}
+      {/* Today has the readable one, and Plan has its own line of dates. */}
+      {view && path !== "/today" && path !== "/plan" && <Horizon view={view} />}
       <a className="skip" href="#content">
         {view?.t("skip") ?? "Skip to content"}
       </a>
