@@ -49,16 +49,13 @@ dialog:has(> .priya) {
   position: relative;
   display: grid;
   place-items: center;
-  width: 108px;
-  height: 108px;
-  border-radius: 50%;
-  background: #111111;
+  width: 160px;
+  height: 160px;
 }
 
 .priya-face img {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
 }
 
 .priya-face[data-speaking]::after {
@@ -232,8 +229,9 @@ dialog:has(> .priya) {
   min-height: 5.6em;
 }
 
-.priya-start img {
-  border-radius: 50%;
+.priya-start > button img {
+  width: 40px;
+  height: 40px;
 }
 
 @media (max-width: 759px) {
@@ -247,9 +245,8 @@ dialog:has(> .priya) {
   }
 
   .priya-face:not([data-small]) {
-    width: 76px;
-    height: 76px;
-    font-size: 1.25rem;
+    width: 96px;
+    height: 96px;
   }
 
   .priya-heard {

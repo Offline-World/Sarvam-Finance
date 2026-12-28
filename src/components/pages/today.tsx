@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -22,6 +21,7 @@ import { BankSplit } from "../today/bank-split";
 import { NextUp } from "../today/next-up";
 import { YearBars } from "../today/year-bars";
 import "../today/today.css";
+import { PriyaPicture } from "../priya/picture";
 
 /** Closed until one is pressed. Goals are the only one that no month applies to. */
 const topics = ["calendar", "spending", "goalsTitle"] as const;
@@ -85,7 +85,7 @@ function Today({ view }: { view: AppView }) {
         <YearBars view={view} days={days} unsafe={unsafe} />
         <section className="today-priya" aria-labelledby="today-priya">
           <h2 id="today-priya">{t("askBefore")}</h2>
-          <Image src="/priya/hello.webp" width={311} height={720} alt="" loading="lazy" unoptimized />
+          <PriyaPicture name="hello" sizes="(min-width: 700px) 14vw, 128px" lazy />
           <Link className="button button-main" href="/ask">
             <Icon name="ask" size={22} />
             {t("todayAskPriya")}

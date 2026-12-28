@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LANGUAGE_NAMES, LANGUAGES } from "@/i18n/languages";
@@ -9,6 +8,7 @@ import type { VoicePhase } from "../ask/home-voice";
 import type { AppView } from "../app/use-app";
 import { HearExamples } from "./hear-example";
 import { whenNearAndIdle } from "./when-near";
+import { PriyaPicture } from "../priya/picture";
 import "./languages.css";
 
 /** Fetched when the reader gets near it, so the microphone's code doesn't hold up the first screen. */
@@ -30,8 +30,7 @@ export function Languages({ view, t }: {
   return (
     <section className="languages" aria-labelledby="languages-title">
       <div className="languages-priya">
-        {/* Already small and in the best format, so the image service has nothing to add. */}
-        <Image src="/priya/invite.webp" width={341} height={720} alt="" unoptimized />
+        <PriyaPicture name="invite" sizes="(min-width: 660px) 300px, 108px" lazy />
       </div>
       <div className="languages-words">
         <h2 id="languages-title" className="home-title">{t("homeLanguages", { n: LANGUAGES.length })}</h2>

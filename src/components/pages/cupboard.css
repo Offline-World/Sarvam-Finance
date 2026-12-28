@@ -254,10 +254,8 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .file-card h2 {
 
 .cupboard-priya img {
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--accent);
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   object-position: 0 0;
 }
@@ -397,8 +395,6 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .file-card h2 {
   .cupboard-priya img {
     width: auto;
     height: clamp(270px, 21vw, 480px);
-    border-radius: 0;
-    background: none;
   }
 
   .cupboard[data-many] .cupboard-priya {

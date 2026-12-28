@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import { unlockPlayer } from "@/voice/player";
 import { OwnNumbers, Priya } from "../app/dialogs";
 import { Button } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { canTalk } from "./can-talk";
+import { PriyaPicture } from "./picture";
 import "./priya.css";
 
 /** On Plan: two ways to put your own numbers in place of the sample, or to change the ones already there. */
@@ -22,7 +22,7 @@ export function StartOwn({ view: { app, t } }: { view: AppView }) {
         unlockPlayer();
         setOpen("talk");
       }}>
-        <Image src="/priya/face.webp" width={32} height={32} alt="" unoptimized />
+        <PriyaPicture name="face" sizes="40px" />
         {t(own ? "priyaEdit" : "priyaTalk")}
       </Button>
       <Button look="link" onClick={() => setOpen("type")}>{t(own ? "myNumbers" : "priyaType")}</Button>

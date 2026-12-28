@@ -1,7 +1,6 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import Image from "next/image";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { TextKey } from "@/i18n";
 import type { OrderPaperKind } from "@/lib/money/orders";
@@ -10,6 +9,7 @@ import { Button, FileButton, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { paperNames } from "../dispatch/order";
 import type { PayoutPaper } from "./payout-papers";
+import { PriyaPicture } from "../priya/picture";
 import "./cupboard.css";
 
 export type FileKind = "payslip" | NonNullable<Paper["kind"]> | OrderPaperKind | PayoutPaper["kind"];
@@ -182,7 +182,7 @@ export function Cupboard({
           {files.length === 1 && <PaperSteps view={view} />}
           <div className="cupboard-priya">
             <p>{t("paperTip")}</p>
-            <Image src="/priya/invite.webp" width={341} height={720} alt="" loading="eager" unoptimized />
+            <PriyaPicture name="invite" sizes="(min-width: 1200px) 11vw, 96px" />
           </div>
         </div>
         <AnimatePresence initial={false}>

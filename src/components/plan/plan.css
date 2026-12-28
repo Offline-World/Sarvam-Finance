@@ -89,10 +89,8 @@ html:not(:lang(en)) .plan h1 {
 
 .plan-priya img {
   flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--accent);
+  width: 72px;
+  height: 72px;
   object-fit: cover;
   object-position: top;
 }
@@ -486,8 +484,6 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .plan-facts dt + dd {
     align-self: end;
     width: 142px;
     height: 176px;
-    border-radius: 0;
-    background: none;
   }
 
   .plan-result {

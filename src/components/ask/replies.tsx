@@ -27,14 +27,14 @@ export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t"
 
 /**
  * What every answer starts with: the decision, and Priya beside it with the reason in her bubble. On a computer she
- * stands in the hall down the left side of the answer. On a phone she is a small picture beside the decision.
+ * stands down the left side of the answer. On a phone she is a small picture beside the decision.
  */
 export function Frame({ pose, head, children }: { pose: Pose; head?: ReactNode; children?: ReactNode }) {
   return (
     <div className="said">
       {head && <div className="said-head">{head}</div>}
       <div className="said-side">
-        <div className="said-hall">
+        <div className="said-stage">
           {children && <div className="said-bubble">{children}</div>}
           <div className="said-priya">
             <PriyaPose pose={pose} />

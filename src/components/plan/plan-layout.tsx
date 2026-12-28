@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { ISODate } from "@/lib/money/dates";
@@ -9,6 +8,7 @@ import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { acceptPlan } from "./accept";
 import { DateLine, type LineScale, type Stop } from "./date-line";
+import { PriyaPicture } from "../priya/picture";
 import "./plan.css";
 
 export interface Way {
@@ -73,7 +73,7 @@ export function PlanHead({ view: { t }, title, lead, priya }: Pick<Props, "view"
           <span className="visually-hidden">{t("priyaName")}: </span>
           {priya}
         </p>
-        <Image src="/priya/listen.webp" width={278} height={400} alt="" loading="eager" unoptimized />
+        <PriyaPicture name="listen" sizes="142px" />
       </div>
     </>
   );
