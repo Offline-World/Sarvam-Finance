@@ -33,7 +33,7 @@ export function linesOf({ core }: AppState, language: Language): PlanLine[] {
 /** Different words for the same line. The first group that fits wins, so "minimum balance" isn't the bank balance. */
 const MEANINGS: [(line: PlanLine) => boolean, RegExp][] = [
   [({ kind }) => kind === "minimum", /minimum|మినిమమ్|मिनिमम|कम से कम/],
-  [({ id }) => id === "salary", /salary|\bpay\b|income|increment|hike|జీతం|జీతాన్ని|శాలరీ|सैलरी|वेतन|तनख/],
+  [({ id }) => id === "salary", /salary|\bpay\b|income|increment|hike|జీతం|జీతా|శాలరీ|सैलरी|वेतन|तनख/],
   [({ name }) => /^(rent|అద్దె|किराया)/i.test(name), /\brent\b|అద్దె|किराय/],
   [({ name }) => /emi/i.test(name), /\bemis?\b|emi|ఈఎంఐ|ईएमआई|వాయిదా|किस्त/],
   [({ id }) => id === "groceries", /grocer|vegetable|కిరాణా|కూరగాయ|राशन|सब्जी|सब्ज़ी/],
@@ -43,9 +43,11 @@ const MEANINGS: [(line: PlanLine) => boolean, RegExp][] = [
   [({ kind }) => kind === "balance", /\bbank\b|balance|బ్యాంక్|బ్యాలెన్స్|बैंक|बैलेंस/],
   [({ kind }) => kind === "goal", /\bgoal\b|\btarget\b|టార్గెట్|लक्ष्य/],
 ];
-const UP = /increas|\bhike|raise|went up|gone up|\bmore\b|పెరిగ|పెంచ|ఎక్కువ|बढ|ज्यादा/;
-const DOWN = /decreas|reduc|went down|gone down|\bless\b|\bcut\b|తగ్గ|తక్కువ|घट|\u0915\u092e(?=\s|$)/;
-const TO = /\bto\b|\bis now\b|\bbecame\b|అయింది|అయ్యింది|అయిపోయింది|(\d|వేల|లక్షల)\s*కి(?=\s|$)|వేలకి|लाख तक|(?<!कम |ज्यादा )हो ग|\bतक\b| तक /;
+const UP = /increas|increment|\bhike|raise|\brise|\brose\b|ఇంక్రిమెంట్|హైక్|इंक्रीमेंट|इन्क्रीमेंट|इंक्रिमेंट|हाइक|went up|gone up|\bmore\b|పెరిగ|పెంచ|ఎక్కువ|बढ|ज्यादा/;
+const DOWN = /decreas|decrement|reduc|went down|gone down|\bless\b|\bcut\b|తగ్గ|తక్కువ|घट|\u0915\u092e(?=\s|$)/;
+const TO = /\bto\b(?! (my|the|our|it|salary|pay|rent)\b)|\bis now\b|\bbecame\b|అయింది|అయ్యింది|అయిపోయింది|(\d|వేల|లక్షల)\s*కి(?=\s|$)|వేలకి|लाख तक|(?<!कम |ज्यादा )हो ग|\bतक\b| तक /;
+/** "An increment of 50,000" is the rise itself, also in "50,000 ఇంక్రిమెంట్ అయింది". */
+const THE_RISE = /\b(increment|hike|raise|rise) of\b|(increment|hike|ఇంక్రిమెంట్|హైక్|इंक्रीमेंट|इन्क्रीमेंट|इंक्रिमेंट|हाइक)\s*(అయింది|అయ్యింది|వచ్చింది|हो ग|हुआ|मिला)/;
 const BY = /\bby\b/;
 const STOP = /\bstop|remove|delete|cancel|\bclosed?\b|finished|no longer|don't have|ఆపేశ|ఆపేసా|ఆగిపో|తీసే|అయిపోయ|రద్దు|(?:^|\s)(లేదు|లేవు)|बंद|हटा|खत्म|नहीं/;
 const NEW = /\bnew\b|\badd\b|another|కొత్త|చేర్చ|జోడ|नया|नई|नए|जोड/;
@@ -85,11 +87,10 @@ export function newAmount(text: string, target: Target): number | null {
   // "Add 2,000 to my rent"
   if (/\badd\b.*\bto\b/.test(said) && target.kind !== "new") return current + amount;
   const [up, down] = [UP.test(said), DOWN.test(said)];
-  if (target.kind === "new" || up === down || (TO.test(said) && !BY.test(said))) return amount;
-  // No "by" or "to": a rise to less than now, or a fall by more than half, isn't what people mean. A Yes always follows.
-  if (up) return BY.test(said) || amount < current ? current + amount : amount;
-  const byThat = BY.test(said) || amount < current / 2;
-  if (!byThat) return amount;
+  const by = BY.test(said) || THE_RISE.test(said);
+  if (target.kind === "new" || up === down || (TO.test(said) && !by)) return amount;
+  // "Went up 5,000" is a rise of that much, however big. Only "to 50,000" is the new amount. A Yes always follows.
+  if (up) return current + amount;
   return amount <= current ? current - amount : null;
 }
 

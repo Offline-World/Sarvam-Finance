@@ -36,6 +36,14 @@ describe("what changed", () => {
     ["सैलरी 50,000 हो गई", ["salary", 50_000]], ["सैलरी 5 हज़ार बढ़ गई", ["salary", 50_000]], ["किराया 2,000 बढ़ गया", ["rent", 12_000]], ["किराया 9,000 हो गया", ["rent", 9_000]],
     ["जिम बंद कर दिया", ["gym", "remove"]], ["राशन 5,000 लगता है", ["groceries", 5_000]], ["सैलरी 5,000 कम हो गई", ["salary", 40_000]],
   ])("%s", (said, want) => expect(meant(said, "hi")).toEqual(want));
+  it.each([
+    ["en", "my salary was incremented by 50,000", 95_000], ["en", "my salary is incremented by 50000", 95_000], ["en", "I got an increment of 50,000", 95_000],
+    ["en", "I got an increment of 50,000 to my salary", 95_000], ["en", "my salary increased 50,000", 95_000], ["en", "salary incremented to 50,000", 50_000],
+    ["en", "salary decreased by 40,000", 5_000], ["en", "salary decreased to 40,000", 40_000],
+    ["te", "నా జీతం 50,000 పెరిగింది", 95_000], ["te", "జీతం యాభై వేలు పెరిగింది", 95_000], ["te", "నా జీతానికి 50,000 ఇంక్రిమెంట్ వచ్చింది", 95_000],
+    ["te", "జీతం 50,000కి పెరిగింది", 50_000], ["te", "జీతం పెరిగి 50,000 అయింది", 50_000],
+    ["hi", "मेरी सैलरी 50,000 बढ़ गई", 95_000], ["hi", "सैलरी में 50,000 का इंक्रीमेंट हुआ", 95_000], ["hi", "सैलरी बढ़कर 50,000 हो गई", 50_000],
+  ] as const)("a rise or the new amount, %s: %s", (language, said, to) => expect(meant(said, language)).toEqual(["salary", to]));
   it.each(["hello", "50,000", "something changed", "add a new goal", "no, that's all"])("asks again: %s", (said) => expect(meant(said)).toBeNull());
   it("shows everyday spending in the person's language", () => {
     expect(linesOf(mine("te"), "te").find(({ id }) => id === "groceries")!.name).toBe("కిరాణా");
