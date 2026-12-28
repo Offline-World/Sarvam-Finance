@@ -182,6 +182,19 @@ export function readAmount(text: string): Heard {
   return amount <= MOST ? amount : null;
 }
 
+const EVERY_DAY = /\b(daily|(a|per|each|every) ?day)\b|రోజు|रोज|दिन/;
+const EVERY_WEEK = /\b(weekly|(a|per|each|every) ?week)\b|వార|हफ्त|सप्ताह/;
+
+/** Everyday spending as an amount a month, also when they say "50 a day" or "వారానికి 500". */
+export function readSpending(text: string): Heard {
+  const amount = readAmount(text);
+  if (typeof amount !== "number") return amount;
+  const said = plain(text);
+  if (EVERY_DAY.test(said)) return Math.round((amount * 365) / 12);
+  if (EVERY_WEEK.test(said)) return Math.round((amount * 52) / 12);
+  return amount;
+}
+
 const ORDINALS = new Map<string, number>([
   ...list(1, "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth"),
   ...also(30, "thirtieth"),

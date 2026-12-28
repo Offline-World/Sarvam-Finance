@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { translate } from "@/i18n";
+import { unlockPlayer } from "@/voice/player";
 import { Reveal } from "../home/reveal";
 import { HeroStory } from "../home/hero-story";
 import { Trust } from "../home/trust";
@@ -35,7 +36,12 @@ export function HomePage() {
       </header>
       <main>
         <StorageNotice />
-        <HeroStory key={language} t={t} language={language} onTry={() => (withPriya ? setTalking(true) : setEditing(true))} />
+        <HeroStory key={language} t={t} language={language} onTry={() => {
+            if (!withPriya) return setEditing(true);
+            // Phones only play sound that a tap started, and she speaks first.
+            unlockPlayer();
+            setTalking(true);
+          }} />
 
         <StationHero view={view} t={t} onOwn={() => setEditing(true)} />
 

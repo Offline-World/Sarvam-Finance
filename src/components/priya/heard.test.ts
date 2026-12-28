@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAmount, readDay, readGoal } from "./heard";
+import { readAmount, readDay, readGoal, readSpending } from "./heard";
 
 describe("spoken amounts", () => {
   it.each([
@@ -24,6 +24,13 @@ describe("spoken amounts", () => {
 
   it.each(["", "hello", "అవును", "20 30", "45,000 or 50,000", "no, 3000", "five thousand two lakh", "साढ़े", "ten twenty thousand", "లక్షకి ఇరవై వేలు", "వెయ్యిన్నర", "9999999999999"])(
     "asks again instead of guessing: %s", (said) => expect(readAmount(said)).toBeNull());
+});
+
+describe("everyday spending", () => {
+  it.each([
+    ["4000", 4_000], ["four thousand a month", 4_000], ["50 a day", 1_521], ["500 every week", 2_167], ["నెలకు నాలుగు వేలు", 4_000], ["రోజుకు 50", 1_521], ["వారానికి 500", 2_167],
+    ["महीने के 4 हज़ार", 4_000], ["रोज़ 50 रुपये", 1_521], ["हफ़्ते के 500", 2_167], ["లేదు", "none"], ["మరి", null],
+  ])("%s", (said, month) => expect(readSpending(said)).toBe(month));
 });
 
 describe("payday", () => {

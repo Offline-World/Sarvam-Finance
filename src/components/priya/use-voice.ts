@@ -5,7 +5,7 @@ import { playAnswer, playRecording, type Playback } from "@/voice/player";
 import type { SpokenRequest } from "./readback";
 
 /** A line recorded once, in public/voice/priya. */
-export type Line = "hello" | "q1" | "q2" | "q3" | "q4" | "q5" | "q6" | "q7" | "unsure";
+export type Line = "hello" | "q1" | "q2" | "q3" | "q4" | "q5" | "q6" | "q7" | "q8" | "q9" | "q10" | "unsure" | "ask";
 
 /** What Priya says aloud. Her words are always on screen as well, so a line that can't be played is only logged. */
 export function useVoice(language: Language) {

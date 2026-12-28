@@ -12,17 +12,22 @@ import { replaceApp } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { useDictation } from "../ask/use-dictation";
-import { readAmount, readDay, readGoal } from "./heard";
+import { Face } from "./face";
+import { readAmount, readDay, readGoal, readSpending } from "./heard";
 import { arrival, goalDate, MINIMUM, offerFor, planFrom, SKIPPED, STEPS, type Answers, type Offer, type Step } from "./plan";
+import { SPENDING, spendingName } from "./readback";
 import { useVoice, type Line } from "./use-voice";
 import "./priya.css";
 
 const QUESTIONS: Record<Step, TextKey> = {
-  pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", rent: "priyaQ4", emi: "priyaQ5", daily: "priyaQ6", goal: "priyaQ7",
+  pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", rent: "priyaQ4", emi: "priyaQ5", groceries: "priyaQ6", transport: "priyaQ7",
+  eatingOut: "priyaQ8", otherSpending: "priyaQ9", goal: "priyaQ10",
 };
-const LABELS: Record<Step, TextKey> = {
-  pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", rent: "billRent", emi: "priyaEmis", daily: "ownDaily", goal: "priyaFor",
+const LABELS: Record<Exclude<Step, Spending>, TextKey> = {
+  pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", rent: "billRent", emi: "priyaEmis", goal: "priyaFor",
 };
+type Spending = (typeof SPENDING)[number];
+const isSpending = (step: Step): step is Spending => (SPENDING as readonly Step[]).includes(step);
 /** Long enough to see the answer land on the board before the next question. */
 const LAND_MS = 1_100;
 
@@ -39,7 +44,7 @@ function understood(step: Step, text: string): Given | undefined {
     const payday = readDay(text);
     return payday === null ? undefined : { payday };
   }
-  const amount = readAmount(text);
+  const amount = isSpending(step) ? readSpending(text) : readAmount(text);
   if (amount === null || (amount === "none" && step === "pay")) return undefined;
   return { [step]: amount === "none" ? 0 : amount };
 }
@@ -49,7 +54,7 @@ export function Priya({ onClose }: { onClose: () => void }) {
   return view && <Talk view={view} onClose={onClose} />;
 }
 
-/** Seven questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
+/** A few questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
 function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   const { app, t, language } = view;
   const router = useRouter();
@@ -66,16 +71,14 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   const { say, sayNumbers, speaking, stop } = useVoice(language);
   const here = useRef(true);
   const next = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const started = useRef(false);
 
   useEffect(() => {
     here.current = true;
-    if (!started.current) {
-      started.current = true;
-      void say("hello");
-    }
+    // After this start has settled: in development React starts everything twice, and the first one is stopped.
+    const hello = setTimeout(() => void say("hello"));
     return () => {
       here.current = false;
+      clearTimeout(hello);
       clearTimeout(next.current);
     };
     // Said once, when she opens.
@@ -90,7 +93,8 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     setChanging(false);
     setStage({ at: "check" });
     void sayNumbers({
-      kind: "check", language, pay: all.pay, payday: all.payday, balance: all.balance, rent: all.rent, emi: all.emi, daily: all.daily,
+      kind: "check", language, pay: all.pay, payday: all.payday, balance: all.balance, rent: all.rent, emi: all.emi,
+      groceries: all.groceries, transport: all.transport, eatingOut: all.eatingOut, otherSpending: all.otherSpending,
       goal: all.goal && { cost: all.goal.cost, by: goalDate() }, saving: all.saving, minimum: MINIMUM,
     });
   };
@@ -163,7 +167,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     if (answer === undefined) return "";
     if (step === "goal") return given.goal ? `${given.goal.name || t("priyaGoal")}, ${formatMoney(given.goal.cost)}` : t("priyaNone");
     if (step === "payday") return String(answer);
-    return answer === 0 && (step === "rent" || step === "emi") ? t("priyaNone") : formatMoney(answer as number);
+    return answer === 0 && step !== "balance" ? t("priyaNone") : formatMoney(answer as number);
   };
 
   const checking = stage.at === "check";
@@ -177,7 +181,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     <Dialog onClose={onClose} label={t("priyaTalk")} wide>
       <div className="priya">
         <div className="priya-talk">
-          <div className="priya-face" data-speaking={speaking || undefined} aria-hidden="true">{t("priyaName")}</div>
+          <Face t={t} speaking={speaking} />
           {stage.at === "ask" && (
             <Question
               key={stage.step}
@@ -185,6 +189,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
               title={title!}
               intro={stage.step === "pay" && given.pay === undefined ? t("priyaHello") : ""}
               heard={heard}
+              hint={isSpending(stage.step) ? t("priyaPerDay") : ""}
               problem={problem || (dictation.stage?.startsWith("error.") ? (dictation.note ?? "") : "")}
               note={dictation.stage?.startsWith("error.") ? "" : (dictation.note ?? "")}
               recording={recording}
@@ -215,7 +220,7 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
           <ul>
             {STEPS.map((step) => (
               <li key={step} data-now={(stage.at === "ask" && stage.step === step) || undefined} data-new={(landing && stage.at === "ask" && stage.step === step) || undefined}>
-                <Row label={t(LABELS[step])} value={value(step)} onChange={checking ? () => {
+                <Row label={isSpending(step) ? spendingName(step, language) : t(LABELS[step])} value={value(step)} onChange={checking ? () => {
                   setChanging(true);
                   ask(step);
                 } : undefined} />
@@ -246,6 +251,7 @@ interface QuestionProps {
   title: string;
   intro: string;
   heard: string;
+  hint: string;
   problem: string;
   note: string;
   recording: boolean;
@@ -258,7 +264,7 @@ interface QuestionProps {
 }
 
 /** One question. Speaking and typing are both always there, so no microphone or AI never ends the conversation. */
-function Question({ view: { t, language }, title, intro, heard, problem, note, recording, busy, typed, onType, onSpeak, onSubmit, onSkip }: QuestionProps) {
+function Question({ view: { t, language }, title, intro, heard, hint, problem, note, recording, busy, typed, onType, onSpeak, onSubmit, onSkip }: QuestionProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (typed.trim() && !busy && !recording) onSubmit();
@@ -273,7 +279,7 @@ function Question({ view: { t, language }, title, intro, heard, problem, note, r
         <HugeiconsIcon icon={recording ? StopIcon : Mic01Icon} size={26} strokeWidth={2} aria-hidden="true" />
         {recording ? translate(language, "action.stop") : t("priyaAnswer")}
       </button>
-      <p className="priya-heard" role="status">{problem || (heard ? `“${heard}”` : note)}</p>
+      <p className="priya-heard" role="status">{problem || (heard ? `“${heard}”` : note || hint)}</p>
       <form onSubmit={submit}>
         <input value={typed} aria-label={t("priyaOr")} placeholder={t("priyaOr")} autoComplete="off" onChange={(event) => onType(event.target.value)} />
         <Button type="submit" disabled={!typed.trim() || busy || recording}>{t("priyaNext")}</Button>

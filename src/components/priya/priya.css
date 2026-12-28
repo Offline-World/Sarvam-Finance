@@ -68,6 +68,24 @@ dialog:has(> .priya) {
   content: "";
 }
 
+.priya-face[data-small] {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  font-size: 0.9375rem;
+}
+
+.priya-face[data-small][data-speaking]::after {
+  animation-name: priya-ring-small;
+}
+
+@keyframes priya-ring-small {
+  to {
+    inset: -9px;
+    opacity: 0;
+  }
+}
+
 @keyframes priya-ring {
   to {
     inset: -22px;
@@ -159,7 +177,7 @@ dialog:has(> .priya) {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 46px;
+  min-height: 40px;
   padding: 6px 12px;
   border: 0;
   background: #262626;
@@ -217,7 +235,7 @@ dialog:has(> .priya) {
     padding-block: 20px;
   }
 
-  .priya-face {
+  .priya-face:not([data-small]) {
     width: 76px;
     height: 76px;
     font-size: 1.25rem;
