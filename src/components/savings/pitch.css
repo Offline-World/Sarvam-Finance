@@ -278,9 +278,4 @@
     font-size: 0.9375rem;
     white-space: normal;
   }
-
-  .bottom[data-pages="6"]:not(:lang(en)) a {
-    font-size: 11px;
-    overflow-wrap: anywhere;
-  }
 }

@@ -5,13 +5,15 @@ import { annualEnd, cashFlowSafety } from "@/lib/money/safety";
 import { daysLater, habitsFromEntries, possibleCuts } from "@/lib/money/savings";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Cut, MoneyState } from "@/lib/money/types";
-import type { AppState, KeptCut } from "./store";
+import { todayInIndia, type AppState, type KeptCut } from "./store";
 
 const DAYS_PER_MONTH = 365 / 12;
 
 /** The stored numbers plus everything the person has logged and added to their plan. */
 export function moneyState(app: AppState): MoneyState {
   const state = structuredClone(app.core);
+  // Own numbers stay as they were saved until someone changes them, and the days ahead are counted from today.
+  if (app.mode === "own" && state.today < todayInIndia()) state.today = todayInIndia();
   if (app.mode === "sample" && app.role === "me") state.habits = habitsFromEntries(app.entries, state.today, sampleCategories);
   for (const cut of app.kept) applyCut(state, cut);
   state.recurring = state.recurring.filter((item) => item.amount >= 1);
