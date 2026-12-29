@@ -1,6 +1,6 @@
 import type { ISODate } from "@/lib/money/dates";
 import { en as screens, type TextKey as ScreenKey } from "./en";
-import { formatDate as writtenDate, formatMoney as writtenMoney, monthName } from "./format";
+import { formatDate as writtenDate, formatMoney as writtenMoney, monthName, withOwnDateNames } from "./format";
 import { guide, type GuideKey } from "./guide";
 import { guide as guideHi } from "./guide-hi";
 import { guide as guideTe } from "./guide-te";
@@ -106,11 +106,14 @@ export function formatDate(
   const key = language + JSON.stringify(options);
   let format = dateFormats.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(`${localeOf(language)}-u-nu-latn`, { ...options, timeZone: "UTC" });
+    // Without the language, a browser would use its own, so ask for English and put our names in below.
+    const locale = Intl.DateTimeFormat.supportedLocalesOf(localeOf(language)).length > 0 ? localeOf(language) : "en-IN";
+    format = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { ...options, timeZone: "UTC" });
     dateFormats.set(key, format);
   }
   // Browsers without a language's month names write "M01", so those come from our own list.
-  return format.format(new Date(`${date}T00:00:00Z`)).replace(/\bM(\d\d)\b/, (_, month) => monthName(Number(month), language));
+  const written = format.format(new Date(`${date}T00:00:00Z`)).replace(/\bM(\d\d)\b/, (_, month) => monthName(Number(month), language));
+  return withOwnDateNames(written, language, { weekday: options.weekday === "short", month: options.month === "short" });
 }
 
 export { sampleQuestions } from "./questions";

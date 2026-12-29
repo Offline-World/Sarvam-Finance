@@ -16,6 +16,7 @@ import { Brand } from "../app/brand";
 import { Priya } from "../app/dialogs";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
+import { useTitle } from "../app/use-title";
 import "../home/home.css";
 
 const Tour = dynamic(() => import("../home/tour").then((module) => module.Tour), { ssr: false });
@@ -34,6 +35,7 @@ export function HomePage() {
   const language = view?.language ?? "en";
   const t: AppView["t"] = view?.t ?? ((key, values) => translate("en", key, values));
   const greeting = useGreeting(t, language);
+  useTitle(t("siteTitle"), "name");
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
@@ -81,7 +83,7 @@ export function HomePage() {
       <footer className="home-foot">
         <p>{t("footer")}</p>
         <nav aria-label={t("legal")}>
-          <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>
+          <Link href="/privacy">{t("privacy")}</Link> <Link href="/terms">{t("terms")}</Link>
         </nav>
       </footer>
       {touring && <Tour t={t} language={language} onWatch={watch} onStart={start} onClose={() => setTouring(false)} />}

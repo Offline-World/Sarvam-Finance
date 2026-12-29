@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Ref } from "react";
-import { formatMoney, type TextKey } from "@/i18n";
+import { formatMoney } from "@/i18n";
 import { missingPapers } from "@/lib/money/orders";
 import type { Dated } from "@/lib/money/types";
 import { markPaper, type Order } from "../app/store";
@@ -8,12 +8,9 @@ import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { wordsFor } from "../plan/words";
 import { BuyerReminderPreview } from "./buyer-reminder-preview";
+import { paperNames } from "./paper-names";
 
-export const paperNames: Record<Order["papers"][number]["kind"], TextKey> = {
-  purchase_order: "paperPurchaseOrder",
-  invoice: "paperInvoice",
-  delivery_proof: "paperDeliveryProof",
-};
+export { paperNames };
 
 /** One order: what it brings in, its papers, and which one is missing. */
 export function OrderPanel({ view, order, payment, tooLate, heading, onSave }: {

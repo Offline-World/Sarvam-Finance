@@ -14,6 +14,7 @@ import { Brand } from "./brand";
 import { ModeSwitch } from "./mode-switch";
 import { Nav, type NavPage } from "./nav";
 import { useApp } from "./use-app";
+import { useTitle } from "./use-title";
 
 const menu: NavPage[] = (["today", "ask", "savings", "papers", "plan"] as const).map((page) => ({ page, icon: page }));
 /** A shop also has people to pay, which comes before saving. */
@@ -60,6 +61,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const old = today && balanceIsOld(view.app, today) && needsBalance(path, view.app.role);
   const pages = view.app.role === "business" ? shopMenu : menu;
+  useTitle(view.t(shopMenu.find(({ page }) => path.startsWith(`/${page}`))?.page ?? "today"));
 
   /** Priya asks who someone is and builds their plan. With their own numbers already there, they can change them or go back to the sample. */
   const openOwn = () => {
@@ -90,8 +92,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <Fragment key={String(returning)}>{children}</Fragment>
         {path !== "/ask" && (
           <footer className="page-links">
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">{view.t("privacy")}</Link>
+            <Link href="/terms">{view.t("terms")}</Link>
           </footer>
         )}
       </main>
