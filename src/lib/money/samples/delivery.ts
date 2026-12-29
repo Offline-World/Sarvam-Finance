@@ -1,4 +1,5 @@
 import { addDays, type ISODate } from "../dates";
+import { weekdayOf } from "../weekdays";
 import { SAMPLE_TODAY } from "../sample";
 import type { MoneyState } from "../types";
 
@@ -15,6 +16,8 @@ export function deliverySampleState(
   today: ISODate = SAMPLE_TODAY,
   firstWeek: number = USUAL_WEEK_PAYOUT,
 ): MoneyState {
+  // Paid every Monday. On a Monday, that day's payout is already in the balance.
+  const firstPayout = addDays(today, ((8 - weekdayOf(today)) % 7) || 7);
   return {
     today,
     balance: 4_800,
@@ -29,7 +32,7 @@ export function deliverySampleState(
       name: `Week ${week + 1} payout`,
       direction: "in" as const,
       amount: week === 0 ? firstWeek : USUAL_WEEK_PAYOUT,
-      date: addDays(today, 2 + week * 7),
+      date: addDays(firstPayout, week * 7),
     })),
     reserve: { target: 0, saved: 0 },
     goals: [],

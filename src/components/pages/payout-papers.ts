@@ -1,8 +1,8 @@
 import type { PayoutField, PayoutStatementReading } from "@/documents/kinds/reading-types";
-import { samplePayoutStatement } from "@/documents/kinds/samples";
+import { laterBy, samplePayoutStatement } from "@/documents/kinds/samples";
 import { nameWithoutNumbers } from "@/documents/redact";
 import { formatMoney, type TextKey } from "@/i18n";
-import type { ISODate } from "@/lib/money/dates";
+import { daysBetween, type ISODate } from "@/lib/money/dates";
 import { isWeek, payoutDue } from "@/lib/money/payout";
 import { getApp, lastDay, newId, update, type AppState } from "../app/store";
 import { readNumber } from "../app/ui";
@@ -56,11 +56,13 @@ export function payoutPaper(reading?: PayoutStatementReading): PayoutPaper {
   };
 }
 
-export const samplePayoutPaper = (): PayoutPaper => ({
-  ...payoutPaper(samplePayoutStatement()),
-  sample: true,
-  read: false,
-});
+/** For the week of the next payout in the plan, so it can change it. */
+export function samplePayoutPaper(): PayoutPaper {
+  const { dated = [], today } = getApp().core;
+  const next = dated.filter(({ direction, date }) => direction === "in" && date > today).map(({ date }) => date).sort()[0];
+  const paper = samplePayoutStatement();
+  return { ...payoutPaper(next ? laterBy(daysBetween(paper.payoutDate!, next), paper) : paper), sample: true, read: false };
+}
 
 /** What is in the boxes now. An amount that isn't a number is kept as typed, so it can be refused. */
 export function typedPayout(form: FormData): PayoutPaper["fields"] {

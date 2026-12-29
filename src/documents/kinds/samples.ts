@@ -1,3 +1,4 @@
+import { addDays } from "../../lib/money/dates";
 import { SLOW_WEEK_PAYOUT } from "../../lib/money/samples/delivery";
 import type {
   DeliveryProofReading,
@@ -5,6 +6,12 @@ import type {
   PayoutStatementReading,
   PurchaseOrderReading,
 } from "./reading-types";
+
+/** The same paper with every date on it this many days later, for a sample that has moved to the real day. */
+export function laterBy<T extends object>(days: number, reading: T): T {
+  return Object.fromEntries(Object.entries(reading).map(([name, value]) =>
+    [name, typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? addDays(value, days) : value])) as T;
+}
 
 /** Browser-safe sample business papers for Order 204 (no server-only imports; all data is made up). */
 export function sampleDeliveryProof(): DeliveryProofReading {
