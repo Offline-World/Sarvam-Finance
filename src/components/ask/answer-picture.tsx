@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { formatMoney } from "@/i18n";
+import { formatMoney, type TextKey } from "@/i18n";
 import { withDated } from "@/lib/money/dispatch";
 import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check";
 import { whatIf, type Change } from "@/lib/money/explain";
@@ -25,7 +25,7 @@ import "./answer-picture.css";
  */
 export type Picture =
   | { kind: "dispatch"; request: DispatchRequest }
-  | { kind: "slowWeek"; drop?: number }
+  | { kind: "slowWeek"; drop?: number; payout?: number }
   | { kind: "whatIf"; change: Change };
 
 export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn: Turn; view: AppView }) {
@@ -33,7 +33,7 @@ export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn:
     case "dispatch":
       return <DispatchPicture request={picture.request} state={turn.state} view={view} />;
     case "slowWeek":
-      return <SlowWeekPicture drop={picture.drop} state={turn.state} view={view} />;
+      return <SlowWeekPicture drop={picture.drop} payout={picture.payout} state={turn.state} view={view} />;
     case "whatIf":
       return <WhatIfPicture change={picture.change} state={turn.state} view={view} />;
   }
@@ -47,7 +47,7 @@ export function pictureIsSafe(picture: Picture, state: MoneyState): boolean | un
       return check.status === "ok" ? (check.facts.after ?? check.facts.before).short === 0 : undefined;
     }
     case "slowWeek": {
-      const week = compareSlowWeek(state, { drop: picture.drop });
+      const week = compareSlowWeek(state, picture);
       return week ? week.bufferNeeded <= 0 : undefined;
     }
     case "whatIf": {
@@ -55,6 +55,12 @@ export function pictureIsSafe(picture: Picture, state: MoneyState): boolean | un
       return before.tightestDay && after.tightestDay ? after.staysAboveMinimum : undefined;
     }
   }
+}
+
+/** Which plan `pictureIsSafe` is about. The words beside it may describe a way out, so the heading can't leave this unsaid. */
+export function pictureSubject(picture: Picture): TextKey {
+  if (picture.kind === "slowWeek") return "picSlow";
+  return picture.kind === "dispatch" && !picture.request.changes?.length ? "picPlanned" : "picChanged";
 }
 
 /** The next payments, what payday leaves, and what could be paid instead. */

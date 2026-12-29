@@ -165,6 +165,7 @@ function PurchaseForm({
       if (!state.goals.some(({ id }) => id === next.goalId)) delete next.goalId;
       draft.reply = undefined;
       draft.pick = undefined;
+      draft.changed = true;
     });
   };
   const fields: [string, TextKey, number | undefined][] = [

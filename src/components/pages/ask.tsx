@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatMoney } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import { unlockPlayer } from "@/voice/player";
 import { getApp, update, type Turn } from "../app/store";
@@ -99,8 +100,14 @@ function Ask({ view }: { view: AppView }) {
             <article key={turn.id} className="turn" ref={last ? newest : undefined} tabIndex={-1}>
               <div className="asked">
                 <p className="question">
-                  <span>{t("askYou")}</span> {turn.question}
+                  <span>{t("askYou")}</span> {turn.changed ? <s>{turn.question}</s> : turn.question}
                 </p>
+                {turn.changed && turn.result.tool === "purchase" && (
+                  <p className="question">
+                    <b>{t("price")}: {formatMoney(turn.result.inputs.price)}</b>
+                    {turn.result.inputs.emi && ` · ${t("emiMonthly")}: ${formatMoney(turn.result.inputs.emi.perMonth)} × ${turn.result.inputs.emi.months}`}
+                  </p>
+                )}
                 {last && (
                   <Button
                     look="link"

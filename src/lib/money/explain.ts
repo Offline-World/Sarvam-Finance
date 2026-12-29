@@ -1,4 +1,4 @@
-import { addMonths, dayInMonth, monthlyDates, type ISODate } from "./dates";
+import { addDays, addMonths, dayInMonth, monthlyDates, type ISODate } from "./dates";
 import { forecast, HORIZON_MONTHS, isBelowMinimum, lowestPoint, type Day } from "./forecast";
 import { forecastSaving, savingWithoutGoal } from "./goals";
 import { cashFlowSafety, monthlyDatedPayments, monthlyTakeHome, summarizeForecast, type BalancePoint } from "./safety";
@@ -41,10 +41,20 @@ export function moneyOverview(state: MoneyState) {
       movedToSavings: state.monthlySaving,
       leftAfterSaving: leftBeforeSaving - state.monthlySaving,
     },
+    nextMonth: nextMonth(state),
     savingDayOfMonth: state.savingDay,
     emergencyReserve: { ...state.reserve, monthsOfSpendingCovered: spending > 0 ? Math.round((state.reserve.saved / spending) * 10) / 10 : null },
     goals: state.goals.map(({ id, name, target, saved, wantedBy }) => ({ id, name, target, saved, stillNeeded: Math.max(0, target - saved), wantedBy })),
   };
+}
+
+/** What the balance gains or loses in the next calendar month, the same as Today's calendar. A month of 31 days costs more than the average one. */
+function nextMonth(state: MoneyState) {
+  const first = dayInMonth(state.today, 1, 1);
+  const end = addDays(dayInMonth(state.today, 2, 1), -1);
+  const days = forecast(state, { through: end });
+  const before = days.find(({ date }) => date === addDays(first, -1))?.balance ?? state.balance;
+  return { month: first.slice(0, 7), leftAfterSaving: Math.round(days.at(-1)!.balance - before) };
 }
 
 /** The balance on one day, and everything that moves it between today and then. The tightest day when no date is given. */

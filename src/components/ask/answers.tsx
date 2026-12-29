@@ -28,7 +28,7 @@ import { yearStory } from "./story";
 import { answerClarify, type Understood } from "./understand";
 
 export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unknown">["ask"]; retry: () => void }) {
-  const view = useApp();
+  const view = useApp(turn.reply?.language);
   const { result } = turn;
   // The question keeps the numbers it was asked with. Their names follow the page's language.
   const shown = view.app.mode === "sample" ? { ...turn, state: withSampleNames(turn.state, view.language) } : turn;
@@ -53,7 +53,7 @@ export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unk
     case "clarify":
       return <ClarifyAnswer {...shared} result={result} />;
     case "message":
-      return <MessageAnswer turn={turn} view={view} />;
+      return <MessageAnswer turn={shown} view={view} />;
     case "failed":
       return <FailedAnswer code={result.code} onRetry={result.canRetry ? retry : undefined} view={view} />;
     default:

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { calendarMonth } from "@/components/app/calendar-month";
+import { sampleApp } from "@/components/app/store";
 import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from "./explain";
 import { SAMPLE_TODAY, sampleState } from "./sample";
 import { BUSINESS_PAYROLL_DATE, businessSampleState, deliverySampleState } from "./samples";
@@ -125,4 +127,14 @@ describe("dated payments in overview and explainBalance", () => {
     expect(monday.dailySpending).toBe(0);
     expect(monday.balanceAtEndOfDay).toBe(10_000);
   });
+});
+
+it("gives next month the same amount as Today's calendar, not the average month", () => {
+  const state = sampleState(SAMPLE_TODAY);
+  const app = { ...sampleApp(), core: state };
+  const days = calendarMonth("2027-01-01", app, state, { category: String, unplanned: "", saved: "" });
+  const left = days.reduce((sum, day) => sum + day.in - day.out - day.saved, 0);
+  const { nextMonth, monthlyTotals } = moneyOverview(state);
+  expect(nextMonth).toEqual({ month: "2027-01", leftAfterSaving: Math.round(left) });
+  expect(nextMonth.leftAfterSaving).not.toBe(monthlyTotals.leftAfterSaving);
 });
