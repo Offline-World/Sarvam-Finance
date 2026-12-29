@@ -2,7 +2,7 @@ import Image from "next/image";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { formatDate, formatMoney, type Language } from "@/i18n";
-import cover from "../../../public/story/story.webp";
+import cover from "../../../public/story/story-en.webp";
 import type { AppView } from "../app/use-app";
 import { FILMS, storyFacts } from "./story";
 import "./film.css";
