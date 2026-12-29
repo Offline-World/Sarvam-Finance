@@ -20,7 +20,7 @@ export default function TermsPage() {
         </p>
         <h2>Answers are estimates</h2>
         <p>
-          “Safe” means your balance stays above the minimum you chose, if your pay, bills and spending go as entered. Real
+          “Safe” means your balance never goes below the minimum you chose, if your pay, bills and spending go as entered. Real
           life can differ. Check important decisions yourself before you pay or borrow.
         </p>
         <h2>Your part</h2>

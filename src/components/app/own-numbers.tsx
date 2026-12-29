@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { TextKey } from "@/i18n";
-import { addMonths } from "@/lib/money/dates";
+import { addMonths, afterPayday } from "@/lib/money/dates";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Goal, Habit, Recurring } from "@/lib/money/types";
 import { confirmedPaper } from "./payslip";
@@ -13,9 +13,6 @@ import { Button, Dialog, Field, readNumber, unreadable } from "./ui";
 import { useApp, type AppView } from "./use-app";
 
 const usualBills: TextKey[] = ["billRent", "billPower", "billPhone"];
-
-/** Days after payday, staying within day 28 so it exists in every month. */
-const afterPayday = (payday: number, days: number) => ((payday + days - 1) % 28) + 1;
 
 /** An empty box counts as 0. Text that isn't a number gives NaN, which no check lets through. */
 const amountIn = (form: FormData, name: string) =>

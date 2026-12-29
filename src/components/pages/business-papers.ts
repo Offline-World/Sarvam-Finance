@@ -1,5 +1,5 @@
 import type { BusinessPaperReading, PayoutStatementReading } from "@/documents/kinds/reading-types";
-import { attachConfirmedPaperToOrders, findMatchingOrder } from "@/documents/kinds/match-order";
+import { attachConfirmedPaperToOrders, findMatchingOrder, wrongInvoice } from "@/documents/kinds/match-order";
 import { sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
 import type { ReadFailure } from "@/documents/read-payslip";
 import { MAX_FILE_BYTES } from "@/documents/upload";
@@ -77,9 +77,14 @@ const payable = ({ orders, core }: AppState) =>
 const orderUsing = (app: AppState, id: string) =>
   payable(app).find(({ papers }) => papers.some(({ paperId }) => paperId === id));
 
+/** The invoice number on each confirmed invoice, by paper. */
+const invoiceNumbers = ({ businessPapers }: AppState): Record<string, string> =>
+  Object.fromEntries(businessPapers.flatMap(({ id, kind, status, fields }) =>
+    kind === "invoice" && status === "ready" && fields.invoiceNumber ? [[id, fields.invoiceNumber]] : []));
+
 function orderFor(app: AppState, paper: BusinessPaper): Order | null {
   const reading = readingOf(paper);
-  return reading && findMatchingOrder(reading, payable(app));
+  return reading && findMatchingOrder(reading, payable(app), invoiceNumbers(app));
 }
 
 function setOrders(draft: AppState, changed: Order[]) {
@@ -89,7 +94,7 @@ function setOrders(draft: AppState, changed: Order[]) {
 
 function attach(draft: AppState, paper: BusinessPaper) {
   const reading = readingOf(paper);
-  if (reading) setOrders(draft, attachConfirmedPaperToOrders(reading, paper.id, payable(draft)).orders);
+  if (reading) setOrders(draft, attachConfirmedPaperToOrders(reading, paper.id, payable(draft), invoiceNumbers(draft)).orders);
 }
 
 /** The order that used this paper waits for one again, unless another confirmed paper of the same kind can stand in. */
@@ -110,6 +115,9 @@ function detach(draft: AppState, { id, kind }: BusinessPaper) {
 
 /** What a confirmed paper does for its order now. It is worked out each time, because Dispatch can change it too. */
 export function resultOf(app: AppState, paper: BusinessPaper, t: AppView["t"]): string {
+  const reading = readingOf(paper);
+  const wrong = reading && wrongInvoice(reading, payable(app), invoiceNumbers(app));
+  if (wrong) return t("bizWrongInvoice", { a: wrong.said, n: wrong.order.id, b: wrong.known });
   const match = orderFor(app, paper);
   if (paper.kind === "delivery_proof" && !paper.signed)
     return match && isHeld(match) ? `${t("bizUnsigned")} ${t("bizStaysHeld", { n: match.id })}` : t("bizUnsigned");

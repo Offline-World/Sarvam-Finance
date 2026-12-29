@@ -12,7 +12,8 @@ import { useApp, type AppView } from "../app/use-app";
 import { startsNew } from "./can-talk";
 import { Edit } from "./edit";
 import { Face } from "./face";
-import { EVERY_DAY, plain, readAmount, readDay, readGoal, readTotal } from "./heard";
+import { EVERY_DAY, plain, readAmount, readDay, readGoal, readTotal, saysMinus, withoutMinus } from "./heard";
+import { readYes } from "./change";
 import {
   amountOf, arrival, DAY_OF, goalDate, isDated, minimumFor, nextOn, offerFor, PAGE_FOR, planOf, skipped, stepsFor,
   type Answers, type Dated, type Given, type Offer, type Step,
@@ -137,6 +138,8 @@ function Talk({ view, onClose, greeted }: { view: AppView; onClose: () => void; 
       if (code !== "notHeard") proceed({});
     },
   });
+  /** An amount said with a minus, until they say whether they meant it without. */
+  const meant = useRef<Given>(undefined);
   const next = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const ask = (step: Step) => {
@@ -226,8 +229,20 @@ function Talk({ view, onClose, greeted }: { view: AppView; onClose: () => void; 
   };
   const answer = (step: Step, text: string) => {
     reply.show(text);
+    const wanted = meant.current;
+    meant.current = undefined;
+    if (wanted && readYes(text)) return accept(wanted);
     const read = understood(step, text);
     if (read) return accept(read);
+    const plus = saysMinus(text) ? understood(step, withoutMinus(text)) : undefined;
+    const amount = plus?.[step];
+    if (plus && typeof amount === "number" && amount > 0 && step !== "payday" && !amountOf(step)) {
+      meant.current = plus;
+      const request: SpokenRequest = { kind: "minus", language, amount };
+      reply.setTyped("");
+      reply.setProblem(sentence(request));
+      return void sayNumbers(request, sentence(request));
+    }
     reply.setProblem(t("priyaUnsure"));
     void say("unsure", t("priyaUnsure"));
   };

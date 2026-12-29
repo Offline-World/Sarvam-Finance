@@ -17,6 +17,8 @@ export interface Order {
   paymentId: string;
   buyer: string;
   buyerLanguage: BuyerLanguage;
+  /** The invoice this order was billed on, when it is known. A paper that names another one isn't for this order. */
+  invoiceNumber?: string;
   papers: OrderPaper[];
 }
 
@@ -74,6 +76,7 @@ export function sampleOrders(): Order[] {
       paymentId: "order-204",
       buyer: "Sample Stores",
       buyerLanguage: "te",
+      invoiceNumber: "INV-204",
       papers: [
         { kind: "purchase_order", status: "have", owner: "Sample Stores" },
         { kind: "invoice", status: "have", owner: "The shop" },

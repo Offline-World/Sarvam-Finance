@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatMoney } from "@/i18n";
 import { translate } from "@/i18n/translate";
+import type { PurchaseRequest } from "@/lib/money/purchase";
 import { unlockPlayer } from "@/voice/player";
 import { getApp, update, type Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
@@ -31,6 +33,10 @@ export function AskPage() {
     </>
   );
 }
+
+/** What a purchase was worked out with, once its numbers were changed by hand. */
+const pricedAs = ({ price, emi }: PurchaseRequest, t: AppView["t"]) =>
+  emi ? t("askEmi", { a: formatMoney(price), b: formatMoney(emi.perMonth), n: emi.months }) : t("askCash", { a: formatMoney(price) });
 
 /** One window: Priya and the answers above, and the question box as the counter she stands behind. */
 function Ask({ view }: { view: AppView }) {
@@ -98,8 +104,8 @@ function Ask({ view }: { view: AppView }) {
           return (
             <article key={turn.id} className="turn" ref={last ? newest : undefined} tabIndex={-1}>
               <div className="asked">
-                <p className="question">
-                  <span>{t("askYou")}</span> {turn.question}
+                <p className="question" data-old={turn.changed || undefined}>
+                  <span>{t(turn.changed ? "askFirst" : "askYou")}</span> {turn.question}
                 </p>
                 {last && (
                   <Button
@@ -115,6 +121,11 @@ function Ask({ view }: { view: AppView }) {
                   </Button>
                 )}
               </div>
+              {turn.changed && turn.result.tool === "purchase" && (
+                <p className="question-now">
+                  <span>{t("askNow")}</span> <b>{pricedAs(turn.result.inputs, t)}</b>
+                </p>
+              )}
               <PoseNow value={last && listening ? "listen" : undefined}>
                 {busy && (
                   <Frame

@@ -53,7 +53,7 @@ export function Answer({ turn, ask, retry }: { turn: Turn; ask: AnswerProps<"unk
     case "clarify":
       return <ClarifyAnswer {...shared} result={result} />;
     case "message":
-      return <MessageAnswer turn={turn} view={view} />;
+      return <MessageAnswer turn={shown} view={view} />;
     case "failed":
       return <FailedAnswer code={result.code} onRetry={result.canRetry ? retry : undefined} view={view} />;
     default:

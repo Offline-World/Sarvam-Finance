@@ -74,6 +74,9 @@ export function addMonths(date: ISODate, months: number): ISODate {
   return dayInMonth(date, months, Number(date.slice(8)));
 }
 
+/** The day of the month that comes some days after payday. After the 31st it goes on into the next month: two days after the 31st is the 2nd. */
+export const afterPayday = (payday: number, days: number) => (payday + days > 31 ? payday + days - 31 : payday + days);
+
 /** Every date after `after`, up to and including `until`, that falls on `day` of a month. */
 export function monthlyDates(after: ISODate, until: ISODate, day: number): ISODate[] {
   const dates: ISODate[] = [];
