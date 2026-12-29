@@ -638,7 +638,8 @@ export const en = {
 
   // Today's balance, asked again when own numbers are from an earlier day
   balanceAsk: "What’s your bank balance today?",
-  balanceWas: "It was {a} on {d}. Every answer starts from this number, so we need today’s.",
+  balanceWas: "Using your bank balance of {a} from {d}.",
+  balanceUpdate: "Update it",
   balanceSavings: "If you’ve moved money into savings since then, change your reserve and goals too.",
   errBalance: "Enter your balance as a number. 0 or below 0 is fine.",
 

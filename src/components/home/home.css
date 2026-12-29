@@ -29,20 +29,18 @@ html .home.station {
 
 /* The name and the language, on the first screen, so it says whose page it is. */
 .home-bar {
-  /* The logo is drawn black with a yellow line on the yellow sign. */
-  --accent: #111111;
-  --on-accent: #ffc80a;
+  /* The same black sign as on every other page. */
+  --focus: #ffc80a;
   position: relative;
   z-index: 3;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px 32px;
-  height: 80px;
+  height: 72px;
   padding: 0 var(--side);
-  border-bottom: 12px double #111111;
-  background: #ffc80a;
-  color: #111111;
+  background: #111111;
+  color: #ffffff;
 }
 
 .home-bar .brand {
@@ -58,12 +56,16 @@ html .home.station {
   text-underline-offset: 4px;
 }
 
-/* The opening starts behind the header, so the two make one screen. A storage notice above it pushes it down. */
-.home .hello:first-child {
-  margin-top: -80px;
+.home-how:hover {
+  color: #ffc80a;
 }
 
-/* On the yellow sign the language is lettering, not a white box. */
+/* The opening starts behind the header, so the two make one screen. A storage notice above it pushes it down. */
+.home .hello:first-child {
+  margin-top: -72px;
+}
+
+/* On the sign the language is lettering, not a white box. */
 .home-bar .glide-select__trigger {
   width: auto;
   min-width: 0;
@@ -72,6 +74,12 @@ html .home.station {
   border-radius: 2px;
   background: transparent;
   box-shadow: none;
+  --gs-text: #ffffff;
+  color: #ffffff;
+}
+
+.home-bar .glide-select__trigger:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: #2b2b2b;
 }
 
 .station-button {

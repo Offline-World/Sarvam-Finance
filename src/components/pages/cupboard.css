@@ -521,3 +521,9 @@ html:not(:lang(en), :lang(hi), :lang(mr)) .file-card h2 {
 .sheet .button-link {
   padding: 0;
 }
+
+@keyframes flap-turn {
+  from {
+    transform: perspective(300px) rotateX(-90deg);
+  }
+}

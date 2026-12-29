@@ -57,6 +57,17 @@ describe("a balance from an earlier day", () => {
     expect(first).toBe("2026-12-26");
   });
 
+  it("is used as it was saved, with the days ahead counted from today", async () => {
+    const store = await openOwn("2026-12-01");
+    expect(moneyState(store.getApp())).toMatchObject({ balance: 40_000, today: "2026-12-26" });
+    // Tomorrow costs a usual ₹500, and the weeks since the 1st cost nothing more.
+    expect(tomorrow(store)).toBe(39_500);
+    // The page can still say how old it is.
+    expect(store.getApp().core.today).toBe("2026-12-01");
+    store.replaceApp(store.sampleApp("me"));
+    expect(moneyState(store.getApp()).today).toBe(store.getApp().core.today);
+  });
+
   it("can be undone, and then asks again", async () => {
     const store = await openOwn("2026-12-01");
     store.update((draft) => store.setBalance(draft, -200), "Saved");
