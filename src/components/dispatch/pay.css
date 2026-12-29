@@ -325,6 +325,10 @@ html:not(:lang(en)) .pay-cards h3 {
   .pay-order li .button {
     grid-column: auto;
     justify-self: end;
+    /* Tamil and Malayalam need two lines here, or the words run over the paper's status. */
+    max-width: 100%;
+    white-space: normal;
+    text-align: end;
   }
 }
 

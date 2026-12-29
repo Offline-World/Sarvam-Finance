@@ -2,16 +2,19 @@ import { useMemo, useState } from "react";
 import { formatMoney } from "@/i18n";
 import { forecast } from "@/lib/money/forecast";
 import { cashFlowSafety } from "@/lib/money/safety";
-import { firstUnsafeDay } from "../app/plan";
+import { firstUnsafeDay, lastKnownDay } from "../app/plan";
 import { update } from "../app/store";
 import { Button, Field, isTooLarge, readNumber, Safety } from "../app/ui";
 import type { AppView } from "../app/use-app";
+import { wordsFor } from "./words";
 
 const STEP = 500;
 const ROUND = 5_000;
 
 /** The balance the person never wants to go below. Sliding shows what is free before anything is saved. */
-export function MinimumCard({ view: { app, state, t } }: { view: AppView }) {
+export function MinimumCard({ view }: { view: AppView }) {
+  const { app, state, t } = view;
+  const last = lastKnownDay(app, state);
   const saved = app.core.minimumBalance;
   const [minimum, setMinimum] = useState(saved);
   const trial = useMemo(() => ({ ...state, minimumBalance: minimum }), [state, minimum]);
@@ -68,7 +71,7 @@ export function MinimumCard({ view: { app, state, t } }: { view: AppView }) {
           <dd>{formatMoney(cashFlowSafety(trial).safeSpendingToday)}</dd>
         </div>
         <div>
-          <dt>{t("next12")}</dt>
+          <dt>{last ? wordsFor(view).day(last) : t("next12")}</dt>
           <dd>
             <Safety safe={safe} t={t} />
           </dd>
