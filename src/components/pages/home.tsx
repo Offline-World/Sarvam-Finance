@@ -35,7 +35,7 @@ export function HomePage() {
   const language = view?.language ?? "en";
   const t: AppView["t"] = view?.t ?? ((key, values) => translate("en", key, values));
   const greeting = useGreeting(t, language);
-  useTitle(t("siteTitle"), "name");
+  useTitle(t("siteTitle"), language, "name");
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);

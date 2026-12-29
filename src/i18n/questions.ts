@@ -279,6 +279,15 @@ const business: Questions = {
 
 const byRole: Record<ShownRole, Questions> = { me, delivery, business };
 
+/** One of our example questions, in another language. The list has the same questions in the same order in each. */
+export function sampleQuestionIn(role: ShownRole, question: string, to: Language): string | null {
+  for (const from of Object.keys(byRole[role]) as Language[]) {
+    const place = sampleQuestions(role, from).indexOf(question);
+    if (place >= 0) return sampleQuestions(role, to)[place];
+  }
+  return null;
+}
+
 /** Example questions a person can tap. A language with one question or none is filled up from English. */
 export function sampleQuestions(role: ShownRole, language: Language): string[] {
   const { en, [language]: own = [] } = byRole[role];

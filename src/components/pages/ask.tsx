@@ -18,6 +18,7 @@ import { Starters } from "../ask/starters";
 import type { Understood } from "../ask/understand";
 import { useAsk } from "../ask/use-ask";
 import { useReplyPlayback } from "../ask/use-reply-playback";
+import { useShownTurns } from "../ask/use-shown-turns";
 import { VoiceCheckLine } from "../ask/voice-check";
 import { useIntro } from "../ask/use-intro";
 import { Welcome, WelcomePictures } from "../ask/welcome";
@@ -49,6 +50,11 @@ function Ask({ view }: { view: AppView }) {
   const items = useMemo(() => mentionable(view), [view]);
   const { ask: send, retry, stop, check, workingId, reached, overLimit } = useAsk(view, items);
   const { play, speaking, telling, stopPlaying, trouble, clearTrouble } = useReplyPlayback(view.language);
+  const { turns, someLeft } = useShownTurns(view, workingId);
+  /** What she was reading out is in the language before. */
+  const reading = useRef(stopPlaying);
+  useEffect(() => { reading.current = stopPlaying; });
+  useEffect(() => () => reading.current(), [view.language]);
   /** A question was just sent, and she hasn't started on its answer yet. It stays unsaid until she does. */
   const [toTell, setToTell] = useState(false);
   const noticeFor = (turn?: Turn) => (turn?.readBy === "words" ? (overLimit.has(turn.id) ? "noAiLimit" : "noAi") : undefined);
@@ -96,8 +102,8 @@ function Ask({ view }: { view: AppView }) {
             <Welcome view={view} intro={intro} />
           </PoseNow>
         )}
-        {app.turns.map((turn, i) => {
-          const last = i === app.turns.length - 1;
+        {turns.map((turn, i) => {
+          const last = i === turns.length - 1;
           const busy = workingId === turn.id;
           const preview = check?.id === turn.id ? check : undefined;
           const told = telling?.id === turn.id ? telling : toTell && last && turn.reply?.speech ? { words: 0, stage: 0 } : undefined;
@@ -155,7 +161,7 @@ function Ask({ view }: { view: AppView }) {
                 <div className={busy ? undefined : "answer"} data-stage={told?.stage} aria-live={last ? "polite" : undefined}>
                   {!busy && <>
                     {/* Said once, where the AI stopped reading, and not again on every answer after it. */}
-                    {turn.readBy === "words" && noticeFor(turn) !== noticeFor(app.turns[i - 1]) && (
+                    {turn.readBy === "words" && noticeFor(turn) !== noticeFor(turns[i - 1]) && (
                       <p className="muted small">{t(noticeFor(turn)!)}</p>
                     )}
                     <Answer turn={turn} ask={ask} retry={() => retryAnswer(turn)} />
@@ -167,6 +173,7 @@ function Ask({ view }: { view: AppView }) {
             </article>
           );
         })}
+        {someLeft && <p className="muted small" role="status">{t("chatNotTranslated")}</p>}
       </div>
       <Composer
         ref={composer}

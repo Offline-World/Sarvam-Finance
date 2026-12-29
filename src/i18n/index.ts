@@ -7,6 +7,7 @@ import { guide as guideTe } from "./guide-te";
 import { hi } from "./hi";
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
 import { MESSAGES, type Messages } from "./messages";
+import { inOwnScript } from "./own-script";
 import { te } from "./te";
 
 export type TextKey = ScreenKey | GuideKey;
@@ -68,10 +69,30 @@ export function onText(listener: () => void): () => void {
 }
 
 export function translate(language: Language, key: TextKey, values: Values = {}): string {
-  const template = text[language]?.[key] ?? en[key];
+  const template = inOwnScript(text[language]?.[key] ?? en[key], language);
   const filled = template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   return filled.replace(/\b1 (month|day|number)s\b/g, "1 $1");
 }
+
+/**
+ * Words that one of our own buttons wrote in one language, in another. Null when they aren't ours, or hold a value such as a date
+ * that would have to be translated too. Both languages have to be loaded.
+ */
+export function ownWordsIn(written: string, from: Language, to: Language): string | null {
+  const words = inOwnScript(written, from);
+  for (const key of Object.keys(en) as TextKey[]) {
+    const template = inOwnScript(text[from]?.[key] ?? "", from);
+    if (template === words) return translate(to, key);
+    const parts = template.split(/\{(\w+)\}/);
+    if (parts.length === 1 || parts.filter((_, i) => i % 2 === 0).join("").trim().length < 6) continue;
+    const pattern = parts.map((part, i) => (i % 2 ? "(₹?[\\d,]+)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+    const found = new RegExp(`^${pattern}$`).exec(words);
+    if (found) return translate(to, key, Object.fromEntries(parts.filter((_, i) => i % 2).map((name, i) => [name, found[i + 1]])));
+  }
+  return null;
+}
+
+export { inOwnScript };
 
 export function localeOf(language: Language): string {
   return `${language}-IN`;
@@ -116,4 +137,4 @@ export function formatDate(
   return withOwnDateNames(written, language, { weekday: options.weekday === "short", month: options.month === "short" });
 }
 
-export { sampleQuestions } from "./questions";
+export { sampleQuestionIn, sampleQuestions } from "./questions";

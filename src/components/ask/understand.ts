@@ -37,6 +37,8 @@ export type Failure = "interrupted" | "offline" | "model" | "general" | "tooLong
 export interface Reply {
   text: string;
   language: Language;
+  /** The page's language, when they chose to be answered in another one. */
+  askedOn?: Language;
   /** Signed copy that POST /api/agent/speak will read aloud. */
   speech?: string;
   /** It is a question for the person. */

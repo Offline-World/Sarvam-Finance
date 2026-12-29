@@ -14,6 +14,7 @@ import { FailedAnswer } from "./replies";
 import { useAsk } from "./use-ask";
 import { useDictation } from "./use-dictation";
 import { useReplyPlayback } from "./use-reply-playback";
+import { useShownTurns } from "./use-shown-turns";
 import { VoiceCheckLine } from "./voice-check";
 import { VoiceModelStrip } from "./voice-model-strip";
 import "./home-voice.css";
@@ -36,7 +37,7 @@ interface Props {
 
 /** Ask aloud, check the words, then hear the answer. The question is kept in Ask like any other. */
 export function HomeVoice({ view, onMoment }: Props) {
-  const { app, t, language } = view;
+  const { t, language } = view;
   const { ask, retry, stop, check, workingId, workingStage, reached, overLimit } = useAsk(view, []);
   const dictation = useDictation(language);
   const [recording, setRecording] = useState(false);
@@ -57,7 +58,8 @@ export function HomeVoice({ view, onMoment }: Props) {
     };
   }, []);
 
-  const turn = app.turns.find(({ id }) => id === askedId);
+  const { turns } = useShownTurns(view, workingId, askedId);
+  const turn = turns.find(({ id }) => id === askedId);
   const phase: VoicePhase =
     dictation.stage === "status.listening" ? "listening"
     : dictation.stage === "status.understanding" ? "writing"

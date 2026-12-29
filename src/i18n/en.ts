@@ -447,6 +447,7 @@ export const en = {
   spendWarning: "Spend all of it and your balance could drop to {l} on {d}.",
   catchUpPart: "You can safely save {a} more a month. Some dates will still move.",
   readAs: "Price used: {a}. If that’s wrong, change the numbers below.",
+  chatNotTranslated: "Some older messages couldn’t be translated just now, so they are in the language they were written in.",
   noAi: "AI isn’t available right now. This question was read by matching words, so check that it was understood.",
   stepAi: "AI read your question and chose what to work out",
   failInterrupted: "This answer was stopped before it finished.",

@@ -61,7 +61,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const old = today && balanceIsOld(view.app, today) && needsBalance(path, view.app.role);
   const pages = view.app.role === "business" ? shopMenu : menu;
-  useTitle(view.t(shopMenu.find(({ page }) => path.startsWith(`/${page}`))?.page ?? "today"));
+  useTitle(view.t(shopMenu.find(({ page }) => path.startsWith(`/${page}`))?.page ?? "today"), view.language);
 
   /** Priya asks who someone is and builds their plan. With their own numbers already there, they can change them or go back to the sample. */
   const openOwn = () => {

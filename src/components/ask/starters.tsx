@@ -1,4 +1,4 @@
-import { sampleQuestions } from "@/i18n";
+import { inOwnScript, sampleQuestions } from "@/i18n";
 import type { ShownRole } from "@/lib/money/roles";
 import { wordsOf } from "@/voice/spoken-words";
 import { PEOPLE } from "../app/mode-switch";
@@ -27,7 +27,7 @@ export function Starters({ view, ask, intro }: Pick<AnswerProps<"unknown">, "vie
       {order[app.role].map((place) => (
         <li key={place}>
           <button type="button" onClick={() => ask(questions[place])}>
-            {questions[place]}
+            {inOwnScript(questions[place], language)}
           </button>
         </li>
       ))}

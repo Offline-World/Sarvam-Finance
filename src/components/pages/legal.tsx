@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
-import type { Language } from "@/i18n";
+import { inOwnScript, type Language } from "@/i18n";
 import en from "@/i18n/legal/en.json";
 import { Brand } from "../app/brand";
 import { useApp } from "../app/use-app";
@@ -41,7 +41,7 @@ export function LegalPage({ page }: { page: "privacy" | "terms" }) {
       gone = true;
     };
   }, [language]);
-  useTitle(t(page));
+  useTitle(t(page), language);
 
   const translated = found?.language === language ? found.words : null;
   // The words are English until then, so a screen reader is told so.
@@ -51,7 +51,7 @@ export function LegalPage({ page }: { page: "privacy" | "terms" }) {
   }, [language]);
 
   const buttons: Record<string, string> = { listen: t("listen"), restart: t("sampleRestart"), safe: t("safe"), paid: t("paidThis") };
-  const fill = (text: string) => text.replace(/\{(\w+)\}/g, (_, name: string) => buttons[name]);
+  const fill = (text: string) => inOwnScript(text, shown).replace(/\{(\w+)\}/g, (_, name: string) => buttons[name]);
   return (
     <>
       <header className="top">
@@ -63,7 +63,7 @@ export function LegalPage({ page }: { page: "privacy" | "terms" }) {
         <div lang={shown}>
           {(translated ?? en)[page].map(({ heading, text }) => (
             <Fragment key={heading}>
-              <h2>{heading}</h2>
+              <h2>{fill(heading)}</h2>
               {text.map((one) => <p key={one}>{fill(one)}</p>)}
             </Fragment>
           ))}

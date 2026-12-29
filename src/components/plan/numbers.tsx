@@ -45,6 +45,7 @@ export function Numbers({ view, editing, onEdit }: {
         question: t("logExpense"),
         mentions: [],
         state,
+        language: view.language,
         result: { tool: "expense", draft: { amount: 0, category: "eating-out", date: state.today } },
       });
     });
