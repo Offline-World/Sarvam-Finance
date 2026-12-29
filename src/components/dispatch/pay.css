@@ -554,3 +554,23 @@ html:not(:lang(en)) .pay-cards h3 {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+
+/* The ways belong to the saved plan while the page shows something typed in. */
+.pay-ways > .pay-from-plan {
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  color: #111111;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.buyer-reminder select {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111111;
+  font: inherit;
+}

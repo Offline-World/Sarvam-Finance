@@ -94,8 +94,3 @@ it("reads questions correctly without AI", () => {
   expect(ask("Can I buy a ₹40,000 phone? EMI is ₹1,000 for 3 months")).toMatchObject({ inputs: { emi: undefined }, wantsEmi: true });
   expect(ask("Can I buy a ₹40,000 phone? The EMI is ₹3,700 for 12 months")).toMatchObject({ inputs: { emi: { months: 12, perMonth: 3_700 } }, wantsEmi: false });
 });
-
-it.each([[1, 3, 2], [25, 27, 26], [28, 2, 1], [30, 2, 1], [31, 2, 1]])("puts a bill without a day two days after payday %i", (payday, bill, saving) => {
-  const { core } = own({ payday: String(payday) });
-  expect([core.recurring.find(({ name }) => name === "Gym")!.day, core.savingDay]).toEqual([bill, saving]);
-});

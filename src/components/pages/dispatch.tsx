@@ -163,7 +163,7 @@ function Dispatch({ view }: { view: AppView }) {
         <section className="pay-todo">
           <h2>{t(canDo ? "payToDo" : "planOwed")}</h2>
           <div className="pay-cards">
-            {pay && <WaysCard view={view} found={pay} chosen={way} asPlanned={trying && !way} onChoose={chooseWay} />}
+            {pay && <WaysCard view={view} found={pay} chosen={way} otherTrial={paidOn !== null || paying !== null} onChoose={chooseWay} />}
             {order && payment && (
               <OrderPanel view={view} order={order} payment={payment} tooLate={comesLate} heading={heading} onSave={stopTyped} />
             )}

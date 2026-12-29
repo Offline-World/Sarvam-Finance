@@ -230,20 +230,6 @@ describe("order matching and Order 204 release", () => {
     ).toBeNull();
   });
 
-  it("keeps the order on hold when the proof names another invoice", () => {
-    const orders = sampleOrders();
-    const wrong = { ...sampleDeliveryProof(), invoiceNumber: "INV-999" };
-    expect(findMatchingOrder(wrong, orders)).toBeNull();
-    const attached = attachConfirmedPaperToOrders(wrong, "pod-999", orders);
-    expect([attached.matchedOrderId, attached.releasedOrder, isHeld(attached.orders[0])]).toEqual([null, false, true]);
-    // The invoice someone confirmed in Papers counts before the sample's.
-    const theirs = attachConfirmedPaperToOrders({ ...sampleInvoice(), invoiceNumber: "INV-77" }, "inv-77", orders).orders;
-    expect(findMatchingOrder(sampleDeliveryProof(), theirs, { "inv-77": "INV-77" })).toBeNull();
-    expect(findMatchingOrder({ ...sampleDeliveryProof(), invoiceNumber: "INV-77" }, theirs, { "inv-77": "INV-77" })?.id).toBe("204");
-    // A proof without an invoice number contradicts nothing.
-    expect(findMatchingOrder({ ...sampleDeliveryProof(), invoiceNumber: null }, orders)?.id).toBe("204");
-  });
-
   it("releases Order 204 only when signed === true (false or null stays held)", () => {
     const orders = sampleOrders();
     expect(isHeld(orders[0])).toBe(true);

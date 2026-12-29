@@ -245,6 +245,20 @@ html:not([lang="en"]) .welcome-hi h1 {
   font-weight: 400;
 }
 
+/* The question no longer says what is being answered, so what does stands out instead. */
+.question[data-old] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.question-now {
+  margin-block: 4px 14px;
+  padding: 10px 14px;
+  border-inline-start: 6px solid var(--accent);
+  background: #ffffff;
+  font-size: 1.125rem;
+}
+
 .asked-new {
   flex: none;
   min-height: 44px;

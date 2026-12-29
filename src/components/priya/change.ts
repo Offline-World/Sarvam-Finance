@@ -3,8 +3,9 @@ import { mostSaving } from "@/lib/money/most-saving";
 import { DAYS_PER_MONTH } from "@/lib/money/savings";
 import { moneyState } from "../app/plan";
 import { sampleName } from "../app/sample-names";
+import { afterPayday } from "@/lib/money/dates";
 import { newId, setBalance, type AppState } from "../app/store";
-import { amountsIn, plain, readAmount, readSpending } from "./heard";
+import { amountsIn, plain, readAmount, readSpending, saysMinus } from "./heard";
 import * as more from "./more-words";
 
 /** One amount in the plan that can be changed. Everyday spending is shown for a month. */
@@ -92,6 +93,7 @@ function lineIn(said: string, lines: PlanLine[]): PlanLine | null {
 
 /** The new amount for a line: "50,000", "went up by 2,000", or "from 45,000 to 50,000". Null when it isn't clear. */
 export function newAmount(text: string, target: Target): number | null {
+  if (saysMinus(text)) return null;
   const said = plain(text);
   const current = target.kind === "new" ? 0 : target.amount;
   const both = amountsIn(text)?.amounts;
@@ -180,7 +182,7 @@ export function apply(draft: AppState, change: Change) {
     if (!("to" in change)) return;
     const payday = core.recurring.find(({ id }) => id === "salary")?.day ?? 1;
     // Two days after payday, as for a bill typed without a day.
-    core.recurring.push({ id: newId(), name: target.name, direction: "out", amount: change.to, day: ((payday + 1) % 28) + 1, flexibility: "fixed" });
+    core.recurring.push({ id: newId(), name: target.name, direction: "out", amount: change.to, day: afterPayday(payday, 2), flexibility: "fixed" });
     return;
   }
   // A cut was worked out from the old amount, so it no longer holds.

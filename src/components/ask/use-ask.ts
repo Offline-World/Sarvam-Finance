@@ -107,7 +107,7 @@ export function useAsk(view: AppView, items: Mention[]) {
   const retry = async ({ id, question, mentions, result }: Turn): Promise<string | undefined> => {
     if (request.current) return;
     update((draft) => {
-      Object.assign(draft.turns.find((turn) => turn.id === id)!, { state: savedState, reply: undefined, readBy: undefined, changed: undefined });
+      Object.assign(draft.turns.find((turn) => turn.id === id)!, { state: savedState, reply: undefined, readBy: undefined });
     });
     return answer(id, question, mentions, result.tool === "failed" ? result.transcript : undefined);
   };

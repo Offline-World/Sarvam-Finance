@@ -130,7 +130,7 @@ export interface Turn {
   /** What read the question. Missing when a button gave the answer directly. */
   readBy?: "ai" | "words";
   pick?: string;
-  /** The numbers were changed under the answer, so it no longer answers the question as it was asked. */
+  /** The numbers were changed by hand after it was asked, so the question no longer says what is being answered. */
   changed?: boolean;
   outcome?: "applied" | "dismissed";
 }
@@ -199,7 +199,9 @@ function parseSaved(text: string, role: ShownRole): AppState {
   if (saved.payouts?.some((paper) => paper?.kind !== "payout" || typeof paper.fields !== "object" || !paper.fields))
     throw new Error("a payout statement is incomplete");
   const language = saved.language ?? "en";
-  return { ...sampleApp(role, language), ...saved, language, role };
+  // Orders saved before they had an invoice number get the sample's, so a paper can still be checked against it.
+  const orders = saved.orders?.map((order) => ({ invoiceNumber: sampleOrders().find(({ id }) => id === order.id)?.invoiceNumber, ...order }));
+  return { ...sampleApp(role, language), ...saved, ...(orders && { orders }), language, role };
 }
 
 /** What is saved for a role. Text that can't be read gives the sample, and stays where it is. */
