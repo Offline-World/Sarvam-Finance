@@ -8,7 +8,7 @@ PennyFlow helps people in India plan around a monthly salary, weekly delivery pa
 
 | Layer | Responsibility | Entry points |
 | --- | --- | --- |
-| Frontend | Homepage, Today, Dispatch, Ask, Savings, Papers, Plan, and confirmation controls | [Homepage](src/components/pages/home.tsx), [pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
+| Frontend | Homepage, Today, Pay everyone, Ask Priya, Savings, Papers, Plan, and confirmation controls | [Homepage](src/components/pages/home.tsx), [pages](src/components/pages), [app shell](src/components/app/shell.tsx), [Ask composer](src/components/ask/composer.tsx) |
 | Backend | Next.js Route Handlers for turn streaming, tool inspection, speech, and document reading | [API routes](src/app/api) |
 | Agent | Turn orchestration, model selection, tool calling, and answer checks | [Graph](src/agent/graph.ts), [prompt](src/agent/prompt.ts), [tool catalog](src/agent/tools.ts) |
 | Money engine | Repeatable cash-flow, purchase, emergency, savings, and scenario calculations | [Money library](src/lib/money) |
@@ -39,13 +39,19 @@ Every route runs in the same Next.js project. The app can use its sample plan an
 
 | Screen | What it owns |
 | --- | --- |
-| Home | One man's story, then three people whose money can be opened: a salaried person, a delivery rider and a shop owner. Below them, the same phone bought on two dates, with his bank balance on every day of a year. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. Three questions play a recorded answer without a microphone or live AI. |
+| Home | Priya's welcome and a two-minute story video, then three people whose money can be opened: a salaried person, a delivery rider and a shop owner. Below them, the same phone bought on two dates, with the least money he has in each month. **Ask aloud** records a question there, with a strip that names each AI step and marks the one running. Three questions play a recorded answer without a microphone or live AI. |
 | Today | Safe spending, the lowest balance for each month, the minimum line, a calendar of expected activity, and goal and spending views. |
-| Dispatch | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It previews changes to buyer payment dates and supplier advances and tracks each order’s papers. It can also preview a payment reminder for the buyer. |
-| Ask | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, confirmation cards, and playback. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
+| Pay everyone (`/dispatch`) | The Business board shows dated payments, payroll shortfalls, and held buyer payments. It suggests ways to pay the supplier, previews changes to buyer payment dates and supplier advances, and tracks each order’s papers. Staff pay is never offered as something to cut or delay, and a way that still falls below the minimum can only be opened as a preview with a warning. It can also preview a payment reminder for the buyer. |
+| Ask Priya (`/ask`) | Text or dictated questions, context suggestions, turn progress and results, purchase alternatives, pictures of a result, and confirmation cards. A live answer is read aloud while its words appear. A spoken question with a day and amount waits for **Yes** or **Change** before its answer. |
 | Savings | Proposed cuts and custom ideas, with a preview of monthly savings and goal dates before the user applies them. |
 | Plan | Up to three ready-made plans to compare and keep, with Undo. Below them: balance, recurring income and bills, daily spending, savings allocations, goals, and an emergency reserve. With a sample open, it can also call the live MCP server. |
-| Papers | Payslips and supported income-tax returns, weekly payout statements for Delivery, and purchase orders, invoices, and delivery proofs for Business. Review and confirm extracted or manually entered fields. |
+| Papers | Payslips and supported income-tax returns, weekly payout statements for Delivery, and purchase orders, invoices, and delivery proofs for Business. Review and confirm extracted or manually entered fields. A payslip whose gross pay minus deductions doesn’t match its net pay can’t be confirmed or used to change the salary. |
+
+The bar at the top (at the bottom on a phone) has the pages, with Priya in the middle, then the language and the person whose money is open.
+
+**A person’s own numbers.** [Priya](src/components/priya) asks for a role first, then that role’s [fixed questions](src/components/priya/plan.ts). A salary has twelve, a rider nine and a shop eight. **Fill it manually** opens a form with the same questions, and both build the plan with the same code. A figure is kept only if it is also in the words that were said or typed.
+
+**Profiles.** Each role has its own saved profile in browser storage. **Start again with sample data** resets the open one. Clearing the site’s data deletes all of them. On screen, the sample plans are moved to today’s date. The inspection route and the MCP server keep the fixed sample date.
 
 The browser store holds the plan, turns, confirmed figures, and applied local edits. [The plan layer](src/components/app/plan.ts) turns the browser state into a `MoneyState` snapshot for both Today and Ask. Results are tied to their submitted snapshot. Recorded expenses, salary changes, and applied cuts go through explicit UI actions. There are no payment instructions or bank writes.
 
@@ -62,6 +68,8 @@ The [Ask client](src/components/ask/live.ts) streams one request at a time, pars
 | `POST /api/agent/listen` | Multipart audio and language selection | Transcript and detected language, or a typed error |
 | `POST /api/agent/tell` | Multipart audio and language selection | The words heard, and the plan answers whose figures are also in those words, or a typed error |
 | `POST /api/agent/speak` | Signed speech payload from an answer | MP3 audio or a typed error |
+| `POST /api/agent/readback` | The answers given to Priya | The signed sentence that reads them back |
+| `POST /api/agent/translate` | An earlier chat message and two languages | The message in the new language, or nothing if an amount changed |
 | `POST /api/agent/reminder` | Amount, due date, and language | Preview text and base64 MP3, or a typed error. Nothing is sent |
 | `POST /api/documents/payslip` | Multipart PDF, JPEG, or PNG in the `file` field | Extracted fields, document kind, period, and fields that need special attention |
 | `POST /api/documents/business` | Multipart `file` and `kind` for a purchase order, invoice, delivery proof, or weekly payout statement | Extracted fields and any fields that need review, or a typed error |
@@ -116,7 +124,7 @@ A tool definition includes the name, guidance about when to use it, its input co
 | `get_overview` | “Which bill is my biggest?” | Current plan snapshot | Balance, income, bills, recurring amounts, spending, savings and goals. It lists the next eight dated payments and counts the rest |
 | `explain_balance` | “Why does my balance drop in January?” | Optional date or month | Events contributing to the balance at a particular day or month low |
 | `what_if` | “What happens if rent goes up by ₹3,000?” | Proposed changes such as recurring amounts, a bonus, a new bill or missed income | Before-and-after balance and goal projections from a temporary plan |
-| `check_dispatch` | “Can I pay everyone Friday?” | Check date and optional changes to dated payments | Balance and shortfall on that date, earlier shortfalls, held income, and the most that can be paid on each outgoing item |
+| `check_dispatch` | “Can I pay everyone Friday?” | Check date and optional changes to dated payments | Balance and shortfall on that date, earlier shortfalls, held income, staff pay to make in full, and the most that can go to each other outgoing payment |
 | `check_slow_week` | “What if this week is slow?” | Optional reduction in the next payout | Usual and reduced payouts, the tightest day in both cases, the first shortfall, and the buffer needed |
 
 A tool error can report a missing input, an unmatched ID or field, or an unavailable tool. Purchase comparisons do not draw on a goal solely because the model suggests one. The graph checks whether the goal was named, by its full name or its telling word, or was carried from the relevant previous turn. When it leaves a goal out, it tells the model. An emergency preview can show protected funds and permission requirements. User confirmation in the browser is the step that applies a local change.
@@ -133,17 +141,17 @@ The UI formats the resulting amounts. It can compare or animate a forecast witho
 
 ## 7. Language and voice
 
-The language picker carries a shared language code through the browser, the agent request, and the speech routes. `src/i18n` owns screen dictionaries, provider language codes, Indian rupee grouping, dates, fallback sentences, and writing instructions. The Telugu style uses everyday wording, respectful **మీరు**, familiar financial terms such as EMI, and readable amounts such as **₹9,780**. The menu offers English, Hindi, and Telugu, because only these cover every screen. A question spoken in one of eight more languages can still be answered in that language from the home page, while the page stays as it is.
+The language picker carries a shared language code through the browser, the agent request, and the speech routes. `src/i18n` owns screen dictionaries, provider language codes, Indian rupee grouping, dates, fallback sentences, and writing instructions. The Telugu style uses everyday wording, respectful **మీరు**, familiar financial terms such as EMI, and readable amounts such as **₹9,780**. The menu offers English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, and Odia, and each covers every screen, including Privacy and Terms. Changing the language also translates the earlier chat messages. [The translation](src/voice/translate.ts) is refused if it loses or changes an amount. The newest Hindi and Telugu words are drafts and the other eight languages are machine translated, so no speaker has checked those yet.
 
-1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting. For a purchase, emergency, expense, or Dispatch change asked this way, [the check line](src/components/ask/voice-check-lines.ts) shows the day and amount from the tool’s inputs, and the answer waits for **Yes**. **Change** drops it and returns the words for editing.
-2. **Playback.** The turn route signs the completed answer with a 24-hour lifetime. The browser hands that payload to the speak route when the user requests audio. The server verifies it and sends that answer to Bulbul. A device speech path is also available for supported answers. The app does not persist the recording or MP3.
-3. **Buyer reminder preview.** On Dispatch, [the reminder route](src/app/api/agent/reminder/route.ts) translates a fixed sentence with `sarvam-translate:v1` (English is used as it is), adds the amount and due date in code, and voices it with Bulbul. It is shown and played on the page. Nothing is sent to the buyer.
+1. **Dictation.** The browser asks for microphone permission, records audio, and sends it to the listen route. That route validates the request and calls Saaras v4. The transcript goes back into the composer for the user to check before submitting. For a purchase, emergency, expense, or Pay everyone change asked this way, [the check line](src/components/ask/voice-check-lines.ts) shows the day and amount from the tool’s inputs, and the answer waits for **Yes**. **Change** drops it and returns the words for editing.
+2. **Playback.** The turn route signs the completed answer with a 24-hour lifetime. The browser hands that payload to the speak route when the answer arrives, or when the user presses **Listen**. **Stop** ends the reading. The server verifies it and sends that answer to Bulbul v4 Flash, or v3 for Tamil, Punjabi, Malayalam, and Odia. A device speech path is also available for supported answers. The app does not persist the recording or MP3.
+3. **Buyer reminder preview.** On Pay everyone, [the reminder route](src/app/api/agent/reminder/route.ts) translates a fixed sentence with `sarvam-translate:v1` (English is used as it is), adds the amount and due date in code, and voices it with Bulbul. It is shown and played on the page. Nothing is sent to the buyer.
 
 ## 8. Documents and confirmed data
 
 1. **Choose a file.** The document route checks live mode, file size and content type. The reader checks PDF page count. It reserves the extraction charge before sending the file to Sarvam Document AI under a generic filename.
 2. **Extract fields.** Document AI returns pay or tax fields and confidence information. Mapping code normalizes the figures and dates. The app supports payslips and recognized income-tax return fields. A failed read can lead to manual entry.
-3. **Review and confirm.** The frontend shows the original when available and distinguishes uncertain fields. Confirmation stores the typed figures, source title and period in browser state. Updating an income entry uses a separate action.
+3. **Review and confirm.** The frontend shows the original when available and distinguishes uncertain fields. A payslip is refused while gross pay minus deductions differs from net pay by more than ₹1. Confirmation stores the typed figures, source title and period in browser state. Updating an income entry uses a separate action.
 4. **Answer from confirmed fields.** Ask passes the confirmed structured figures. The tool selects the matching field and month or financial year where applicable. A missing value stays unavailable. Raw document text does not become an instruction to the agent.
 
 The [document library](src/documents) also contains chunking, redaction and embedding helpers for later retrieval work. The integrated demo uses confirmed-field lookup. It does not depend on a hosted vector index, Supabase, or account-backed file storage.

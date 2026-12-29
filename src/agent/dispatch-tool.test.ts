@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as postTurn } from "../app/api/agent/turn/route";
 import { toCard } from "../components/ask/live";
 import { dispatchCopy } from "../i18n/dispatchAnswers";
+import { dispatchCheck } from "../lib/money/dispatch-check";
 import { financeAnswer } from "../i18n/financeAnswers";
 import { LANGUAGES } from "../i18n/languages";
 import { BUSINESS_ADVANCE_DATE, BUSINESS_ORDER_DATE, BUSINESS_PAYROLL_DATE, businessSampleState } from "../lib/money/samples";
@@ -42,11 +43,11 @@ describe("check_dispatch", () => {
   });
 
   it("finds ₹25,000 as the most to pay the supplier", async () => {
-    // One or the other: each amount says which payment still goes out whole.
-    const { mostToPayIfOnlyOneIsLowered } = await facts({ date: friday });
+    // Staff pay is never offered as something to lower.
+    const { mostToPayIfOnlyOneIsLowered, payInFull } = await facts({ date: friday });
+    expect(payInFull).toEqual(["Payroll"]);
     expect(mostToPayIfOnlyOneIsLowered).toEqual([
       { id: "advance", name: "Supplier advance", planned: 40_000, amount: 25_000, whilePayingInFull: [{ name: "Payroll", amount: 85_000 }] },
-      { id: "payroll", name: "Payroll", planned: 85_000, amount: 70_000, whilePayingInFull: [{ name: "Supplier advance", amount: 40_000 }] },
     ]);
     // Trying a smaller advance doesn't lower what could be paid.
     // Thursday alone has room for all of it, but then Friday's payroll would be short.
@@ -86,17 +87,25 @@ describe("check_dispatch", () => {
   });
 });
 
-describe("two payments that could be lowered", () => {
-  it("are said as one or the other in every language", async () => {
+describe("payments that could be lowered", () => {
+  it("says staff are paid in full, and only the supplier is asked to wait, in every language", async () => {
     const check = await facts({ date: friday });
     for (const language of LANGUAGES) {
-      const { atMost, orAtMost } = dispatchCopy[language];
+      const { inFull, atMost, restLater } = dispatchCopy[language];
       const answer = financeAnswer("check_dispatch", check, language);
-      const said = (words: string, name: string, amount: string) => words.replace("{name}", name).replace("{amount}", amount);
-      expect(answer.endsWith(`${said(atMost, "Supplier advance", "₹25,000")} ${said(orAtMost, "Payroll", "₹70,000")}`)).toBe(true);
+      expect(answer.endsWith(`${inFull.replace("{name}", "Payroll")} ${atMost.replace("{name}", "Supplier advance").replace("{amount}", "₹25,000")} ${restLater}`)).toBe(true);
+      expect(answer).not.toContain("70,000");
     }
     expect(financeAnswer("check_dispatch", check, "en")).toBe(
-      "On 8 January 2027 you’d have ₹10,000 left. That’s ₹15,000 below your minimum. To keep your minimum by changing only Supplier advance, pay at most ₹25,000. Or change only Payroll instead, and pay at most ₹70,000.");
+      "On 8 January 2027 you’d have ₹10,000 left. That’s ₹15,000 below your minimum. Pay Payroll in full. To keep your minimum by changing only Supplier advance, pay at most ₹25,000. Ask if the rest can wait.");
+  });
+
+  it("are said as one or the other when neither is staff pay", async () => {
+    const rent = { id: "rent", name: "Shop rent", direction: "out", amount: 30_000, date: friday } as const;
+    const check = dispatchCheck({ ...shop, balance: shop.balance + 30_000, dated: [...shop.dated!, rent] }, { date: friday });
+    if (check.status !== "ok") throw new Error(check.message);
+    expect(financeAnswer("check_dispatch", check.facts, "en")).toMatch(
+      /Pay Payroll in full\. .*only Supplier advance, pay at most ₹25,000\. Or change only Shop rent instead, and pay at most ₹15,000\. Ask if the rest can wait\.$/);
   });
 });
 

@@ -26,11 +26,12 @@ function words(role: ShownRole, tool: CardEvent["tool"], inputs: object, compare
   return renderToStaticMarkup(<AnswerPicture picture={picture} turn={turn} view={view} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 }
 
-it("shows Friday's payroll, and offers one payment or the other, never both", () => {
+it("shows Friday's payroll, and offers a smaller supplier payment, never less pay for staff", () => {
   const text = words("business", "check_dispatch", { date: "2027-01-08" });
   expect(text).toMatch(/Payroll -₹85,000 Too low/);
   expect(text).toMatch(/₹10,000 Not safe/);
-  expect(text).toMatch(/Supplier advance At most ₹25,000 or Payroll At most ₹70,000/);
+  expect(text).toMatch(/Supplier advance At most ₹25,000/);
+  expect(text).not.toMatch(/Payroll At most|70,000/);
 });
 
 it("shows before and after when the buyer pays earlier", () => {

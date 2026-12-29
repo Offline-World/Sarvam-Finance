@@ -1,5 +1,5 @@
 import { addMonths, type ISODate } from "./dates";
-import { checkDay, firstShortDay, mostToPay, withDated, type DayCheck } from "./dispatch";
+import { checkDay, firstShortDay, isStaffPay, mostToPay, withDated, type DayCheck } from "./dispatch";
 import { forecast, HORIZON_MONTHS } from "./forecast";
 import type { Dated, MoneyState } from "./types";
 
@@ -19,6 +19,8 @@ export interface DispatchFacts {
   held: { id: string; name: string; amount: number }[];
   /** Held money the change counts as paid. The answer only holds once whatever is holding it up is settled. */
   onlyIfReleased: string[];
+  /** Staff pay through `mostToPayKeepsThrough`. It is never offered as something to lower. */
+  payInFull: string[];
   /** Alternatives, never a set: each `amount` holds only while the payments in `whilePayingInFull` go out whole. */
   mostToPayIfOnlyOneIsLowered: { id: string; name: string; planned: number; amount: number; whilePayingInFull: { name: string; amount: number }[] }[];
   mostToPayKeepsThrough: ISODate;
@@ -78,8 +80,9 @@ export function dispatchCheck(state: MoneyState, { date: day, changes = [] }: Di
       held: (state.dated ?? []).filter((item) => item.held && item.direction === "in")
         .map(({ id, name, amount }) => ({ id, name, amount })),
       onlyIfReleased: moved.filter((item) => !item.held && state.dated!.find((one) => one.id === item.id)!.held).map(({ name }) => name),
+      payInFull: outgoing.filter(isStaffPay).map(({ name }) => name),
       mostToPayIfOnlyOneIsLowered: outgoing
-        .filter((item) => item.date <= day)
+        .filter((item) => item.date <= day && !isStaffPay(item))
         .sort((a, b) => a.date.localeCompare(b.date))
         .map(({ id, name }) => {
           // The most it can be is worked out against its planned amount, not a smaller one being tried.
