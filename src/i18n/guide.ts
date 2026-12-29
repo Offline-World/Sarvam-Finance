@@ -76,7 +76,7 @@ export const guide = {
 
   planShared: "Save {a} a month: {n}% to {x}, {m}% to {y}",
   planSaveLess: "Save what you can spare",
-  planSayLess: "You can’t spare {b} a month. Save {a}, and your bank stays above the minimum.",
+  planSayLess: "You can’t spare {b} a month. Save {a}, and your bank never goes below the minimum.",
   goalsUnsafe: "Your bank falls below your minimum first, so these dates won’t hold.",
   errTooLarge: "That amount is too large. Use ₹1,000 crore or less.",
   errUnderOne: "Use 0, or an amount of ₹1 or more.",
@@ -97,6 +97,13 @@ export const guide = {
   priyaSayStaff: "You pay your staff {a} on {d}.",
   priyaSaySupplier: "You pay your supplier {a} on {d}.",
   priyaSayCustomer: "A customer pays you {a} on {d}.",
+  bizWrongInvoice: "This paper says invoice {a}, but order {n} has invoice {b}. Check the number. Nothing changed for the order.",
+  payFromPlan: "These ways start from your saved plan, not from what you’re trying on this page.",
+  reminderIn: "Reminder language (choose what your buyer reads)",
+  askFirst: "You first asked:",
+  askNow: "You changed the numbers. This answer is for:",
+  askCash: "{a}, paid in full",
+  askEmi: "{a}, with an EMI of {b} for {n} months",
 } as const;
 
 export type GuideKey = keyof typeof guide;

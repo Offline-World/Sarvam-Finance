@@ -174,10 +174,19 @@ const OWN_NONE = /^(no|none|nothing|nope|nil|don't|dont|not|नहीं|नह�
 
 const NONE = { test: (word: string) => OWN_NONE.test(word) || more.NONE.test(word) };
 
+const MINUS_WORD = /\bminus\b|\bnegative\b|మైనస్|माइनस|मायनस|மைனஸ்|ಮೈನಸ್|മൈനസ്|মাইনাস|માઇનસ|માઈનસ|ਮਾਈਨਸ|ମାଇନସ/i;
+/** A sign that belongs to the number after it. The dash in "rent - 10,000" or "10-15" doesn't. */
+const MINUS_SIGN = /^\s*[-−–]\s*₹?\s*(?=\d)|(?<=^|[\s(:=])[-−–]₹?(?=\d)|(?<=₹)\s*[-−–]\s*(?=\d)/;
+/** Whether an amount was said as less than zero. Dropping the sign would turn a debt into money. */
+export const saysMinus = (text: string) => MINUS_WORD.test(text) || MINUS_SIGN.test(plain(text));
+/** The same words without the minus, to ask whether that is what they meant. */
+export const withoutMinus = (text: string) => plain(text).replace(MINUS_WORD, " ").replace(MINUS_SIGN, " ");
+
 export type Heard = number | "none" | null;
 
 /** One amount, "none", or null when it isn't clear which. */
 export function readAmount(text: string): Heard {
+  if (saysMinus(text)) return null;
   const found = amountsIn(text);
   if (!found) return null;
   const { amounts, rest } = found;
@@ -231,7 +240,7 @@ const LEAST = 10;
  */
 export function readTotal(text: string, { everyday = false } = {}): Heard {
   const one = everyday ? readSpending(text) : readAmount(text);
-  if (one !== null) return one;
+  if (one !== null || saysMinus(text)) return one;
   const said = plain(text);
   if (NOT_A_LIST.some((sign) => sign.test(said))) return null;
   const amounts: number[] = [];
@@ -273,6 +282,7 @@ const DAY_ENDING = /^(st|nd|rd|th|వ|न|न्|వన)$/;
 
 /** A day of the month, 1 to 31. The end of the month is 31, which the engine moves to a short month's last day. */
 export function readDay(text: string): number | null {
+  if (saysMinus(text)) return null;
   const said = plain(text);
   if (LAST_DAY.test(said)) return 31;
   const words = split(said.replace(/\b20\d\d\b/g, " ")).flatMap((word) => {

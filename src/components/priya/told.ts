@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { amountsIn, daysIn, EVERY_DAY, EVERY_WEEK, parts, plain, saysNone } from "./heard";
+import { amountsIn, daysIn, EVERY_DAY, EVERY_WEEK, parts, plain, saysMinus, saysNone } from "./heard";
 import type { Given } from "./plan";
 
 /** One wrong field is only that question asked again, so it doesn't lose the others. */
@@ -33,7 +33,11 @@ const MOST_NAME = 40;
  * turned 45,000 into 45,00,000. Anything else is left out, and Priya asks that question.
  */
 export function answersFrom(found: Picked, said: string): Given {
-  const pieces = parts(said).map((part) => ({ part, amounts: amountsIn(part)?.amounts ?? [] }));
+  const pieces = parts(said).map((part) => ({
+    part,
+    // An amount below zero is left out, so she asks that question on its own.
+    amounts: saysMinus(part) ? [] : (amountsIn(part)?.amounts ?? []),
+  }));
   const all = pieces.flatMap((one) => one.amounts);
   const monthly = pieces.filter(({ part }) => !EVERY_DAY.test(plain(part)) && !EVERY_WEEK.test(plain(part))).flatMap((one) => one.amounts);
   const none = saysNone(said) || all.includes(0);
