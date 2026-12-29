@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type ISODate } from "./dates";
-import { checkDay, firstShortDay, mostToPay, withDated, type DayCheck } from "./dispatch";
+import { checkDay, firstShortDay, isStaffPay, mostToPay, withDated, type DayCheck } from "./dispatch";
 import { forecast, isSafe } from "./forecast";
 import { forecastSaving } from "./goals";
 import { applyPlan, goalPlans, type PlanChange } from "./plans";
@@ -130,7 +130,7 @@ export interface PaymentPlans {
   suggested: PaymentPlan["id"];
   /** The payment everything has to be ready for. */
   last: Dated;
-  /** The payment that can move. Null when nothing else goes out first. */
+  /** The payment that can move. Never staff pay. Null when nothing else goes out first. */
   movable: Dated | null;
   /** The money the later payment depends on. */
   buyer: Dated | null;
@@ -143,7 +143,7 @@ export function paymentPlans(state: MoneyState): PaymentPlans | null {
   const outgoing = upcoming(state, "out");
   const last = outgoing.at(-1);
   if (!last || !firstShortDay(state, last.date)) return null;
-  const movable = outgoing.length > 1 ? outgoing[0] : null;
+  const movable = outgoing.slice(0, -1).find((item) => !isStaffPay(item)) ?? null;
   const buyer = upcoming(state, "in").find((item) => item.date > last.date) ?? null;
   const laterOn = buyer && addDays(buyer.date, 1);
 

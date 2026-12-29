@@ -335,8 +335,10 @@ export function financeAnswer(tool: string, facts: unknown, language: Language):
       }
       if (checked.some((day) => day.short > 0)) {
         const lower = check.mostToPayIfOnlyOneIsLowered.filter((item) => item.amount > 0 && item.amount < item.planned);
+        if (lower.length) check.payInFull.forEach((name) => parts.push(fill(words.inFull, { name })));
         // Each amount only works while the other payment is made in full, so the second is said as "or".
         lower.slice(0, 2).forEach((item, i) => parts.push(fill(i ? words.orAtMost : words.atMost, { name: item.name, amount: money(item.amount) })));
+        if (lower.length) parts.push(words.restLater);
       }
       break;
     }

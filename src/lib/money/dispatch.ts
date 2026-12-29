@@ -29,6 +29,9 @@ export function withDated(state: MoneyState, id: string, change: Partial<Pick<Da
   return { ...state, dated: state.dated.map((item) => (item.id === id ? { ...item, ...change } : item)) };
 }
 
+/** Staff are always paid in full, so nothing may suggest paying them less or later. */
+export const isStaffPay = ({ id }: Pick<Dated, "id">): boolean => id === "payroll";
+
 /** The most that can go out for one payment and still keep the minimum on every day from the payment through `date`. */
 export function mostToPay(state: MoneyState, id: string, date: ISODate): number {
   const item = state.dated?.find((one) => one.id === id && one.direction === "out");

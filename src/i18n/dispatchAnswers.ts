@@ -1,7 +1,7 @@
 import type { Language } from "./languages";
 
-/** Words for the check_dispatch sentence in financeAnswers. `orAtMost` follows `atMost`: only one of the two payments can be lowered to its amount. */
-export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" | "above" | "endDay" | "atMost" | "orAtMost", string>> = {
+/** Words for the check_dispatch sentence in financeAnswers. `orAtMost` follows `atMost`: only one of the two payments can be lowered to its amount. `inFull` is for staff pay, which is never lowered. */
+export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" | "above" | "endDay" | "atMost" | "orAtMost" | "inFull" | "restLater", string>> = {
   en: {
     changed: "With that change:",
     left: "On {date} you’d have {amount} left.",
@@ -10,6 +10,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "By the end of {date} you’d have {amount}.",
     atMost: "To keep your minimum by changing only {name}, pay at most {amount}.",
     orAtMost: "Or change only {name} instead, and pay at most {amount}.",
+    inFull: "Pay {name} in full.",
+    restLater: "Ask if the rest can wait.",
   },
   hi: {
     changed: "इस बदलाव के साथ:",
@@ -19,6 +21,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} को दिन के आखिर में आपके पास {amount} होंगे।",
     atMost: "सिर्फ़ {name} बदलकर मिनिमम बचाना हो, तो ज़्यादा से ज़्यादा {amount} दें।",
     orAtMost: "या फिर इसकी जगह सिर्फ़ {name} बदलें और ज़्यादा से ज़्यादा {amount} दें।",
+    inFull: "{name} पूरी दें।",
+    restLater: "पूछें कि बाकी रकम बाद में दी जा सकती है या नहीं।",
   },
   te: {
     changed: "ఈ మార్పుతో:",
@@ -28,6 +32,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} రోజు చివరికి మీ దగ్గర {amount} ఉంటుంది.",
     atMost: "{name} ఒక్కటే మార్చి మినిమమ్ ఉంచాలంటే, గరిష్టంగా {amount} కట్టండి.",
     orAtMost: "లేదా దాని బదులు {name} ఒక్కటే మార్చి, గరిష్టంగా {amount} కట్టండి.",
+    inFull: "{name} పూర్తిగా కట్టండి.",
+    restLater: "మిగతాది తర్వాత ఇవ్వొచ్చా అని అడగండి.",
   },
   ta: {
     changed: "இந்த மாற்றத்துடன்:",
@@ -37,6 +43,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} நாள் முடிவில் உங்களிடம் {amount} இருக்கும்.",
     atMost: "{name} மட்டும் மாற்றி குறைந்தபட்சத்தைக் காக்க, அதிகபட்சம் {amount} செலுத்துங்கள்.",
     orAtMost: "அல்லது அதற்குப் பதிலாக {name} மட்டும் மாற்றி, அதிகபட்சம் {amount} செலுத்துங்கள்.",
+    inFull: "{name} முழுவதும் செலுத்துங்கள்.",
+    restLater: "மீதியைப் பிறகு தரலாமா என்று கேளுங்கள்.",
   },
   kn: {
     changed: "ಈ ಬದಲಾವಣೆಯೊಂದಿಗೆ:",
@@ -46,6 +54,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} ರ ದಿನದ ಕೊನೆಯಲ್ಲಿ ನಿಮ್ಮ ಬಳಿ {amount} ಇರುತ್ತದೆ.",
     atMost: "{name} ಮಾತ್ರ ಬದಲಿಸಿ ಕನಿಷ್ಠ ಮಿತಿ ಉಳಿಸಲು, ಗರಿಷ್ಠ {amount} ಪಾವತಿಸಿ.",
     orAtMost: "ಅಥವಾ ಅದರ ಬದಲು {name} ಮಾತ್ರ ಬದಲಿಸಿ, ಗರಿಷ್ಠ {amount} ಪಾವತಿಸಿ.",
+    inFull: "{name} ಪೂರ್ತಿ ಪಾವತಿಸಿ.",
+    restLater: "ಉಳಿದದ್ದನ್ನು ನಂತರ ಕೊಡಬಹುದೇ ಎಂದು ಕೇಳಿ.",
   },
   ml: {
     changed: "ഈ മാറ്റത്തോടെ:",
@@ -55,6 +65,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date}ന് ദിവസാവസാനം നിങ്ങളുടെ കൈയിൽ {amount} ഉണ്ടാകും.",
     atMost: "{name} മാത്രം മാറ്റി കുറഞ്ഞ പരിധി നിലനിർത്താൻ, പരമാവധി {amount} നൽകുക.",
     orAtMost: "അല്ലെങ്കിൽ അതിനു പകരം {name} മാത്രം മാറ്റി, പരമാവധി {amount} നൽകുക.",
+    inFull: "{name} മുഴുവനായി നൽകുക.",
+    restLater: "ബാക്കി പിന്നീട് നൽകിയാൽ മതിയോ എന്ന് ചോദിക്കുക.",
   },
   mr: {
     changed: "या बदलासह:",
@@ -64,6 +76,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} रोजी दिवसाअखेर तुमच्याकडे {amount} असतील.",
     atMost: "फक्त {name} बदलून किमान मर्यादा राखायची असेल, तर जास्तीत जास्त {amount} द्या.",
     orAtMost: "किंवा त्याऐवजी फक्त {name} बदलून जास्तीत जास्त {amount} द्या.",
+    inFull: "{name} पूर्ण द्या.",
+    restLater: "बाकीची रक्कम नंतर दिली तर चालेल का ते विचारा.",
   },
   bn: {
     changed: "এই পরিবর্তন হলে:",
@@ -73,6 +87,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} তারিখে দিনের শেষে আপনার কাছে {amount} থাকবে।",
     atMost: "শুধু {name} বদলে ন্যূনতম সীমা রাখতে হলে সর্বাধিক {amount} দিন।",
     orAtMost: "অথবা তার পরিবর্তে শুধু {name} বদলে সর্বাধিক {amount} দিন।",
+    inFull: "{name} পুরোটা দিন।",
+    restLater: "বাকিটা পরে দেওয়া যাবে কি না জিজ্ঞেস করুন।",
   },
   gu: {
     changed: "આ ફેરફાર સાથે:",
@@ -82,6 +98,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date}ના દિવસના અંતે તમારી પાસે {amount} હશે.",
     atMost: "ફક્ત {name} બદલીને લઘુતમ મર્યાદા જાળવવી હોય તો વધુમાં વધુ {amount} ચૂકવો.",
     orAtMost: "અથવા તેના બદલે ફક્ત {name} બદલીને વધુમાં વધુ {amount} ચૂકવો.",
+    inFull: "{name} પૂરેપૂરી ચૂકવો.",
+    restLater: "બાકીની રકમ પછી આપી શકાય કે નહીં તે પૂછો.",
   },
   pa: {
     changed: "ਇਸ ਬਦਲਾਅ ਨਾਲ:",
@@ -91,6 +109,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date} ਨੂੰ ਦਿਨ ਦੇ ਅੰਤ ਤੱਕ ਤੁਹਾਡੇ ਕੋਲ {amount} ਹੋਣਗੇ।",
     atMost: "ਸਿਰਫ਼ {name} ਬਦਲ ਕੇ ਘੱਟੋ-ਘੱਟ ਹੱਦ ਰੱਖਣੀ ਹੋਵੇ ਤਾਂ ਵੱਧ ਤੋਂ ਵੱਧ {amount} ਦਿਓ।",
     orAtMost: "ਜਾਂ ਇਸ ਦੀ ਥਾਂ ਸਿਰਫ਼ {name} ਬਦਲ ਕੇ ਵੱਧ ਤੋਂ ਵੱਧ {amount} ਦਿਓ।",
+    inFull: "{name} ਪੂਰੀ ਦਿਓ।",
+    restLater: "ਪੁੱਛੋ ਕਿ ਬਾਕੀ ਰਕਮ ਬਾਅਦ ਵਿੱਚ ਦਿੱਤੀ ਜਾ ਸਕਦੀ ਹੈ ਜਾਂ ਨਹੀਂ।",
   },
   or: {
     changed: "ଏହି ପରିବର୍ତ୍ତନ ସହ:",
@@ -100,6 +120,8 @@ export const dispatchCopy: Record<Language, Record<"changed" | "left" | "below" 
     endDay: "{date}ରେ ଦିନ ଶେଷରେ ଆପଣଙ୍କ ପାଖରେ {amount} ରହିବ।",
     atMost: "କେବଳ {name} ବଦଳାଇ ସର୍ବନିମ୍ନ ସୀମା ରଖିବାକୁ ହେଲେ ସର୍ବାଧିକ {amount} ଦିଅନ୍ତୁ।",
     orAtMost: "କିମ୍ବା ତା ବଦଳରେ କେବଳ {name} ବଦଳାଇ ସର୍ବାଧିକ {amount} ଦିଅନ୍ତୁ।",
+    inFull: "{name} ପୂରା ଦିଅନ୍ତୁ।",
+    restLater: "ବାକି ଟଙ୍କା ପରେ ଦେଇ ହେବ କି ନାହିଁ ପଚାରନ୍ତୁ।",
   },
 };
 

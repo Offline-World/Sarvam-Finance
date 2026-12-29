@@ -50,9 +50,11 @@ export function PaperReview({
   const isTax = paper.kind === "tax";
   const net = Number(paper.fields.net);
   const pays = app.core.recurring.filter((item) => item.direction === "in");
+  // A tax refund can differ for good reasons, such as interest. A payslip whose own totals disagree can't be trusted.
+  const blocked = !isTax && differs;
   // A made-up payslip must never replace someone's real pay. With more than one income, the person picks which it is.
   const canSetPay =
-    ready && net > 0 && !(paper.sample && app.mode === "own") && pays.every((pay) => pay.amount !== net);
+    ready && !blocked && net > 0 && !(paper.sample && app.mode === "own") && pays.every((pay) => pay.amount !== net);
   const [title, help]: [TextKey, TextKey] = ready
     ? ["youConfirmed", "youConfirmedWhy"]
     : paper.sample
@@ -68,6 +70,7 @@ export function PaperReview({
     if (!read) return setError(isTax ? "errTax" : "errPaper");
     if (isTax ? !read.fields.taxableIncome : !(Number(read.fields.net) > 0) || !read.fields.paidOn)
       return setError(isTax ? "errTaxNeeds" : "errPaperNeeds");
+    if (!isTax && sumsDiffer(read.fields, paper.kind)) return setDiffers(true);
     setError(null);
     update((draft) => {
       const own = draft.papers.find(({ id }) => id === paper.id);
@@ -131,7 +134,7 @@ export function PaperReview({
             </Field>
           )}
         </div>
-        {!ready && differs && <p className="note">{t(isTax ? "taxDiffers" : "sumsDiffer")}</p>}
+        {(blocked || (!ready && differs)) && <p className="note" role="status">{t(isTax ? "taxDiffers" : "sumsDiffer")}</p>}
         {!ready && !checked && (
           <div className="note row between">
             <span>{t("hraHard")}</span>
@@ -150,7 +153,7 @@ export function PaperReview({
         </p>
         {!ready && (
           <div className="row">
-            <Button look="main" type="submit">
+            <Button look="main" type="submit" disabled={blocked}>
               {t("confirmAll")}
             </Button>
             {!paper.sample && (
