@@ -106,6 +106,7 @@ export const guide = {
   askEmi: "{a}, with an EMI of {b} for {n} months",
   priyaManual: "Fill it manually",
   errShopNeeds: "Fill in your bank balance.",
+  priyaMean: "Do you mean {a}?",
 } as const;
 
 export type GuideKey = keyof typeof guide;

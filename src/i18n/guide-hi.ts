@@ -99,4 +99,5 @@ export const guide: Record<GuideKey, string> = {
   askEmi: "{a}, हर महीने {b} की EMI, {n} महीने",
   priyaManual: "खुद भरें",
   errShopNeeds: "अपना बैंक बैलेंस भरें।",
+  priyaMean: "क्या आपका मतलब {a} है?",
 };

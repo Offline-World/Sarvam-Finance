@@ -25,6 +25,7 @@ export const spokenRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("tell"), language: z.enum(LANGUAGES) }),
   z.strictObject({ kind: z.literal("power"), language: z.enum(LANGUAGES) }),
   z.strictObject({ kind: z.literal("minus"), language: z.enum(LANGUAGES), amount }),
+  z.strictObject({ kind: z.literal("mean"), language: z.enum(LANGUAGES), amount }),
   z.strictObject({ kind: z.literal("offer"), language: z.enum(LANGUAGES), amount, less: z.boolean(), by: date }),
   z.strictObject({ kind: z.enum(["change", "safer"]), language: z.enum(LANGUAGES), from: amount, to: amount }),
   // What they could save, on Savings.
