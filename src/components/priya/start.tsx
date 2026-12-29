@@ -29,10 +29,7 @@ export function AskPriya({ view: { app, t } }: { view: AppView }) {
         }}>
           {t("askPriya")}
         </Button>
-        {/* The form asks about a salary, so a shop isn't offered it. */}
-        {app.role !== "business" && (
-          <Button look="link" onClick={() => setOpen("type")}>{t(app.mode === "own" ? "myNumbers" : "priyaType")}</Button>
-        )}
+        <Button look="link" onClick={() => setOpen("type")}>{t(app.mode === "own" ? "myNumbers" : "priyaType")}</Button>
         <Link href="/ask">{t("askQuestion")}</Link>
       </div>
       {open === "talk" && <Priya onClose={close} />}

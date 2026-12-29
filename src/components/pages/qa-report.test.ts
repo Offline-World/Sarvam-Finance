@@ -5,7 +5,7 @@ import { translate, type Language } from "@/i18n";
 import { afterPayday } from "@/lib/money/dates";
 import { isHeld, sampleOrders } from "@/lib/money/orders";
 import { readOwnNumbers } from "../app/own-numbers";
-import { readChange, linesOf } from "../priya/change";
+import { readChange, readNew, linesOf } from "../priya/change";
 import { readAmount, readDay, readGoal, readTotal, saysMinus, withoutMinus } from "../priya/heard";
 import { answersFrom, picked } from "../priya/told";
 import { sampleApp } from "../app/store";
@@ -39,7 +39,13 @@ describe("PF-02: an amount below zero", () => {
   it.each(["10,000", "rent - 10,000", "10000 rupees", "₹10000"])("%s still is", (said) => expect(readAmount(said)).toBe(10_000));
   it("isn't a date, or a change to the plan", () => {
     expect(readDay("-5")).toBeNull();
-    expect(readChange("salary is now -50000", linesOf(sampleApp("me"), "en"), "en")).toHaveProperty("needsAmount");
+    const lines = linesOf(sampleApp("me"), "en");
+    const salary = lines.find(({ id }) => id === "salary")!;
+    expect(readChange("salary is now -50000", lines, "en")).toHaveProperty("needsAmount");
+    expect(readNew("-50000", salary, lines, "en")).toBeNull();
+    // What she then asks about.
+    expect(readChange(withoutMinus("salary is now -50000"), lines, "en")).toMatchObject({ change: { to: 50_000 } });
+    expect(readNew(withoutMinus("minus 50000"), salary, lines, "en")).toMatchObject({ to: 50_000 });
   });
   it("is left out when everything is said at once", () =>
     expect(answersFrom(picked.parse({ pay: 45_000, balance: 2_000, power: [], emis: [], otherSpending: [] }), "My salary is 45,000. My balance is minus 2,000.")).toEqual({ pay: 45_000 }));

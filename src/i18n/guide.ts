@@ -104,6 +104,8 @@ export const guide = {
   askNow: "You changed the numbers. This answer is for:",
   askCash: "{a}, paid in full",
   askEmi: "{a}, with an EMI of {b} for {n} months",
+  priyaManual: "Fill it manually",
+  errShopNeeds: "Fill in your bank balance.",
 } as const;
 
 export type GuideKey = keyof typeof guide;

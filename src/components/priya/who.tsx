@@ -11,7 +11,7 @@ import { useReply } from "./use-reply";
 import { useVoice } from "./use-voice";
 
 /** Her first question on the home page. What she asks next, and which page opens at the end, depend on it. */
-export function Who({ view, onPick, onClose }: { view: AppView; onPick: (role: ShownRole) => void; onClose: () => void }) {
+export function Who({ view, onPick, onManual, onClose }: { view: AppView; onPick: (role: ShownRole) => void; onManual: () => void; onClose: () => void }) {
   const { t, language } = view;
   const { say, speaking, saying, stop } = useVoice(language, [t("priyaQRole")]);
   const reply = useReply(language, stop);
@@ -47,6 +47,7 @@ export function Who({ view, onPick, onClose }: { view: AppView; onPick: (role: S
           </Question>
           <Button look="link" onClick={onClose}>{t("cancel")}</Button>
         </div>
+        <Button className="priya-manual" onClick={onManual}>{t("priyaManual")}</Button>
       </div>
     </Dialog>
   );

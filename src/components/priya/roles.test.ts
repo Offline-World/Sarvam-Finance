@@ -5,6 +5,7 @@ import { weekdayOf } from "@/lib/money/weekdays";
 import { compareSlowWeek } from "@/lib/money/slow-week";
 import { translate, type Language, type TextKey } from "@/i18n";
 import { ownApp } from "../app/own-numbers";
+import { readRoleForm } from "../app/role-form";
 import { sampleApp, todayInIndia } from "../app/store";
 import { nextOn, PAGE_FOR, planOf, readRole, stepsFor, type Given } from "./plan";
 import { sentence } from "./readback";
@@ -52,6 +53,29 @@ describe("a shop's plan", () => {
   it("asks for a date only when there is an amount", () => {
     expect(stepsFor("business", { supplier: 0 })).not.toContain("supplierDay");
     expect(stepsFor("business", { supplier: 100 })).toContain("supplierDay");
+  });
+});
+
+describe("the same answers, typed into the form", () => {
+  const read = (role: "delivery" | "business", values: Record<string, string>) => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(values)) form.set(name, value);
+    return readRoleForm(form, role);
+  };
+  it("gives a rider the plan Priya would", () => {
+    const typed = read("delivery", { week: "5,000", balance: "4000", minimum: "", rent: "4500", emi: "", transport: "3000", eatingOut: "", groceries: "", otherSpending: "" });
+    const told: Given = { week: 5_000, balance: 4_000, minimum: 1_000, rent: 4_500, emi: 0, transport: 3_000, eatingOut: 0, groceries: 0, otherSpending: 0 };
+    expect("given" in typed && core("delivery", typed.given)).toEqual(core("delivery", told));
+  });
+  it("gives a shop only the payments that were filled in", () => {
+    const typed = read("business", { balance: "90000", minimum: "10000", staff: "50000", staffDay: "5", supplier: "", supplierDay: "", customer: "", customerDay: "" });
+    expect("given" in typed && core("business", typed.given).dated).toMatchObject([{ id: "payroll", amount: 50_000, date: nextOn(5) }]);
+  });
+  it("says what is missing or wrong", () => {
+    expect(read("delivery", { balance: "4000" })).toEqual({ error: "errOwnNeeds" });
+    expect(read("business", { staff: "5000" })).toEqual({ error: "errShopNeeds" });
+    expect(read("business", { balance: "4000", staff: "5000" })).toEqual({ error: "errDay" });
+    expect(read("business", { balance: "4000", staff: "-5000", staffDay: "5" })).toEqual({ error: "errOwnAmount" });
   });
 });
 

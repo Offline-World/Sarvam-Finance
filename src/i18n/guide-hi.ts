@@ -97,4 +97,6 @@ export const guide: Record<GuideKey, string> = {
   askNow: "आपने आँकड़े बदले हैं। यह जवाब इसके लिए है:",
   askCash: "{a}, एक साथ पूरा",
   askEmi: "{a}, हर महीने {b} की EMI, {n} महीने",
+  priyaManual: "खुद भरें",
+  errShopNeeds: "अपना बैंक बैलेंस भरें।",
 };
