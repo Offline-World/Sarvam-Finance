@@ -4,32 +4,42 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, type TextKey } from "@/i18n";
 import { recordingToAnswers } from "@/voice/recorder";
+import type { ShownRole } from "@/lib/money/roles";
 import { ownApp } from "../app/own-numbers";
-import { replaceApp } from "../app/store";
+import { replaceApp, switchRole } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
 import { startsNew } from "./can-talk";
 import { Edit } from "./edit";
 import { Face } from "./face";
-import { readAmount, readDay, readGoal, readTotal } from "./heard";
-import { arrival, goalDate, MINIMUM, offerFor, planFrom, SKIPPED, STEPS, type Answers, type Given, type Offer, type Step } from "./plan";
+import { EVERY_DAY, plain, readAmount, readDay, readGoal, readTotal } from "./heard";
+import {
+  amountOf, arrival, DAY_OF, goalDate, isDated, minimumFor, nextOn, offerFor, PAGE_FOR, planOf, skipped, stepsFor,
+  type Answers, type Dated, type Given, type Offer, type Step,
+} from "./plan";
 import { Question, Row } from "./question";
 import { sentence, SPENDING, spendingName, type SpokenRequest } from "./readback";
 import { Caption, Spoken } from "./spoken";
 import { useReply } from "./use-reply";
 import { useVoice, type Line, type Saying } from "./use-voice";
+import { Who } from "./who";
 import "./priya.css";
 
 const QUESTIONS: Record<Step, TextKey> = {
   pay: "priyaQ1", payday: "priyaQ2", balance: "priyaQ3", minimum: "priyaQMin", rent: "priyaQ4", power: "priyaQPower", emi: "priyaQ5", groceries: "priyaQ6", transport: "priyaQ7",
   eatingOut: "priyaQ8", otherSpending: "priyaQ9", goal: "priyaQ10",
+  week: "priyaQWeek", staff: "priyaQStaff", staffDay: "priyaQStaffDay", supplier: "priyaQSupplier", supplierDay: "priyaQSupplierDay",
+  customer: "priyaQCustomer", customerDay: "priyaQCustomerDay",
 };
-const LABELS: Record<Exclude<Step, Spending>, TextKey> = {
+/** A date is shown on the line of its amount. */
+const LABELS: Record<Exclude<Step, Spending | (typeof DAY_OF)[Dated]>, TextKey> = {
   pay: "ownSalary", payday: "priyaDate", balance: "priyaBank", minimum: "minKeep", rent: "billRent", power: "billPower", emi: "priyaEmis", goal: "priyaFor",
+  week: "filePayout", staff: "namePayroll", supplier: "nameSupplier", customer: "priyaCustomer",
 };
 /** Her recordings are numbered as the questions first were. The one without a recording is voiced when it is asked. */
 const RECORDED: Record<Exclude<Step, "power">, Line> = {
   pay: "q1", payday: "q2", balance: "q3", minimum: "minimum", rent: "q4", emi: "q5", groceries: "q6", transport: "q7", eatingOut: "q8", otherSpending: "q9", goal: "q10",
+  week: "week", staff: "staff", staffDay: "staff-day", supplier: "supplier", supplierDay: "supplier-day", customer: "customer", customerDay: "customer-day",
 };
 /** Several bills or expenses can be said in one answer. */
 const ADDED_UP: readonly Step[] = ["power", "emi", "otherSpending"];
@@ -48,35 +58,71 @@ function understood(step: Step, text: string): Given | undefined {
     const goal = readGoal(text);
     return goal === null ? undefined : { goal: goal === "none" ? null : goal };
   }
-  if (step === "payday") {
-    const payday = readDay(text);
-    return payday === null ? undefined : { payday };
+  if (step === "payday" || amountOf(step)) {
+    const day = readDay(text);
+    return day === null ? undefined : { [step]: day };
   }
+  // "800 a day" isn't what a week pays, because nobody knows how many days they ride.
+  if (step === "week" && EVERY_DAY.test(plain(text))) return undefined;
   const amount = isSpending(step) || ADDED_UP.includes(step) ? readTotal(text, { everyday: isSpending(step) }) : readAmount(text);
-  if (amount === null || (amount === "none" && step === "pay")) return undefined;
+  if (amount === null || (amount === "none" && (step === "pay" || step === "week"))) return undefined;
   return { [step]: amount === "none" ? 0 : amount };
 }
 
-export function Priya({ onClose }: { onClose: () => void }) {
+export function Priya({ onClose, askRole = false }: {
+  onClose: () => void;
+  /** On the home page nobody has said yet whose numbers these are, so she asks that first. */
+  askRole?: boolean;
+}) {
   const view = useApp();
-  return view && <Conversation view={view} onClose={onClose} />;
+  const [asking, setAsking] = useState(askRole);
+  if (asking)
+    return (
+      <Who
+        view={view}
+        onClose={onClose}
+        onPick={(role) => {
+          switchRole(role);
+          setAsking(false);
+        }}
+      />
+    );
+  return <Conversation view={view} onClose={onClose} fromHome={askRole} />;
 }
 
 /** New numbers from the start, or changes to the ones already there. Saving a new plan doesn't switch from one to the other. */
-function Conversation(props: { view: AppView; onClose: () => void }) {
-  const [start] = useState(startsNew(props.view.app));
-  return start ? <Talk {...props} /> : <Edit {...props} />;
+function Conversation({ fromHome, ...props }: { view: AppView; onClose: () => void; fromHome: boolean }) {
+  const { app } = props.view;
+  const router = useRouter();
+  // From home, nobody has seen the sample as their own, so everyone without numbers starts from the first question.
+  const [start] = useState(fromHome ? app.mode === "sample" : startsNew(app));
+  if (start) return <Talk {...props} greeted={fromHome} />;
+  return (
+    <Edit
+      {...props}
+      onDone={() => {
+        props.onClose();
+        if (fromHome) router.push(PAGE_FOR[app.role]);
+      }}
+    />
+  );
 }
 
 /** A few questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
-function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
+function Talk({ view, onClose, greeted }: { view: AppView; onClose: () => void; /** She has already said who she is. */ greeted: boolean }) {
   const { app, t, language } = view;
+  // Saying everything in one go only works for a salary.
+  const [role] = useState<ShownRole>(app.role);
+  const [opening] = useState<Stage>(() => (role === "me" ? { at: "tell" } : { at: "ask", step: stepsFor(role, {})[0] }));
   const router = useRouter();
   const [given, setGiven] = useState<Given>({});
-  const [stage, setStage] = useState<Stage>({ at: "tell" });
+  const [stage, setStage] = useState<Stage>(opening);
   const [problem, setProblem] = useState("");
   const [landing, setLanding] = useState(false);
-  const { say, sayNumbers, greet, speaking, saying, stop } = useVoice(language, [t("priyaHello"), t("priyaTell")]);
+  const { say, sayNumbers, greet, speaking, saying, stop } = useVoice(
+    language,
+    opening.at === "ask" ? [t(QUESTIONS[opening.step])] : greeted ? [t("priyaTell")] : [t("priyaHello"), t("priyaTell")],
+  );
   const reply = useReply(language, stop);
   /** What was understood when they said everything at once. */
   const told = useRef<Given>({});
@@ -93,9 +139,18 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
   });
   const next = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const ask = (step: Step) => {
+    setStage({ at: "ask", step });
+    if (step === "power") void sayNumbers({ kind: "power", language }, t(QUESTIONS.power));
+    else void say(RECORDED[step], t(QUESTIONS[step]));
+  };
   useEffect(() => {
     // After this start has settled: in development React starts everything twice, and the first one is stopped.
-    const hello = setTimeout(() => void greet(t("priyaHello"), t("priyaTell")));
+    const hello = setTimeout(() => {
+      if (opening.at === "ask") ask(opening.step);
+      else if (greeted) void sayNumbers({ kind: "tell", language }, t("priyaTell"));
+      else void greet(t("priyaHello"), t("priyaTell"));
+    });
     return () => {
       clearTimeout(hello);
       clearTimeout(next.current);
@@ -104,18 +159,26 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const ask = (step: Step) => {
-    setStage({ at: "ask", step });
-    if (step === "power") void sayNumbers({ kind: "power", language }, t(QUESTIONS.power));
-    else void say(RECORDED[step], t(QUESTIONS[step]));
-  };
-  const check = (all: Answers) => {
-    setStage({ at: "check" });
-    const request: SpokenRequest = {
+  /** Everything they said, for her to read back. */
+  const summary = (given: Given): SpokenRequest => {
+    const all = { ...skipped(role), saving: 0, ...given } as Required<Given>;
+    const payment = (step: Dated) => (all[step] > 0 ? { amount: all[step], on: nextOn(all[DAY_OF[step]]) } : null);
+    if (role === "business")
+      return { kind: "checkShop", language, balance: all.balance, minimum: all.minimum, staff: payment("staff"), supplier: payment("supplier"), customer: payment("customer") };
+    if (role === "delivery")
+      return {
+        kind: "checkRider", language, week: all.week, balance: all.balance, rent: all.rent, emi: all.emi, minimum: all.minimum,
+        groceries: all.groceries, transport: all.transport, eatingOut: all.eatingOut, otherSpending: all.otherSpending,
+      };
+    return {
       kind: "check", language, pay: all.pay, payday: all.payday, balance: all.balance, rent: all.rent, power: all.power, emi: all.emi,
       groceries: all.groceries, transport: all.transport, eatingOut: all.eatingOut, otherSpending: all.otherSpending,
       goal: all.goal && { cost: all.goal.cost, by: goalDate() }, saving: all.saving, minimum: all.minimum,
     };
+  };
+  const check = (all: Given) => {
+    setStage({ at: "check" });
+    const request = summary(all);
     void sayNumbers(request, sentence(request));
   };
   /** Every answer changes how much is safe to save, so the offer is worked out again. */
@@ -136,8 +199,9 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
 
   /** Ask the first question without an answer. Once there is none, offer a saving. */
   const proceed = (all: Given) => {
-    const missing = STEPS.find((step) => all[step] === undefined);
+    const missing = stepsFor(role, all).find((step) => all[step] === undefined);
     if (missing) ask(missing);
+    else if (role !== "me") check(all);
     else propose({ saving: 0, ...all } as Answers);
   };
   const hearAll = (text: string) => {
@@ -168,13 +232,18 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     void say("unsure", t("priyaUnsure"));
   };
 
-  const save = (all: Answers) => {
-    const plan = planFrom(all, language);
+  /** A line tapped at the end. A payment is asked for again with its date. */
+  const askAgain = (step: Step) => {
+    if (isDated(step)) setGiven({ ...given, [DAY_OF[step]]: undefined });
+    ask(step);
+  };
+  const save = (all: Given) => {
+    const plan = planOf(role, all, language);
     if ("error" in plan) return setProblem(t(plan.error));
     stop();
     replaceApp(ownApp(app, plan.core), t("ownDone"));
     onClose();
-    router.push("/today");
+    router.push(PAGE_FOR[role]);
   };
 
   const value = (step: Step): string => {
@@ -182,10 +251,15 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
     if (answer === undefined) return "";
     if (step === "goal") return given.goal ? `${given.goal.name || t("priyaGoal")}, ${formatMoney(given.goal.cost)}` : t("priyaNone");
     if (step === "payday") return String(answer);
+    const on = isDated(step) ? given[DAY_OF[step]] : undefined;
+    if (on !== undefined && answer !== 0) return `${formatMoney(answer as number)}, ${formatDate(nextOn(on), language, { day: "numeric", month: "short" })}`;
     return answer === 0 && step !== "balance" ? t("priyaNone") : formatMoney(answer as number);
   };
 
-  const isNew = (step: Step) => landing && (stage.at === "tell" ? given[step] !== undefined : stage.at === "ask" && stage.step === step);
+  /** The line of what is being asked. A date is on its amount's line. */
+  const line = stage.at === "ask" ? (amountOf(stage.step) ?? stage.step) : undefined;
+  const isNew = (step: Step) => landing && (stage.at === "tell" ? given[step] !== undefined : line === step);
+  const skips = skipped(role);
   const checking = stage.at === "check";
   const title =
     stage.at === "ask" ? t(QUESTIONS[stage.step])
@@ -207,12 +281,12 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
               key={stage.step}
               view={view}
               title={title!}
-              hint={stage.step === "minimum" ? t("priyaMinHint", { a: formatMoney(MINIMUM) }) : ADDED_UP.includes(stage.step) ? t("priyaAddUp") : isSpending(stage.step) ? t("priyaPerDay") : ""}
+              hint={stage.step === "minimum" ? t("priyaMinHint", { a: formatMoney(minimumFor(role)) }) : stage.step === "week" ? t("priyaWeekHint") : ADDED_UP.includes(stage.step) ? t("priyaAddUp") : isSpending(stage.step) ? t("priyaPerDay") : ""}
               reply={reply}
               saying={saying}
               waiting={landing}
               onAnswer={(text) => answer(stage.step, text)}
-              onSkip={stage.step in SKIPPED ? () => accept({ [stage.step]: SKIPPED[stage.step as keyof typeof SKIPPED] }) : undefined}
+              onSkip={stage.step in skips ? () => accept({ [stage.step]: skips[stage.step] }) : undefined}
             />
           )}
           {stage.at === "offer" && (
@@ -225,16 +299,16 @@ function Talk({ view, onClose }: { view: AppView; onClose: () => void }) {
           {checking && (
             <>
               <h2 className="priya-caption"><span>{saying ? <Caption saying={saying} /> : title}</span></h2>
-              <Button look="main" onClick={() => save(given as Answers)}>{t("priyaRight")}</Button>
+              <Button look="main" onClick={() => save(given)}>{t("priyaRight")}</Button>
               {problem && <p role="alert">{problem}</p>}
             </>
           )}
         </div>
         <div className="priya-plan">
           <ul>
-            {STEPS.map((step) => (
-              <li key={step} data-now={(stage.at === "ask" && stage.step === step) || undefined} data-new={isNew(step) || undefined}>
-                <Row label={isSpending(step) ? spendingName(step, language) : t(LABELS[step])} value={value(step)} onChange={checking ? () => ask(step) : undefined} />
+            {stepsFor(role, {}).filter((step): step is keyof typeof LABELS | Spending => !amountOf(step)).map((step) => (
+              <li key={step} data-now={line === step || undefined} data-new={isNew(step) || undefined}>
+                <Row label={isSpending(step) ? spendingName(step, language) : t(LABELS[step])} value={value(step)} onChange={checking ? () => askAgain(step) : undefined} />
               </li>
             ))}
             {given.goal && given.saving !== undefined && (

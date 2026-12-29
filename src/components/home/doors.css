@@ -12,21 +12,6 @@
   padding: 0 0 clamp(12px, 2.2vw, 32px) var(--side);
 }
 
-.doors .doors-own {
-  background: transparent;
-  color: var(--ink);
-}
-
-.doors .doors-own:hover {
-  background: #111111;
-  color: #ffc80a;
-  box-shadow: none;
-}
-
-.doors-own {
-  margin: 0 var(--side) clamp(12px, 2.2vw, 32px) 0;
-}
-
 .doors-row {
   display: grid;
   grid-column: 1 / -1;
@@ -174,11 +159,6 @@
 
   .doors-head {
     padding-right: var(--side);
-  }
-
-  .doors-own {
-    order: 1;
-    margin: 16px var(--side) 0;
   }
 
   /* One under another, each a low box with the picture on the left. */
