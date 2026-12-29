@@ -6,11 +6,10 @@ import { dateOf, HIM, lowestDay, YEARS } from "./his-year";
 
 /**
  * His film, one file for each language, 16:9 and landscape. Add a language here once its file is in public/story.
- * Until then, the page tells the story in words.
+ * Every other language plays the English one, and says so. `story-te.mp4` is an older film, so it isn't used.
  */
 export const FILMS: Partial<Record<Language, { src: string; seconds: number }>> = {
-  en: { src: "/story/story-en.mp4", seconds: 141 },
-  te: { src: "/story/story-te.mp4", seconds: 145 },
+  en: { src: "/story/story-en.mp4", seconds: 119 },
 };
 
 /** He buys the phone the day after his next salary, when he looks able to afford it. */
