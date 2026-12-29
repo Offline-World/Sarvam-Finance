@@ -31,6 +31,8 @@ export interface SlowWeekOptions {
   payoutId?: string;
   /** How much less the payout is. Defaults to ₹1,500. */
   drop?: number;
+  /** What the payout is instead, when that is what they said. Counts before `drop`. */
+  payout?: number;
   /** Last day to check. Defaults to 25 days after the chosen payout. */
   through?: ISODate;
 }
@@ -77,7 +79,11 @@ export function compareSlowWeek(
     throw new Error("Slow-week drop must be a non-negative finite number");
   }
 
-  const slowAmount = Math.max(0, payout.amount - rawDrop);
+  if (options.payout !== undefined && !(Number.isFinite(options.payout) && options.payout >= 0)) {
+    throw new Error("Slow-week payout must be a non-negative finite number");
+  }
+
+  const slowAmount = options.payout ?? Math.max(0, payout.amount - rawDrop);
   const drop = payout.amount - slowAmount;
   const through = options.through ?? addDays(payout.date, DEFAULT_WATCH_DAYS);
   if (through < state.today) {

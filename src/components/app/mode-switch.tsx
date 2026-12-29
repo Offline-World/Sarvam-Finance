@@ -39,37 +39,28 @@ function useOpenRole() {
   };
 }
 
-/** Says whose money is on the page, and changes it. Three names in a row on wide screens, a button and a list on the rest. */
-export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: () => void }) {
+/** Says whose money is on the page and that it is made up, and changes it. */
+export function ModeSwitch({ view: { app, state, t, date }, onOwn }: { view: AppView; onOwn: () => void }) {
   const [choosing, setChoosing] = useState(false);
   const open = useOpenRole();
   const { isOwn, nameOf } = useNames(t);
   const { role } = app;
   const now = PEOPLE[role];
+  const sample = app.mode === "sample";
   return (
     <>
-      <div className="mode-row" role="group" aria-label={t("modeTitle")}>
-        {SHOWN_ROLES.map((one) => (
-          <button key={one} type="button" aria-pressed={one === role} onClick={() => open(one)}>
-            <PersonIcon role={one} />
-            <span>
-              {nameOf(one)}
-              <small>{t(PEOPLE[one].type)}</small>
-            </span>
-          </button>
-        ))}
-      </div>
       <button
         type="button"
         className="mode-now"
+        data-sample={sample || undefined}
         aria-haspopup="dialog"
-        aria-label={t("modeChange", { n: nameOf(role), k: t(now.type) })}
+        aria-label={`${t("modeChange", { n: nameOf(role), k: t(now.type) })}. ${t(sample ? "modeMadeUpShort" : "modeOwn")}`}
         onClick={() => setChoosing(true)}
       >
-        <PersonIcon role={role} size={22} />
+        <Image src={`/people/${role}.webp`} width={40} height={40} alt="" unoptimized />
         <span>
           {nameOf(role)}
-          <small>{t(now.type)}</small>
+          <small>{t(sample ? "modeMadeUpShort" : now.type)}</small>
         </span>
         <HugeiconsIcon icon={ArrowDown01Icon} size={18} strokeWidth={2.5} aria-hidden="true" className="icon" />
       </button>
@@ -102,48 +93,16 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
                 {one === role && <HugeiconsIcon icon={Tick02Icon} size={26} strokeWidth={3} aria-hidden="true" className="icon" />}
               </button>
             ))}
-            {canUseOwn(app) && (
-              <Button look="main" onClick={() => {
-                setChoosing(false);
-                onOwn();
-              }}>
-                {t(app.mode === "own" ? "myNumbers" : "own")}
-              </Button>
-            )}
-            <p className="muted small">{t("modeNote")}</p>
+            <Button look="main" onClick={() => {
+              setChoosing(false);
+              onOwn();
+            }}>
+              {t(app.mode === "own" ? "myNumbers" : "own")}
+            </Button>
+            <p className="muted small">{sample && t("modeMadeUp", { d: date(state.today) })} {t("modeNote")}</p>
           </div>
         </Dialog>
       )}
     </>
-  );
-}
-
-/** The form asks about a salary and bills, so a shop only sees it once it holds its own numbers. */
-const canUseOwn = ({ role, mode }: AppView["app"]) => role !== "business" || mode === "own";
-
-/** The black strip under the sign: whose money this is, and that it is made up. */
-export function ModeStrip({ view, onOwn }: { view: AppView; onOwn: () => void }) {
-  const { app, state, t, date } = view;
-  const own = app.mode === "own";
-  const now = PEOPLE[app.role];
-  return (
-    <div className="mode-strip">
-      <p>
-        <b>{own ? t("modeOwn") : t("modeOf", { n: t(now.person) })}</b>{" "}
-        {own ? t("modeOwnSaved") : (
-          <>
-            <span className="mode-more">
-              {t(now.pay)} {t("modeMadeUp", { d: date(state.today) })}
-            </span>
-            <span className="mode-less">{t("modeMadeUpShort")}</span>
-          </>
-        )}
-      </p>
-      {canUseOwn(app) && (
-        <Button look="link" onClick={onOwn}>
-          {t(own ? "myNumbers" : "own")}
-        </Button>
-      )}
-    </div>
   );
 }

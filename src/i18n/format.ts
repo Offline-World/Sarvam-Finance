@@ -18,6 +18,34 @@ const MONTHS: Record<Language, readonly string[]> = {
 /** 1 is January. */
 export const monthName = (month: number, language: Language) => MONTHS[language][month - 1];
 
+/** Sunday first. Browsers carry no Odia, and only some of Punjabi, so theirs come out in English. */
+const WEEKDAYS: Partial<Record<Language, readonly string[]>> = {
+  pa: ["ਐਤਵਾਰ", "ਸੋਮਵਾਰ", "ਮੰਗਲਵਾਰ", "ਬੁੱਧਵਾਰ", "ਵੀਰਵਾਰ", "ਸ਼ੁੱਕਰਵਾਰ", "ਸ਼ਨਿੱਚਰਵਾਰ"],
+  or: ["ରବିବାର", "ସୋମବାର", "ମଙ୍ଗଳବାର", "ବୁଧବାର", "ଗୁରୁବାର", "ଶୁକ୍ରବାର", "ଶନିବାର"],
+};
+/** For the top of a calendar and along a chart, where the whole name doesn't fit. */
+const SHORT_WEEKDAYS: typeof WEEKDAYS = {
+  pa: ["ਐਤ", "ਸੋਮ", "ਮੰਗਲ", "ਬੁੱਧ", "ਵੀਰ", "ਸ਼ੁੱਕਰ", "ਸ਼ਨਿੱਚਰ"],
+  or: ["ରବି", "ସୋମ", "ମଙ୍ଗଳ", "ବୁଧ", "ଗୁରୁ", "ଶୁକ୍ର", "ଶନି"],
+};
+const SHORT_MONTHS: Partial<Record<Language, readonly string[]>> = {
+  or: ["ଜାନୁ", "ଫେବୃ", "ମାର୍ଚ୍ଚ", "ଅପ୍ରେଲ", "ମଇ", "ଜୁନ", "ଜୁଲାଇ", "ଅଗଷ୍ଟ", "ସେପ୍ଟେ", "ଅକ୍ଟୋ", "ନଭେ", "ଡିସେ"],
+};
+const EN_DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const EN_MONTHS = MONTHS.en.map((name) => name.slice(0, 3).toLowerCase());
+
+/** Puts our own names where a browser that lacks the language wrote English ones, such as "Friday 8 January". */
+export function withOwnDateNames(text: string, language: Language, short: { weekday: boolean; month: boolean }): string {
+  if (language === "en") return text;
+  return text.replace(/[A-Za-z]{3,}/g, (word) => {
+    const start = word.slice(0, 3).toLowerCase();
+    const [day, month] = [EN_DAYS.indexOf(start), EN_MONTHS.indexOf(start)];
+    if (day >= 0) return ((short.weekday && SHORT_WEEKDAYS[language]) || WEEKDAYS[language])?.[day] ?? word;
+    if (month >= 0) return ((short.month && SHORT_MONTHS[language]) || MONTHS[language])[month];
+    return word;
+  });
+}
+
 /** Indian grouping and 0-9 digits in every language. The built-in formats for some languages use neither. */
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 

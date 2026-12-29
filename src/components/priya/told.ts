@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { amountsIn, daysIn, EVERY_DAY, EVERY_WEEK, parts, plain, saysNone } from "./heard";
+import { amountsIn, daysIn, EVERY_DAY, EVERY_WEEK, parts, plain, saysMinus, saysNone } from "./heard";
+import { correctedTo, saidOfAnother } from "./one-answer";
 import type { Given } from "./plan";
 
 /** One wrong field is only that question asked again, so it doesn't lose the others. */
@@ -33,30 +34,42 @@ const MOST_NAME = 40;
  * turned 45,000 into 45,00,000. Anything else is left out, and Priya asks that question.
  */
 export function answersFrom(found: Picked, said: string): Given {
-  const pieces = parts(said).map((part) => ({ part, amounts: amountsIn(part)?.amounts ?? [] }));
+  const pieces = parts(said).map((part) => ({
+    part,
+    // An amount below zero is left out, so she asks that question on its own.
+    amounts: saysMinus(part) ? [] : (amountsIn(part)?.amounts ?? []),
+  }));
   const all = pieces.flatMap((one) => one.amounts);
   const monthly = pieces.filter(({ part }) => !EVERY_DAY.test(plain(part)) && !EVERY_WEEK.test(plain(part))).flatMap((one) => one.amounts);
   const none = saysNone(said) || all.includes(0);
   const heard = (value: number | null, from = all): value is number => value !== null && (value === 0 ? none : from.includes(value));
 
+  // Dictate can put a figure under the wrong question. The words beside it decide.
+  const wrong = (step: "pay" | "balance" | "minimum" | "rent" | "groceries" | "transport" | "eatingOut") => {
+    const value = found[step];
+    return value !== null && value > 0 && saidOfAnother(step, value, said);
+  };
+
   const answers: Given = {};
-  if (found.pay && heard(found.pay)) answers.pay = found.pay;
+  if (found.pay && heard(found.pay) && !wrong("pay")) answers.pay = found.pay;
   if (found.payday !== null && parts(said).flatMap(daysIn).includes(found.payday)) answers.payday = found.payday;
-  if (heard(found.balance)) answers.balance = found.balance;
+  if (heard(found.balance) && !wrong("balance")) answers.balance = found.balance;
   // One figure said once is the balance, not also the minimum to keep.
-  if (heard(found.minimum) && (found.minimum !== found.balance || all.filter((one) => one === found.minimum).length > 1)) answers.minimum = found.minimum;
-  if (heard(found.rent)) answers.rent = found.rent;
+  if (heard(found.minimum) && !wrong("minimum") && (found.minimum !== found.balance || all.filter((one) => one === found.minimum).length > 1)) answers.minimum = found.minimum;
+  if (heard(found.rent) && !wrong("rent")) answers.rent = found.rent;
   for (const key of ["groceries", "transport", "eatingOut"] as const) {
     const value = found[key];
-    if (heard(value, monthly)) answers[key] = value;
+    if (heard(value, monthly) && !wrong(key)) answers[key] = value;
   }
 
+  // After a correction, a list can still hold the amount that was taken back.
+  const corrected = correctedTo(said) !== undefined;
   const times = (list: number[], value: number) => list.filter((one) => one === value).length;
   const sum = (list: number[], from = all): number | undefined => {
     const total = list.reduce((so, one) => so + one, 0);
     // "5,500 in all, 3,000 and 2,500" must not be added up to 11,000.
     const holdsTotal = list.length > 2 && list.some((one) => one * 2 === total);
-    const sure = list.length > 0 && !holdsTotal && list.every((one) => heard(one, from) && (one === 0 || times(list, one) <= times(from, one)));
+    const sure = list.length > 0 && !holdsTotal && !(corrected && list.length > 1) && list.every((one) => heard(one, from) && (one === 0 || times(list, one) <= times(from, one)));
     return sure ? total : undefined;
   };
   const sums = { power: sum(found.power), emi: sum(found.emis), otherSpending: sum(found.otherSpending, monthly) };

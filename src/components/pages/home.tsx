@@ -13,10 +13,10 @@ import { Doors } from "../home/doors";
 import { Languages } from "../home/languages";
 import { TwoDates } from "../home/two-dates";
 import { Brand } from "../app/brand";
-import { OwnNumbers, Priya } from "../app/dialogs";
+import { Priya } from "../app/dialogs";
 import { LanguagePicker, StorageNotice } from "../app/shell";
 import { useApp, type AppView } from "../app/use-app";
-import { switchRole } from "../app/store";
+import { useTitle } from "../app/use-title";
 import "../home/home.css";
 
 const Tour = dynamic(() => import("../home/tour").then((module) => module.Tour), { ssr: false });
@@ -28,7 +28,6 @@ export function HomePage() {
   const saved = useApp();
   // The page is drawn with the sample first. What it saved is known only once the browser has started.
   const view = useStarted() ? saved : null;
-  const [editing, setEditing] = useState(false);
   const [talking, setTalking] = useState(false);
   const [touring, setTouring] = useState(false);
   const film = useRef<FilmHandle>(null);
@@ -36,21 +35,17 @@ export function HomePage() {
   const language = view?.language ?? "en";
   const t: AppView["t"] = view?.t ?? ((key, values) => translate("en", key, values));
   const greeting = useGreeting(t, language);
+  useTitle(t("siteTitle"), language, "name");
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
-  /** Priya builds a year from a salary, or changes the one she built before. A rider or a shop that was open is left as it is. */
+  /** Priya asks who they are, then builds their plan, or changes the one she built before. */
   const start = () => {
     greeting.stop();
-    switchRole("me");
     // Phones only play sound that a tap started, and she speaks first.
     unlockPlayer();
     setTalking(true);
-  };
-  const edit = () => {
-    greeting.stop();
-    setEditing(true);
   };
   const watch = () => {
     greeting.stop();
@@ -81,20 +76,18 @@ export function HomePage() {
         />
         <Film key={language} ref={film} t={t} language={language} onPlay={greeting.stop} onTry={start} />
 
-        {/* The form asks about a salary, so a shop isn't offered it. */}
-        <Doors t={t} language={language} onOwn={view?.app.role === "business" ? undefined : edit} />
+        <Doors t={t} language={language} />
         <TwoDates t={t} language={language} />
         <Languages view={view} t={t} />
       </main>
       <footer className="home-foot">
         <p>{t("footer")}</p>
         <nav aria-label={t("legal")}>
-          <Link href="/privacy">Privacy</Link> <Link href="/terms">Terms</Link>
+          <Link href="/privacy">{t("privacy")}</Link> <Link href="/terms">{t("terms")}</Link>
         </nav>
       </footer>
       {touring && <Tour t={t} language={language} onWatch={watch} onStart={start} onClose={() => setTouring(false)} />}
-      {talking && <Priya onClose={() => setTalking(false)} />}
-      {editing && <OwnNumbers onClose={() => setEditing(false)} />}
+      {talking && <Priya askRole onClose={() => setTalking(false)} />}
     </div>
   );
 }

@@ -52,6 +52,27 @@ describe("listening", () => {
     stubFetch(Response.json({ error: { message: "bad" } }, { status: 400 }));
     await expect(listen(audio, "te")).rejects.toMatchObject({ code: "general" });
   });
+  it("logs why Sarvam refused a recording", async () => {
+    stubFetch(Response.json({ error: { code: "invalid_request_error", message: "The audio is empty" } }, { status: 400, headers: { "X-Request-Id": "r-1" } }));
+    await expect(listen(audio, "te")).rejects.toMatchObject({ code: "general" });
+    expect(console.warn).toHaveBeenCalledWith("Sarvam speech to text failed",
+      expect.objectContaining({ status: 400, code: "invalid_request_error", reason: "The audio is empty", requestId: "r-1" }));
+  });
+  it("still logs an error that has no reason in it", async () => {
+    stubFetch(new Response("Bad gateway", { status: 400 }));
+    await expect(listen(audio, "te")).rejects.toMatchObject({ code: "general" });
+    expect(console.warn).toHaveBeenCalledWith("Sarvam speech to text failed", expect.objectContaining({ status: 400, reason: undefined }));
+  });
+  it("never sends Sarvam a recording with nothing in it", async () => {
+    vi.stubEnv("SARVAM_DEMO_LIVE", "1");
+    const fetch = stubFetch();
+    const form = new FormData();
+    form.set("audio", new Blob(["12345"], { type: "audio/webm" }));
+    form.set("language", "te");
+    const response = await POST(new Request("http://localhost", { method: "POST", body: form }));
+    expect([response.status, await response.json()]).toEqual([422, { code: "notHeard", canRetry: true }]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("spends nothing when live calls are off", async () => {
     vi.stubEnv("SARVAM_DEMO_LIVE", "");
     const fetch = stubFetch();

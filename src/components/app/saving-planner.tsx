@@ -10,7 +10,7 @@ import type { MoneyState } from "@/lib/money/types";
 import { perMonth, periods, readIdea, type IdeaDraft, type Period } from "../ask/idea";
 import { CoinFlag } from "./coin-flag";
 import { goalsGetDates, goalsSooner, savingChoices, spendingItems, withoutSavings } from "./plan";
-import { withSampleNames } from "./sample-names";
+import { withShownNames } from "./sample-names";
 import { newId, update, type KeptCut } from "./store";
 import { Button, Field, Icon, readNumber, Section, Select } from "./ui";
 import type { AppView } from "./use-app";
@@ -38,8 +38,7 @@ export function SavingPlanner({ view, withIdeas = false }: { view: AppView; with
   const { app, state, language, t } = view;
   const list = useRef<HTMLUListElement>(null);
   const base = useMemo(() => {
-    const plan = withoutSavings(app);
-    return app.mode === "sample" ? withSampleNames(plan, language) : plan;
+    return withShownNames(withoutSavings(app), app.mode, language);
   }, [app, language]);
   const { recommended, ideas } = useMemo(() => savingChoices(app, state, new Set()), [app, state]);
   const result = useResult(view, base);

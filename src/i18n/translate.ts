@@ -1,5 +1,6 @@
 import type { Language } from "./languages";
 import { MESSAGES, type MessageKey } from "./messages";
+import { inOwnScript } from "./own-script";
 
 export type MessageValues = Record<string, string | number>;
 
@@ -13,7 +14,7 @@ export function translate(language: Language, key: MessageKey, values: MessageVa
     reported.add(id);
     console.warn(`Missing translation: ${id}`);
   }
-  return (translated ?? MESSAGES.en[key]).replace(/\{(\w+)\}/g, (_, slot: string) => {
+  return inOwnScript(translated ?? MESSAGES.en[key], language).replace(/\{(\w+)\}/g, (_, slot: string) => {
     if (!Object.hasOwn(values, slot)) throw new Error(`"${key}" needs a value for {${slot}}`);
     return String(values[slot]);
   });

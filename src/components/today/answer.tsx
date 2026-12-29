@@ -26,6 +26,7 @@ export function Answer({ view, room, safe }: { view: AppView; room: Room; safe: 
         question: t("logExpense"),
         mentions: [],
         state,
+        language: view.language,
         result: { tool: "expense", draft: { amount: 0, category: "eating-out", date: state.today } },
       });
     });

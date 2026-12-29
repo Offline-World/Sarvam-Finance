@@ -2,7 +2,7 @@
 
 .hello {
   /* The height of the home page header, which lies over the top of this screen. */
-  --bar: 80px;
+  --bar: 72px;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.45fr) minmax(0, 0.85fr);

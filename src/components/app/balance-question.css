@@ -1,12 +1,49 @@
-.balance-question {
-  max-width: 720px;
+/* One line above the page, and the box to change the balance once it is asked for. */
+.balance-note {
+  display: grid;
+  gap: 10px;
+  margin: 10px var(--side) 0;
+  padding: 6px 16px;
+  border-inline-start: 6px solid var(--accent);
+  background: #ffffff;
 }
 
-.balance-question h1 {
-  font-size: clamp(2rem, 1.5rem + 2vw, 3.25rem);
-  line-height: 1.1;
+.balance-note p {
+  margin: 0;
 }
 
-.balance-question .field {
-  max-width: 320px;
+.balance-note .button-link {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.balance-note form {
+  padding-bottom: 10px;
+}
+
+.balance-note .row {
+  align-items: end;
+}
+
+.balance-note .field {
+  max-width: 260px;
+}
+
+@media (min-width: 1000px) {
+  /* Priya hangs below the bar here. */
+  .shell > main > .balance-note {
+    margin-top: 24px;
+  }
+
+  /* Ask fills the window, so the line takes its height from the answers. */
+  .shell:has(.chat) > main:has(> .balance-note) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell:has(.chat) > main:has(> .balance-note) > .chat {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
 }

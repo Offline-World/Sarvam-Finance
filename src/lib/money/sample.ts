@@ -2,7 +2,7 @@ import { addDays, addMonths, dayInMonth, type ISODate } from "./dates";
 import { habitsFromEntries, type Category } from "./savings";
 import type { Entry, MoneyState } from "./types";
 
-/** The sample is a snapshot of this day, so its answers are the same whenever the app is opened. */
+/** The day the samples were written for. The story on the front page and the film stay on it. In the app, `sampleStateOn` moves them to the real day. */
 export const SAMPLE_TODAY: ISODate = "2026-12-26";
 
 /** Made-up salaried engineer in Hyderabad on Rs 65,000 a month take-home. */

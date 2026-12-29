@@ -10,6 +10,8 @@ export type TurnEvent =
       tool: ToolName;
       inputs: Record<string, unknown>;
       facts: object;
+      /** The inputs of every option, when the same tool ran for more than one. */
+      compared?: Record<string, unknown>[];
       sample: boolean;
       referenceDate: ISODate;
     }

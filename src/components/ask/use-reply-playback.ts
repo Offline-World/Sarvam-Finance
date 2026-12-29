@@ -3,7 +3,7 @@ import { translate } from "@/i18n/translate";
 import type { Language } from "@/i18n";
 import { playAnswer, type Playback } from "@/voice/player";
 import { wordsSaid } from "@/voice/spoken-words";
-import { VoiceError } from "@/voice/shared";
+import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
 import type { Turn } from "../app/store";
 
 /** How far she is through an answer, so the screen shows only what she has said. */
@@ -23,7 +23,7 @@ export function useReplyPlayback(language: Language) {
   const playback = useRef<Playback | null>(null);
   const active = useRef(true);
   const [speaking, setSpeaking] = useState(false);
-  const [trouble, setTrouble] = useState("");
+  const [trouble, setTrouble] = useState<VoiceErrorCode | null>(null);
   const [telling, setTelling] = useState<Telling | null>(null);
   useEffect(() => {
     active.current = true;
@@ -37,7 +37,7 @@ export function useReplyPlayback(language: Language) {
   /** With `tell`, the answer comes onto the screen as she says it. */
   const play = async ({ id, reply }: Turn, tell = false) => {
     if (!active.current || !reply?.speech) return;
-    setTrouble("");
+    setTrouble(null);
     setSpeaking(true);
     const current = (playback.current = playAnswer(id, reply.speech));
     let frame = 0;
@@ -68,7 +68,7 @@ export function useReplyPlayback(language: Language) {
       await current.done;
     } catch (error) {
       if (!(error instanceof VoiceError)) throw error;
-      if (active.current && playback.current === current) setTrouble(translate(language, `error.${error.code}`));
+      if (active.current && playback.current === current) setTrouble(error.code);
     } finally {
       clearTimeout(late);
       cancelAnimationFrame(frame);
@@ -78,5 +78,5 @@ export function useReplyPlayback(language: Language) {
       }
     }
   };
-  return { play, speaking, telling, trouble, clearTrouble: () => setTrouble(""), stopPlaying: () => playback.current?.stop() };
+  return { play, speaking, telling, trouble: trouble && translate(language, `error.${trouble}`), clearTrouble: () => setTrouble(null), stopPlaying: () => playback.current?.stop() };
 }

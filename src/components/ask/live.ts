@@ -3,10 +3,11 @@ import type { Earlier } from "@/agent/graph";
 import type { Language } from "@/i18n/languages";
 import { sampleCategories } from "@/lib/money/sample";
 import type { Change } from "@/lib/money/explain";
+import type { PurchaseRequest } from "@/lib/money/purchase";
 import type { MoneyState } from "@/lib/money/types";
 import { confirmedPaper, confirmedPayslips, paperField } from "../app/payslip";
 import type { AppState, Turn } from "../app/store";
-import { normalise, readExpense, type DispatchInputs, type ExpenseDraft, type Failure, type Reply, type Understood } from "./understand";
+import { normalise, purposeOf, readExpense, type DispatchInputs, type ExpenseDraft, type Failure, type Reply, type Understood } from "./understand";
 
 export const MAX_QUESTION = 1_500;
 const MAX_HISTORY = 4;
@@ -66,7 +67,8 @@ export async function askServer(
     return null;
   });
   if (!response) return failed("offline", true);
-  if (response.status === 503) return "unavailable";
+  // 429 is the site's own limit on how often one person can ask.
+  if (response.status === 503 || response.status === 429) return "unavailable";
   if (!response.ok || !response.body) return failed("general", response.status !== 400);
 
   let card: CardEvent | undefined;
@@ -131,7 +133,11 @@ function textAnswer(event: Extract<TurnEvent, { type: "text" }>, card: CardEvent
 }
 
 /** The card for a tool the server ran. The server has already checked the inputs. */
-export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, question: string): Understood {
+export function toCard({ tool, inputs, facts, compared, referenceDate }: CardEvent, question: string): Understood {
+  if (compared)
+    return { tool: "message", picture: tool === "what_if"
+      ? { kind: "ways", changes: compared.map((one) => toChange(one, referenceDate)) }
+      : { kind: "purchases", requests: compared as unknown as PurchaseRequest[] } };
   switch (tool) {
     case "get_cash_flow":
       return { tool: "forecast" };
@@ -140,7 +146,10 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
     case "get_goals":
       return { tool: "goals", goalId: inputs.goalId as string | undefined };
     case "check_purchase":
-      return { tool: "purchase", inputs: inputs as unknown as Extract<Understood, { tool: "purchase" }>["inputs"], wantsEmi: false };
+    {
+      const purchase = inputs as unknown as PurchaseRequest;
+      return { tool: "purchase", inputs: { ...purchase, purpose: purchase.purpose ?? purposeOf(question) }, wantsEmi: false };
+    }
     case "plan_break": {
       const { type, amount } = inputs as Extract<Understood, { tool: "break" }>["inputs"];
       return { tool: "break", inputs: { type, amount } };
@@ -161,21 +170,24 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       return { tool: "message", ...(dispatch.changes?.length && { dispatch }), picture: { kind: "dispatch", request: dispatch } };
     }
     case "check_slow_week":
-      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined } };
-    case "what_if": {
-      // The tool fills in the same two details when the model leaves them out.
-      const { oneOff, newBill, ...rest } = inputs as {
-        oneOff?: Omit<NonNullable<Change["oneOff"]>, "date"> & { date?: string }; newBill?: { amount: number; dayOfMonth?: number };
-      };
-      return { tool: "message", picture: { kind: "whatIf", change: {
-        ...rest,
-        ...(oneOff && { oneOff: { ...oneOff, date: oneOff.date ?? referenceDate } }),
-        ...(newBill && { newBill: { ...newBill, dayOfMonth: newBill.dayOfMonth ?? 1 } }),
-      } } };
-    }
+      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined, payout: inputs.earned as number | undefined } };
+    case "what_if":
+      return { tool: "message", picture: { kind: "whatIf", change: toChange(inputs, referenceDate) } };
     default:
       throw new Error(`The page has no card for ${tool}`);
   }
+}
+
+/** The tool fills in the same two details when the model leaves them out. */
+function toChange(inputs: Record<string, unknown>, today: string): Change {
+  const { oneOff, newBill, ...rest } = inputs as {
+    oneOff?: Omit<NonNullable<Change["oneOff"]>, "date"> & { date?: string }; newBill?: { amount: number; dayOfMonth?: number };
+  };
+  return {
+    ...rest,
+    ...(oneOff && { oneOff: { ...oneOff, date: oneOff.date ?? today } }),
+    ...(newBill && { newBill: { ...newBill, dayOfMonth: newBill.dayOfMonth ?? 1 } }),
+  };
 }
 
 /** The model names a category in its own words, such as "Lunch". */

@@ -1,4 +1,4 @@
-import { addMonths, dayInMonth, monthlyDates, type ISODate } from "./dates";
+import { addDays, addMonths, dayInMonth, monthlyDates, type ISODate } from "./dates";
 import { forecast, HORIZON_MONTHS, isBelowMinimum, lowestPoint, type Day } from "./forecast";
 import { forecastSaving, savingWithoutGoal } from "./goals";
 import { cashFlowSafety, monthlyDatedPayments, monthlyTakeHome, summarizeForecast, type BalancePoint } from "./safety";
@@ -41,10 +41,20 @@ export function moneyOverview(state: MoneyState) {
       movedToSavings: state.monthlySaving,
       leftAfterSaving: leftBeforeSaving - state.monthlySaving,
     },
+    nextMonth: nextMonth(state),
     savingDayOfMonth: state.savingDay,
     emergencyReserve: { ...state.reserve, monthsOfSpendingCovered: spending > 0 ? Math.round((state.reserve.saved / spending) * 10) / 10 : null },
     goals: state.goals.map(({ id, name, target, saved, wantedBy }) => ({ id, name, target, saved, stillNeeded: Math.max(0, target - saved), wantedBy })),
   };
+}
+
+/** What the balance gains or loses in the next calendar month, the same as Today's calendar. A month of 31 days costs more than the average one. */
+function nextMonth(state: MoneyState) {
+  const first = dayInMonth(state.today, 1, 1);
+  const end = addDays(dayInMonth(state.today, 2, 1), -1);
+  const days = forecast(state, { through: end });
+  const before = days.find(({ date }) => date === addDays(first, -1))?.balance ?? state.balance;
+  return { month: first.slice(0, 7), leftAfterSaving: Math.round(days.at(-1)!.balance - before) };
 }
 
 /** The balance on one day, and everything that moves it between today and then. The tightest day when no date is given. */
@@ -99,6 +109,8 @@ export function tightestDayIn(state: MoneyState, month: string): ISODate {
 }
 
 export interface Change {
+  /** What is in the bank today, when they ask about another amount than their own. */
+  balanceToday?: number;
   /** New monthly amounts for income, bills or daily spending that already exist. 0 stops one. */
   amounts?: { id: string; perMonth: number }[];
   newBill?: { amount: number; dayOfMonth: number };
@@ -124,6 +136,7 @@ function changed(state: MoneyState, change: Change): MoneyState {
   const addTo = <T extends { saved: number }>(item: T, id: string) => (move?.goalId === id ? { ...item, saved: item.saved + move.amount } : item);
   return {
     ...state,
+    balance: change.balanceToday ?? state.balance,
     monthlySaving: change.monthlySaving ?? state.monthlySaving,
     recurring: [
       ...state.recurring.map((item) => ({ ...item, amount: amounts.get(item.id) ?? item.amount })),
@@ -156,20 +169,22 @@ function outlook(state: MoneyState, days: Day[]) {
   };
 }
 
-/** The next 12 months and the goal dates, as planned and after a change. */
-export function whatIf(state: MoneyState, change: Change) {
-  const next = changed(state, change);
+/** Every day of the next 12 months after a change. `plan` is the changed plan, when it isn't the change alone. */
+export function daysAfter(state: MoneyState, change: Change, plan = changed(state, change)): Day[] {
   const { oneOff } = change;
   // Money received is a payment below zero.
   const payments: Payment[] = oneOff ? [{ date: oneOff.date, amount: oneOff.direction === "in" ? -oneOff.amount : oneOff.amount }] : [];
+  if (change.moveToGoal) payments.push({ date: movesOn(state, change), amount: change.moveToGoal.amount });
+  // A new monthly amount leaves the balance even if no goal is left to take it.
+  const extra = plan.monthlySaving === state.monthlySaving ? [] : savingWithoutGoal(plan, addMonths(state.today, HORIZON_MONTHS));
+  return forecast(plan, { payments: [...payments, ...extra], monthsWithoutIncome: change.monthsWithoutIncome });
+}
+
+/** The next 12 months and the goal dates, as planned and after a change. */
+export function whatIf(state: MoneyState, change: Change) {
+  const next = changed(state, change);
   const movedOn = movesOn(state, change);
-  if (change.moveToGoal) payments.push({ date: movedOn, amount: change.moveToGoal.amount });
-  const through = addMonths(state.today, HORIZON_MONTHS);
-  const play = (plan: MoneyState) => {
-    // A new monthly amount leaves the balance even if no goal is left to take it.
-    const extra = plan.monthlySaving === state.monthlySaving ? [] : savingWithoutGoal(plan, through);
-    return outlook(plan, forecast(plan, { payments: [...payments, ...extra], monthsWithoutIncome: change.monthsWithoutIncome }));
-  };
+  const play = (plan: MoneyState) => outlook(plan, daysAfter(state, change, plan));
   const planned = forecastSaving(state);
   const goalDates = (plan: MoneyState) => {
     const saving = forecastSaving(plan);

@@ -66,7 +66,7 @@
 @layer base {
   /* Whatever has focus stays clear of the bar at the bottom of small screens. */
   html {
-    scroll-padding-block: 24px 84px;
+    scroll-padding-block: 24px 110px;
   }
 
   body {
@@ -690,13 +690,6 @@ dialog::backdrop {
     font-size: clamp(20px, 7vw, 28px);
   }
 
-  .top-tools {
-    gap: 2px;
-  }
-
-  body .top-tools .glide-select__trigger {
-    padding-inline: 6px;
-  }
 }
 
 /* Big enough to see the grain, without making the header taller. */
@@ -738,79 +731,8 @@ dialog::backdrop {
   transform: none;
 }
 
-/* The yellow name board, with two lines under it. */
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px var(--side);
-  border-bottom: 12px double var(--sign-line);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.top :is(a, .button, .glide-select__trigger) {
-  --ink: var(--on-accent);
-  --focus: var(--on-accent);
-}
-
-.top > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-
-.top-tools {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.main-menu {
-  display: none;
-}
-
-.main-menu a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 clamp(10px, 1vw, 18px);
-  border-radius: 2px;
-  color: inherit;
-  font-family: var(--display);
-  font-size: var(--button-text, 1.25rem);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.main-menu a:not([aria-current]):hover {
-  background: var(--accent-soft);
-}
-
-/* The chosen page is a flap that turns over, like a platform change. The page never waits for it. */
-.main-menu [aria-current] {
-  background: var(--on-accent);
-  color: var(--accent);
-  animation: flap-turn 0.4s ease-out;
-}
-
-/* Without its colours, a line says which page is open. */
-@media (forced-colors: active) {
-  .main-menu [aria-current] {
-    text-decoration: underline;
-  }
-}
-
-@keyframes flap-turn {
-  from {
-    transform: perspective(300px) rotateX(-90deg);
-  }
-}
-
 /* Set before the first paint for someone with saved numbers, until theirs are on the page. */
-[data-returning] .shell :is(.mode-row, .mode-now, .mode-strip, #content, .horizon) {
+[data-returning] .shell :is(.mode-now, #content, .horizon) {
   visibility: hidden;
 }
 
@@ -844,53 +766,9 @@ dialog::backdrop {
   margin-top: 14px;
 }
 
-.bottom {
-  position: sticky;
-  bottom: 0;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  border-top: 1px solid var(--line);
-  background: var(--page);
-}
-
-.bottom a {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: 60px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-}
-
-/* "Pay everyone" has to fit in a fifth of the screen. */
-@media (max-width: 479px) {
-  .bottom a {
-    font-size: 12px;
-    letter-spacing: -0.01em;
-  }
-}
-
-.bottom[data-pages="6"] {
-  grid-template-columns: repeat(6, 1fr);
-}
-
-.bottom [aria-current] {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-
 .toasts {
   position: fixed;
-  bottom: 84px;
+  bottom: 110px;
   left: 50%;
   z-index: 20;
   width: max-content;
@@ -913,57 +791,13 @@ dialog::backdrop {
   color: inherit;
 }
 
-/* The menu needs the room until the page is wide; the swatch and the button's label still say which it is. */
-@media (max-width: 1399px) {
-
-  .top-tools .glide-select__trigger {
-    min-width: 0;
-  }
-}
-
-@media (min-width: 481px) and (max-width: 999px) {
-  .top-tools {
-    gap: 6px;
-  }
-}
-
 @media (min-width: 1000px) {
-  .top {
-    padding-block: 14px;
-  }
-
-  .main-menu {
-    display: flex;
-    gap: clamp(2px, 0.6vw, 12px);
-    margin: 0 auto 0 clamp(16px, 2.4vw, 56px);
-  }
-
-  .bottom {
-    display: none;
-  }
-
   .page {
     padding-block: 36px 72px;
   }
 
   .toasts {
     bottom: 32px;
-  }
-}
-
-/* On a small laptop the longest menus, such as Tamil, need every pixel. */
-@media (min-width: 1000px) and (max-width: 1199px) {
-  html:not(:lang(en), :lang(hi), :lang(mr)) :is(.top, .top-tools) {
-    gap: 8px;
-  }
-
-  html:not(:lang(en), :lang(hi), :lang(mr)) .main-menu {
-    margin-inline-start: 8px;
-  }
-
-  html:not(:lang(en), :lang(hi), :lang(mr)) .main-menu a {
-    padding-inline: 7px;
-    font-size: 1rem;
   }
 }
 
@@ -1485,17 +1319,6 @@ body .activity-ribbon__stamp {
   .activity-ribbon__axis span:nth-child(odd) {
     display: none;
   }
-}
-
-/* On the page itself, a dropdown is just its words and an arrow. */
-body .top-tools .glide-select__trigger {
-  background: none;
-  color: var(--focus);
-  --gs-text: var(--focus);
-}
-
-body .top-tools .glide-select__trigger:not(:disabled):hover {
-  background: var(--accent-soft);
 }
 
 body .context-meter {

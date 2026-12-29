@@ -7,8 +7,14 @@ import type { Cut, MoneyState, Payment } from "./types";
 
 const MAX_PAUSE_MONTHS = 24;
 
+/** What the money is for. A trip isn't bought, and neither is a gift someone gives or a fee they pay. */
+export const PURPOSES = ["buy", "go", "give", "pay"] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
 export interface PurchaseRequest {
   price: number;
+  /** Only changes the words. Missing means it is bought. */
+  purpose?: Purpose;
   cheaperPrice?: number;
   /** Terms as quoted to the user. */
   emi?: { months: number; perMonth: number; payToday: number };

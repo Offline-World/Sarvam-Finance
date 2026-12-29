@@ -1,0 +1,425 @@
+/* One black sign on every page: the pages, Priya in the middle of them, and whose money it is. */
+
+.top {
+  --focus: var(--accent);
+  position: relative;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 60px;
+  padding: 4px var(--side);
+  background: #111111;
+  color: #ffffff;
+}
+
+.top-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The language is lettering on the sign, as on the home page. */
+.top .glide-select {
+  flex: none;
+}
+
+.top .glide-select__trigger {
+  --gs-text: #ffffff;
+  width: auto;
+  min-width: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.top .glide-select__trigger:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: #2b2b2b;
+}
+
+.top .brand {
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav > div {
+  display: flex;
+  min-width: 0;
+}
+
+.nav a {
+  color: #dedbd1;
+  text-decoration: none;
+}
+
+.nav a:focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -3px;
+}
+
+/* The open page is a yellow pill, round like Priya's label: around its name at the top, and behind its icon at the bottom. */
+.nav > div a {
+  position: relative;
+}
+
+.nav > div [aria-current] {
+  font-weight: 600;
+}
+
+.nav-top > div [aria-current]::before {
+  position: absolute;
+  inset: 16px 2px;
+  border-radius: 20px;
+  background: var(--accent);
+  animation: nav-pill 0.22s ease-out;
+  content: "";
+}
+
+.nav > div a > * {
+  position: relative;
+}
+
+.nav-top > div [aria-current] {
+  color: var(--on-accent);
+}
+
+.nav-bottom > div [aria-current] {
+  color: var(--accent);
+}
+
+/* Every icon has the pill's room around it, so nothing moves when a page opens. */
+.nav-bottom > div .icon {
+  box-sizing: border-box;
+  flex: none;
+  width: 48px;
+  max-width: 100%;
+  height: 28px;
+  padding: 3px 0;
+  border-radius: 14px;
+}
+
+.nav-bottom > div [aria-current] .icon {
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: nav-pill 0.22s ease-out;
+}
+
+@keyframes nav-pill {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav > div [aria-current]::before,
+  .nav > div [aria-current] .icon {
+    animation: none;
+  }
+}
+
+/* Without its colours, a line says which page is open. */
+@media (forced-colors: active) {
+  .nav [aria-current] span {
+    text-decoration: underline;
+  }
+}
+
+/* Priya, larger than the bar she stands in. */
+
+.nav .nav-priya {
+  position: relative;
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-self: start;
+  color: var(--on-accent);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.nav-priya img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border: 4px solid #111111;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px var(--accent);
+  transition: translate 0.2s;
+}
+
+.nav-priya:hover img {
+  translate: 0 3px;
+}
+
+.nav-priya > span {
+  z-index: 1;
+  margin-top: -11px;
+  padding: 2px 11px;
+  border: 2px solid #111111;
+  border-radius: 20px;
+  background: var(--accent);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* On Ask she already stands on the page, so here she stays inside the bar. */
+.nav .nav-priya[aria-current] {
+  align-self: center;
+  margin-top: 0;
+}
+
+.nav-priya[aria-current] img {
+  width: 50px;
+  height: 50px;
+  border-width: 3px;
+  background: var(--accent);
+}
+
+/* Along the bottom */
+
+.nav-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  min-height: 64px;
+  background: #111111;
+}
+
+.nav-bottom > div {
+  flex: 1 1 0;
+}
+
+/* Three pages on one side of her need more room than the two on the other. */
+.nav-bottom[data-pages="6"] > div:last-child {
+  flex-grow: 1.5;
+}
+
+.nav-bottom div a {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding-inline: 1px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.nav-bottom .nav-priya {
+  width: 88px;
+  margin-top: -28px;
+}
+
+.nav-bottom .nav-priya[aria-current] {
+  width: 72px;
+}
+
+@media (max-width: 479px) {
+  .nav-bottom div a {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .nav-bottom[data-pages="6"] .nav-priya {
+    width: 80px;
+  }
+
+  .nav-bottom[data-pages="6"] .nav-priya:not([aria-current]) img {
+    width: 66px;
+    height: 66px;
+  }
+
+  .nav-bottom[data-pages="6"]:not(:lang(en)) div a {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 700px) {
+  .nav-bottom div a {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 699px) {
+  .top .brand {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+/* Along the top */
+
+.nav-top {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .top {
+    display: grid;
+    grid-template: 72px / 1fr auto 1fr;
+    gap: 16px;
+    padding-block: 0;
+  }
+
+  /* Never squeezed: where it needs the room, Priya moves a little off the centre. */
+  .top-tools {
+    justify-self: end;
+    min-width: max-content;
+  }
+
+  .nav-top {
+    display: grid;
+    grid-template: 72px / 1fr auto 1fr;
+    height: 72px;
+  }
+
+  .nav-top > div:first-child {
+    justify-content: flex-end;
+  }
+
+  .nav-top div a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 clamp(9px, 1.25vw, 24px);
+    font-family: var(--display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .nav-top > div a:not([aria-current]):hover {
+    color: var(--accent);
+  }
+
+  .nav-top .nav-priya {
+    min-width: 104px;
+    margin: 7px 8px 0;
+  }
+
+  .nav-bottom {
+    display: none;
+  }
+
+  /* She hangs below the bar, and never over a page's first line. */
+  .shell > main {
+    padding-top: 16px;
+  }
+}
+
+/* Longer words. Checked in every language, with five pages and with six, from 320 to 1920 wide. */
+
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .nav-top div a {
+    padding-inline: 9px;
+    font-size: 1.0625rem;
+  }
+
+  .nav-top .nav-priya {
+    margin-inline: 2px;
+  }
+
+  .top .brand:not(:lang(en), :lang(hi), :lang(mr)),
+  .top:has(.nav-top[data-pages="6"]) .brand {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1799px) {
+  .nav-top:is(:lang(ta), :lang(kn), :lang(ml)) div a {
+    padding-inline: 9px;
+    font-size: 1.0625rem;
+  }
+}
+
+/* Where they still don't fit in a row, the pages stay at the bottom, as on a phone. */
+@media (min-width: 1000px) and (max-width: 1279px) {
+  .nav-top:is(:lang(ta), :lang(kn), :lang(ml)),
+  .nav-top[data-pages="6"]:is(:lang(te), :lang(bn), :lang(or), :lang(gu), :lang(pa)) {
+    display: none;
+  }
+
+  .nav-bottom:is(:lang(ta), :lang(kn), :lang(ml)),
+  .nav-bottom[data-pages="6"]:is(:lang(te), :lang(bn), :lang(or), :lang(gu), :lang(pa)) {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .nav-top[data-pages="6"]:is(:lang(ta), :lang(kn), :lang(ml)) {
+    display: none;
+  }
+
+  .nav-bottom[data-pages="6"]:is(:lang(ta), :lang(kn), :lang(ml)) {
+    display: flex;
+  }
+}
+
+/* With no pages between them, the logo and the person go to the two ends. */
+@media (min-width: 1000px) {
+  .top-tools {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 479px) {
+  .nav-bottom:not(:lang(en)) div a {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 479px) {
+  .top {
+    gap: 4px;
+  }
+
+  .top-tools {
+    gap: 2px;
+  }
+
+  .top .glide-select__trigger {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .mode-now {
+    gap: 7px;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 345px) {
+  .nav-bottom div a {
+    font-size: 11px;
+  }
+}
+
+/* On the smallest phones the picture and the name are enough to show that it opens. */
+@media (max-width: 379px) {
+  .top .mode-now > .icon {
+    display: none;
+  }
+
+  .top .mode-now img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .top .mode-now small {
+    font-size: 0.75rem;
+    letter-spacing: -0.01em;
+  }
+}

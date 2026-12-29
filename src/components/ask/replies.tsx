@@ -4,12 +4,12 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { localeOf, type TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import { playAnswer, type Playback } from "@/voice/player";
-import { VoiceError } from "@/voice/shared";
+import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { AnswerPicture, pictureIsSafe } from "./answer-picture";
-import type { PurchaseCard } from "./options";
+import { AnswerPicture, pictureIsSafe, pictureSubject } from "./answer-picture";
+import { worded, type PurchaseCard } from "./options";
 import { poseFor, PriyaPose, type Pose } from "./priya-pose";
 import type { Failure } from "./understand";
 
@@ -42,14 +42,14 @@ function ReplyText({ text }: { text: string }) {
 
 /** The headline for one way to pay. */
 export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
-  if (card.kind === "payNow") return t(card.safe ? "yesToday" : "notToday");
+  if (card.kind === "payNow") return card.safe ? worded(t, "yesToday", card) : t("notToday");
   if (card.kind === "onDate" && !card.safe) return t("notOn", { d: longDate(card.payments[0].date) });
   // Another way may still be safe, so this only speaks for the one chosen.
   if (!card.safe) return `${t("falls")}.`;
   if (card.kind === "cheaper") return t("cheaper");
   if (card.kind === "emi") return t("onEmi");
   if (card.kind === "withCuts") return t("cutBack");
-  return t("buyOn", { d: longDate(card.payments[0].date) });
+  return worded(t, "buyOn", card, { d: longDate(card.payments[0].date) });
 }
 
 /**
@@ -106,7 +106,7 @@ export function Verdict({ view, title, safe, turn, saidBelow, children }: Verdic
 
 /** Reads the answer aloud with Bulbul when the server sent a copy to read, or a voice installed on this device. */
 function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: Turn; text: string }) {
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<VoiceErrorCode | "noVoice" | null>(null);
   const [playing, setPlaying] = useState(false);
   const playback = useRef<Pick<Playback, "done" | "stop"> | null>(null);
   const spoken = turn?.reply?.language ?? language;
@@ -114,12 +114,13 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   const on = playing || stopReading !== undefined;
   useEffect(() => () => playback.current?.stop(), []);
 
-  const speakOnDevice = async () => {
+  /** False when this device has no voice for the language. */
+  const speakOnDevice = async (): Promise<boolean> => {
     const voices = speechSynthesis.getVoices().filter((voice) => voice.localService);
     const voice =
       voices.find((item) => item.lang.replace("_", "-") === localeOf(spoken)) ??
       voices.find((item) => item.lang.startsWith(spoken));
-    if (!voice) return setNote(t("noVoice"));
+    if (!voice) return false;
     speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(text);
     speech.voice = voice;
@@ -131,22 +132,24 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
     playback.current = { done, stop: () => speechSynthesis.cancel() };
     speechSynthesis.speak(speech);
     await done;
+    return true;
   };
 
   const listen = async () => {
-    setNote("");
+    setNote(null);
     if (stopReading) return stopReading();
     if (playing) return playback.current?.stop();
     setPlaying(true);
     try {
-      if (!turn?.reply?.speech) return await speakOnDevice();
+      if (!turn?.reply?.speech) {
+        if (!(await speakOnDevice())) setNote("noVoice");
+        return;
+      }
       playback.current = playAnswer(turn.id, turn.reply.speech);
       await playback.current.done;
     } catch (error) {
       if (!(error instanceof VoiceError)) throw error;
-      // Trying Bulbul again can't help when it is switched off or the copy has expired.
-      if (error.canRetry) setNote(translate(language, `error.${error.code}`));
-      else await speakOnDevice();
+      if (!(await speakOnDevice())) setNote(error.canRetry ? error.code : "noVoice");
     } finally {
       setPlaying(false);
     }
@@ -158,7 +161,7 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
         <Icon name={on ? "stop" : "listen"} /> {on ? translate(language, "action.stop") : t("listen")}
       </Button>
       <span className="muted small" role="status">
-        {note}
+        {note && (note === "noVoice" ? t(note) : translate(language, `error.${note}`))}
       </span>
     </div>
   );
@@ -181,7 +184,7 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
         head={
           <>
             {/* The numbers have an answer of their own, and it goes first. */}
-            {long && safe !== undefined && <h2 className="verdict">{view.t(safe ? "safe" : "notSafe")}</h2>}
+            {long && picture && safe !== undefined && <h2 className="verdict">{view.t(pictureSubject(picture))}: {view.t(safe ? "safe" : "notSafe")}</h2>}
             <p className={long ? "in-words" : "verdict"} lang={reply.language}><ReplyText text={reply.text} /></p>
             {/* Not in her bubble: the words are here, so it would hold nothing else. */}
             {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}

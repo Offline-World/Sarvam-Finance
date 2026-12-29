@@ -66,7 +66,7 @@ export function useAsk(view: AppView, items: Mention[]) {
       if (work.signal.aborted) return;
       if (answered === "limitReached") setOverLimit((ids) => new Set(ids).add(id));
       const change: Partial<Turn> = typeof answered === "object"
-        ? { ...answered, readBy: "ai" }
+        ? { ...answered, ...(answered.reply && language !== view.language && { reply: { ...answered.reply, askedOn: view.language } }), readBy: "ai" }
         : { ...readWords(question, mentions, before), readBy: "words" };
       if (change.result?.tool === "failed" && transcript !== undefined) change.result.transcript = transcript;
       updateIn(app.role, (draft) => {
@@ -99,7 +99,7 @@ export function useAsk(view: AppView, items: Mention[]) {
     update((draft) => {
       // Until an answer arrives this counts as interrupted, so a reload in between can offer to try again.
       const result = local ?? { tool: "failed", code: "interrupted", canRetry: true, transcript };
-      draft.turns.push({ id, question, mentions, state: savedState, result });
+      draft.turns.push({ id, question, mentions, state: savedState, result, language: view.language });
     });
     return local ? id : answer(id, question, mentions, transcript, language);
   };

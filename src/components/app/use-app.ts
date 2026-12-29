@@ -5,7 +5,7 @@ import { formatDate, hasText, loadText, onText, translate, type Language, type T
 import type { ISODate } from "@/lib/money/dates";
 import type { MoneyState } from "@/lib/money/types";
 import { moneyState } from "./plan";
-import { shownApp, withSampleNames } from "./sample-names";
+import { shownApp, withShownNames } from "./sample-names";
 import { useAppState, type AppState } from "./store";
 
 export interface AppView {
@@ -21,8 +21,10 @@ export interface AppView {
   longDate: (date: ISODate) => string;
 }
 
-export function useApp(): AppView {
-  const chosen = useAppState();
+/** `shownIn` is for an answer in another language than the page, so its headings and labels match its words. */
+export function useApp(shownIn?: Language): AppView {
+  const state = useAppState();
+  const chosen = useMemo(() => (shownIn && shownIn !== state.language ? { ...state, language: shownIn } : state), [state, shownIn]);
   const ready = useSyncExternalStore(onText, () => hasText(chosen.language), () => true);
   useEffect(() => {
     void loadText(chosen.language);
@@ -33,7 +35,7 @@ export function useApp(): AppView {
     const { language } = saved;
     const app = shownApp(saved);
     const savedState = moneyState(saved);
-    const state = saved.mode === "sample" ? withSampleNames(savedState, language) : savedState;
+    const state = withShownNames(savedState, saved.mode, language);
     const t: AppView["t"] = (key, values) => translate(language, key, values);
     return {
       app,

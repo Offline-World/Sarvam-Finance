@@ -18,6 +18,8 @@ export function sentence(request: SpokenRequest): string {
   const day = (value: string) => formatDate(value, language as Language);
   if (request.kind === "tell") return say("priyaTell");
   if (request.kind === "power") return say("priyaQPower");
+  if (request.kind === "minus" || request.kind === "mean")
+    return say(request.kind === "minus" ? "askMinus" : "priyaMean", { a: formatMoney(request.amount) });
   if (request.kind === "offer")
     return say(request.less ? "priyaOfferLess" : "priyaOffer", { a: formatMoney(request.amount), d: day(request.by) });
   const item = (id: SavingItem) => sampleName(SAVING_ITEMS[id], language as Language).toLowerCase();
@@ -46,12 +48,25 @@ export function sentence(request: SpokenRequest): string {
       say("pitchAfter", { a: formatMoney(request.left), b: formatMoney(request.before), d: day(request.on) }),
       request.short > 0 ? say("pitchShort", { a: formatMoney(request.short) }) : say("pitchSafe"),
     );
-  if (request.kind !== "check")
+  if (request.kind === "checkShop") {
+    const { staff, supplier, customer } = request;
+    return all(
+      say("priyaSayBank", { a: formatMoney(request.balance) }),
+      staff && say("priyaSayStaff", { a: formatMoney(staff.amount), d: day(staff.on) }),
+      supplier && say("priyaSaySupplier", { a: formatMoney(supplier.amount), d: day(supplier.on) }),
+      customer && say("priyaSayCustomer", { a: formatMoney(customer.amount), d: day(customer.on) }),
+      say("priyaSayKeep", { a: formatMoney(request.minimum) }),
+      say("priyaSayEnd"),
+    );
+  }
+  if (request.kind !== "check" && request.kind !== "checkRider")
     return say(request.kind === "change" ? "priyaSayChange" : "priyaSafeSaving", { a: formatMoney(request.from), b: formatMoney(request.to) });
-  const { pay, payday, balance, rent, power, emi, goal, saving, minimum } = request;
+  const { balance, rent, emi, minimum } = request;
+  // A rider has no payday, and isn't asked about a goal.
+  const { power, goal, saving } = request.kind === "check" ? request : { power: 0, goal: null, saving: 0 };
   const spending = SPENDING.filter((key) => request[key] > 0).map((key) => `${spendingName(key, language as Language)} ${formatMoney(request[key])}`);
   return [
-    say("priyaSayPay", { a: formatMoney(pay), n: payday }),
+    request.kind === "check" ? say("priyaSayPay", { a: formatMoney(request.pay), n: request.payday }) : say("priyaSayWeek", { a: formatMoney(request.week) }),
     say("priyaSayBank", { a: formatMoney(balance) }),
     rent > 0 && say("priyaSayRent", { a: formatMoney(rent) }),
     power > 0 && say("priyaSayPower", { a: formatMoney(power) }),

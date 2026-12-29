@@ -245,6 +245,20 @@ html:not([lang="en"]) .welcome-hi h1 {
   font-weight: 400;
 }
 
+/* The question no longer says what is being answered, so what does stands out instead. */
+.question[data-old] {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.question-now {
+  margin-block: 4px 14px;
+  padding: 10px 14px;
+  border-inline-start: 6px solid var(--accent);
+  background: #ffffff;
+  font-size: 1.125rem;
+}
+
 .asked-new {
   flex: none;
   min-height: 44px;
@@ -537,6 +551,14 @@ html:not([lang="en"]) .outcome h3 {
   font-weight: 400;
 }
 
+.daily-legend [data-planned]::before {
+  border-color: #77746a;
+}
+
+.daily-legend [data-again]::before {
+  border-top-style: dashed;
+}
+
 .daily-legend .daily-minimum::before {
   border-top: 2px dotted var(--ink);
 }
@@ -566,6 +588,15 @@ html:not([lang="en"]) .outcome h3 {
 .daily-plot path[data-safe] {
   stroke: var(--good);
   stroke-width: 2.5px;
+}
+
+.daily-plot path[data-planned] {
+  stroke: #77746a;
+  stroke-width: 2px;
+}
+
+.daily-plot path[data-again] {
+  stroke-dasharray: 7 4;
 }
 
 .daily-plot .daily-zero {

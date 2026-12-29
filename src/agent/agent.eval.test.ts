@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { checkDay, mostToPay, withDated } from "../lib/money/dispatch";
-import { explainBalance, whatIf } from "../lib/money/explain";
+import { explainBalance, moneyOverview, whatIf } from "../lib/money/explain";
 import { mostSaving } from "../lib/money/most-saving";
 import { comparePurchase } from "../lib/money/purchase";
 import type { ShownRole } from "../lib/money/roles";
@@ -38,6 +38,12 @@ const phoneDates = (language: Language) => [phone[0], asked].map(({ payments }) 
 const { slow, bufferNeeded } = compareSlowWeek(sampleStateForRole("delivery"))!;
 /** The first day below the minimum, the tightest day, or what would have kept it are all right answers. */
 const slowDay = new RegExp([rupees(bufferNeeded).source, ...[slow.firstShort!, slow.tightest].map(({ date, left }) => `${onDate(date).source}[\\s\\S]*${rupees(Math.abs(left)).source}|${rupees(Math.abs(left)).source}[\\s\\S]*${onDate(date).source}`)].join("|"));
+/** What is missing in a week with this payout, or the balance on its tightest day. */
+const shortWith = (change: { payout?: number; drop?: number }) => {
+  const week = compareSlowWeek(sampleStateForRole("delivery"), change)!;
+  return new RegExp([week.bufferNeeded, Math.abs(week.slow.tightest.left)].map((amount) => rupees(amount).source).join("|"));
+};
+const nextMonth = rupees(moneyOverview(state).nextMonth.leftAfterSaving);
 const smallBuy = comparePurchase(sampleStateForRole("delivery"), { price: 500 })[0];
 const shop = sampleStateForRole("business");
 const friday = checkDay(shop, BUSINESS_PAYROLL_DATE);
@@ -97,6 +103,11 @@ const cases: Case[] = [
   { q: "Does payroll clear if the buyer pays Monday?", role: "business", has: [new RegExp(`${rupees(paidMonday.left).source}|${rupees(paidMonday.short).source}`)], never: /^\s*yes\b/i },
   { q: "What if the buyer pays Thursday?", role: "business", has: [rupees(paidThursday.left), onDate(BUSINESS_ADVANCE_DATE)], never: /^\s*no\b/i },
   { q: "What can I pay the supplier now?", role: "business", has: [rupees(mostToPay(shop, "advance", BUSINESS_PAYROLL_DATE))] },
+  // What they got, not a cut from what they usually get.
+  { q: "This week I only got ₹3,000. Will I be okay?", role: "delivery", has: [shortWith({ payout: 3_000 })], never: /2,920|2,200/ },
+  { q: "What if I earn ₹1,000 less this week?", role: "delivery", has: [shortWith({ drop: 1_000 })] },
+  { q: "How much will I have left next month?", has: [nextMonth] },
+  { q: "अगले महीने मेरे पास कितना बचेगा?", language: "hi", has: [nextMonth, /[\u0900-\u097F]/] },
 ];
 
 it.each([

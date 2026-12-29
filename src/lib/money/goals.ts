@@ -50,6 +50,19 @@ export function savingWithoutGoal(state: MoneyState, through: ISODate): Payment[
     .filter(({ amount }) => amount > 0);
 }
 
+/** What the reserve and goals hold once the monthly saving up to a day has gone in, in the same order as `forecastSaving`. */
+export function afterSaving({ today, reserve, goals, monthlySaving, savingDay }: MoneyState, through: ISODate): Pick<MoneyState, "reserve" | "goals"> {
+  const need = ({ target, saved }: { target: number; saved: number }) => Math.max(0, Math.ceil(target - saved));
+  return monthlyDates(today, through, savingDay).reduce((held) => {
+    const toReserve = Math.min(monthlySaving, need(held.reserve));
+    const amounts = split(Math.floor(monthlySaving - toReserve), held.goals.map((goal) => ({ need: need(goal), share: goal.share })));
+    return {
+      reserve: { ...held.reserve, saved: held.reserve.saved + toReserve },
+      goals: held.goals.map((goal, i) => ({ ...goal, saved: goal.saved + amounts[i] })),
+    };
+  }, { reserve, goals });
+}
+
 /** Fill the reserve first, then share monthly savings between goals until each is reached. */
 export function forecastSaving(
   state: MoneyState,

@@ -3,24 +3,26 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { TextKey } from "@/i18n";
-import { addMonths } from "@/lib/money/dates";
+import { addMonths, afterPayday } from "@/lib/money/dates";
+import { SHOWN_ROLES } from "@/lib/money/roles";
 import { sampleCategories } from "@/lib/money/sample";
+import { DAYS_PER_MONTH } from "@/lib/money/savings";
 import type { Goal, Habit, Recurring } from "@/lib/money/types";
 import { confirmedPaper } from "./payslip";
-import { newId, replaceApp, sampleApp, todayInIndia, type AppState } from "./store";
+import type { Given } from "../priya/plan";
+import { PEOPLE } from "./mode-switch";
+import { RoleForm } from "./role-form";
+import { newId, replaceApp, sampleApp, switchRole, todayInIndia, type AppState } from "./store";
 import { sampleName } from "./sample-names";
 import { Button, Dialog, Field, readNumber, unreadable } from "./ui";
 import { useApp, type AppView } from "./use-app";
 
 const usualBills: TextKey[] = ["billRent", "billPower", "billPhone"];
 
-/** Days after payday, staying within day 28 so it exists in every month. */
-const afterPayday = (payday: number, days: number) => ((payday + days - 1) % 28) + 1;
-
 /** An empty box counts as 0. Text that isn't a number gives NaN, which no check lets through. */
-const amountIn = (form: FormData, name: string) =>
+export const amountIn = (form: FormData, name: string) =>
   String(form.get(name) ?? "").trim() ? readNumber(form.get(name)) : 0;
-const textIn = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+export const textIn = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
 type Core = AppState["core"];
 interface Rows {
@@ -112,7 +114,7 @@ export function readOwnNumbers(
   };
 }
 
-const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
+export const isDay = (day: number) => Number.isInteger(day) && day >= 1 && day <= 31;
 
 /** Starting with someone's own numbers. The papers they added stay, and everything made up goes. */
 export function ownApp(app: AppState, core: Core): AppState {
@@ -122,6 +124,8 @@ export function ownApp(app: AppState, core: Core): AppState {
     edited: true,
     entries: [],
     core,
+    // The shop in the sample has an order, which isn't theirs.
+    orders: [],
     papers: app.papers.filter((item) => !item.sample),
     businessPapers: app.businessPapers.filter((item) => !item.sample),
     // The plan is new, so no statement has set anything in it.
@@ -129,22 +133,36 @@ export function ownApp(app: AppState, core: Core): AppState {
   };
 }
 
-export function OwnNumbers({ onClose }: { onClose: () => void }) {
+/** The form for whoever is open: each asks what that person's plan needs. */
+export function OwnNumbers({ onClose, start = {}, pickRole }: {
+  onClose: () => void;
+  /** What they already told Priya, so nothing is typed twice. */
+  start?: Given;
+  /** Nobody has said yet who they are, so it can be changed at the top. */
+  pickRole?: boolean;
+}) {
   const view = useApp();
-  return view.app.mode === "own" ? (
-    <OwnMenu view={view} onClose={onClose} />
-  ) : (
-    <OwnForm view={view} onClose={onClose} />
+  const { role, mode } = view.app;
+  const top = pickRole && (
+    <div className="tabs is-small" role="group" aria-label={view.t("modeTitle")}>
+      {SHOWN_ROLES.map((one) => (
+        <button key={one} type="button" aria-pressed={one === role} onClick={() => switchRole(one)}>{view.t(PEOPLE[one].type)}</button>
+      ))}
+    </div>
   );
+  if (mode === "own") return <OwnMenu view={view} top={top} onClose={onClose} />;
+  if (role === "me") return <OwnForm view={view} start={start} top={top} onClose={onClose} />;
+  return <RoleForm key={role} view={view} role={role} start={start} top={top} onClose={onClose} />;
 }
 
 /** Someone who has set up already changes one thing at a time in Plan, so nothing else is lost. */
-function OwnMenu({ view: { t, language }, onClose }: { view: AppView; onClose: () => void }) {
+function OwnMenu({ view: { t, language }, top, onClose }: { view: AppView; top?: ReactNode; onClose: () => void }) {
   const router = useRouter();
   return (
     <Dialog onClose={onClose} label={t("myNumbers")}>
       <div className="stack">
         <h2 className="dialog-title">{t("myNumbers")}</h2>
+        {top}
         <p>{t("ownInPlan")}</p>
         <div className="row">
           <Button
@@ -181,11 +199,17 @@ function Restart({ t, language, onDone }: { t: AppView["t"]; language: AppView["
   );
 }
 
-function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
+/** Everyday spending is typed for a day, and told to Priya for a month. */
+const perDay = (month?: number) => (month === undefined ? undefined : Math.round(month / DAYS_PER_MONTH));
+
+function OwnForm({ view, start, top, onClose }: { view: AppView; start: Given; top?: ReactNode; onClose: () => void }) {
   const router = useRouter();
   const { t, app, language } = view;
   const [error, setError] = useState<TextKey | null>(null);
-  const [bills, setBills] = useState(() => usualBills.map((name) => ({ id: newId(), name: t(name) })));
+  const [bills, setBills] = useState((): { id: string; name: string; amount?: number }[] => [
+    ...usualBills.map((name) => ({ id: newId(), name: t(name), amount: { billRent: start.rent, billPower: start.power }[name as string] || undefined })),
+    ...(start.emi ? [{ id: newId(), name: "EMI", amount: start.emi }] : []),
+  ]);
   const [goals, setGoals] = useState(() => [newId()]);
   const paper = confirmedPaper({ ...app, papers: app.papers.filter((item) => !item.sample && item.kind !== "tax") });
   const changed = app.edited || app.papers.length > 0 || app.businessPapers.length > 0 || app.payouts.length > 0 || app.turns.length > 0;
@@ -207,27 +231,28 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
       <form onSubmit={submit} className="stack own-form" noValidate>
         <div>
           <h2 className="dialog-title">{t("own")}</h2>
+          {top}
           <p className="muted">{t("ownIntro")}</p>
         </div>
         <Group title={t("moneyNow")}>
           <div className="fields">
-            <Box name="balance" label={t("ownBalance")} />
-            <Box name="minimum" label={t("minKeep")} value={5_000} />
-            <Box name="pay" label={t("ownPay")} value={paper?.fields.net} />
+            <Box name="balance" label={t("ownBalance")} value={start.balance} />
+            <Box name="minimum" label={t("minKeep")} value={start.minimum ?? 5_000} />
+            <Box name="pay" label={t("ownPay")} value={start.pay ?? paper?.fields.net} />
             <Box
               name="payday"
               label={t("ownPayday")}
-              value={paper?.fields.paidOn ? Number(paper.fields.paidOn.slice(8)) : 1}
+              value={start.payday ?? (paper?.fields.paidOn ? Number(paper.fields.paidOn.slice(8)) : 1)}
             />
           </div>
         </Group>
         <Group title={t("ownBillsTitle")} help={t("ownBillsHelp")}>
-          {bills.map(({ id, name }) => (
+          {bills.map(({ id, name, amount }) => (
             <div key={id} className="own-row">
               <Field label={t("name")}>
                 <input name={`bill-name-${id}`} maxLength={40} defaultValue={name} />
               </Field>
-              <Box name={`bill-amount-${id}`} label={t("amountMonthly")} />
+              <Box name={`bill-amount-${id}`} label={t("amountMonthly")} value={amount} />
               <Box name={`bill-day-${id}`} label={t("dayLabel")} />
               <label className="tick">
                 <input type="checkbox" name={`bill-stop-${id}`} />
@@ -248,25 +273,25 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
         <Group title={t("everyday")} help={t("ownDailyHelp")}>
           <div className="fields">
             {sampleCategories.map(({ id, name }) => [id, sampleName(name, language)]).map(([id, name]) => (
-              <Box key={id} name={`daily-${id}`} label={name} />
+              <Box key={id} name={`daily-${id}`} label={name} value={perDay({ groceries: start.groceries, transport: start.transport, "eating-out": start.eatingOut }[id])} />
             ))}
-            <Box name="daily-other" label={t("other")} />
+            <Box name="daily-other" label={t("other")} value={perDay(start.otherSpending)} />
           </div>
         </Group>
         <Group title={t("ownSavingTitle")}>
           <div className="fields">
-            <Box name="saving" label={t("ownSaving")} />
+            <Box name="saving" label={t("ownSaving")} value={start.saving} />
             <Box name="reserve" label={t("ownReserve")} />
             <Box name="reserveTarget" label={t("ownReserveTarget")} />
           </div>
         </Group>
         <Group title={t("goalsTitle")}>
-          {goals.map((id) => (
+          {goals.map((id, i) => (
             <div key={id} className="own-row">
               <Field label={t("ownGoal")}>
-                <input name={`goal-name-${id}`} maxLength={40} />
+                <input name={`goal-name-${id}`} maxLength={40} defaultValue={i === 0 && start.goal ? start.goal.name || t("priyaGoal") : undefined} />
               </Field>
-              <Box name={`goal-cost-${id}`} label={t("ownTarget")} />
+              <Box name={`goal-cost-${id}`} label={t("ownTarget")} value={i === 0 ? start.goal?.cost : undefined} />
               <Box name={`goal-saved-${id}`} label={t("savedSoFar")} />
               <Field label={t("wantedByLabel")}>
                 <input
@@ -301,7 +326,7 @@ function OwnForm({ view, onClose }: { view: AppView; onClose: () => void }) {
   );
 }
 
-function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
+export function Group({ title, help, children }: { title: string; help?: string; children: ReactNode }) {
   return (
     <fieldset className="own-group">
       <legend>{title}</legend>
@@ -311,7 +336,7 @@ function Group({ title, help, children }: { title: string; help?: string; childr
   );
 }
 
-function Box({ name, label, value }: { name: string; label: string; value?: number | string }) {
+export function Box({ name, label, value }: { name: string; label: string; value?: number | string }) {
   return (
     <Field label={label}>
       <input name={name} inputMode="decimal" defaultValue={value} />

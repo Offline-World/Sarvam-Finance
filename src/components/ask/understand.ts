@@ -5,7 +5,7 @@ import type { BreakType } from "@/lib/money/breaks";
 import { addDays, type ISODate } from "@/lib/money/dates";
 import type { DispatchRequest } from "@/lib/money/dispatch-check";
 import type { Picture } from "./answer-picture";
-import { coversPrice, outlastsPay, type PurchaseRequest } from "@/lib/money/purchase";
+import { coversPrice, outlastsPay, type PurchaseRequest, type Purpose } from "@/lib/money/purchase";
 import type { Dated, Recurring } from "@/lib/money/types";
 import { paperField } from "../app/payslip";
 import type { PaperField, Turn } from "../app/store";
@@ -37,6 +37,8 @@ export type Failure = "interrupted" | "offline" | "model" | "general" | "tooLong
 export interface Reply {
   text: string;
   language: Language;
+  /** The page's language, when they chose to be answered in another one. */
+  askedOn?: Language;
   /** Signed copy that POST /api/agent/speak will read aloud. */
   speech?: string;
   /** It is a question for the person. */
@@ -163,6 +165,18 @@ export interface Context {
   mentioned: { id: string; type: "goal" | "bill" | "paper" }[];
 }
 
+const PURPOSE_WORDS: [Exclude<Purpose, "buy">, RegExp][] = [
+  ["go", /\btrips?\b|\btour\b|\btravel|vacation|holiday|\b(go|going) (to|on)\b|\bvisit\b|ట్రిప్|టూర్|యాత్ర|వెళ్|ट्रिप|टूर|घूमने|यात्रा|(?<![\p{L}\p{M}])जा(ना|ऊ|ए|ने| सक)/u],
+  ["give", /\bgifts?\b|\bgive\b|wedding|donat|గిఫ్ట్|బహుమతి|పెళ్లి|ఇవ్వ|गिफ्ट|तोहफ|शादी|(?<![\p{L}\p{M}])दे(ना|ने| सक)/u],
+  ["pay", /\bfees?\b|\bcourse\b|\bclass(es)?\b|ఫీజు|కోర్సు|फीस|कोर्स/u],
+];
+const BOUGHT = /\bbuy|purchase|ख\u093c?रीद|కొన|(?<![\p{L}\p{M}])కొంట[ేాు]|కొను/u;
+/** What the money is for, from the question itself, when the AI hasn't said. "Buy" in the question always wins. */
+export function purposeOf(question: string): Purpose | undefined {
+  const text = question.toLowerCase();
+  return BOUGHT.test(text) ? undefined : PURPOSE_WORDS.find(([, sign]) => sign.test(text))?.[0];
+}
+
 export function understand(question: string, { today, dated, recurring, turns, mentioned }: Context): Understood {
   const text = normalise(question);
   const previous = turns.at(-1)?.result;
@@ -212,7 +226,7 @@ export function understand(question: string, { today, dated, recurring, turns, m
     // Instalments that don't add up to the price were misread or mistyped, so the person is asked for them.
     // One that runs past the pay in the plan can't be checked, so they are asked for a shorter one.
     const real = emi && coversPrice(emi, amount) && !outlastsPay({ today, dated, recurring }, emi) ? emi : undefined;
-    return { tool: "purchase", inputs: { price: amount, emi: real, cheaperPrice, payOn }, wantsEmi: asksEmi && !real };
+    return { tool: "purchase", inputs: { price: amount, purpose: purposeOf(text), emi: real, cheaperPrice, payOn }, wantsEmi: asksEmi && !real };
   }
 
   const bill = mentioned.find((item) => item.type === "bill");
@@ -239,6 +253,7 @@ export function understand(question: string, { today, dated, recurring, turns, m
       tool: "purchase",
       inputs: {
         price,
+        purpose: purposeOf(text) ?? last.inputs.purpose,
         emi: real,
         cheaperPrice: lower && lower < price ? lower : undefined,
         payOn: payOn ?? last.inputs.payOn,
