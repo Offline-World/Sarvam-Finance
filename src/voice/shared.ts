@@ -3,6 +3,8 @@ import type { Language } from "../i18n/languages";
 
 /** Sarvam accepts up to 30 seconds. Recording stops a little earlier. */
 export const MAX_RECORDING_MS = 28_000;
+/** Less than this holds no speech. An iPhone once sent recordings of 5 bytes. */
+export const MIN_AUDIO_BYTES = 1_000;
 /** Vercel rejects request bodies over 4.5 MB. */
 export const MAX_AUDIO_BYTES = 4_000_000;
 

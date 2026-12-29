@@ -1,5 +1,5 @@
 import type { Language } from "../i18n/languages";
-import { MAX_RECORDING_MS, VoiceError, type ListenResult, type ToldResult } from "./shared";
+import { MAX_RECORDING_MS, MIN_AUDIO_BYTES, VoiceError, type ListenResult, type ToldResult } from "./shared";
 import { isSilent } from "./silence";
 
 export interface Recording {
@@ -9,6 +9,15 @@ export interface Recording {
   level(): number;
   stop(): void;
   cancel(): void;
+}
+
+/**
+ * What to record in. Safari, and every browser on an iPhone, says it can record WebM, but an iPhone's WebM recordings
+ * arrived empty, so those record MP4. Chrome, Edge, Firefox and Android record WebM.
+ */
+export function recordingType(userAgent: string, supports: (type: string) => boolean): string | undefined {
+  const safari = userAgent.includes("AppleWebKit") && !/Chrome|Chromium|Android/.test(userAgent);
+  return (safari ? ["audio/mp4", "audio/webm"] : ["audio/webm", "audio/mp4"]).find(supports);
 }
 
 /** Ask for the microphone and start recording. Stops by itself just before Sarvam's 30-second limit. */
@@ -25,8 +34,7 @@ export async function startRecording(): Promise<Recording> {
     stream.getTracks().forEach((track) => track.stop());
   };
   try {
-    // Chrome, Edge, Firefox and Android record WebM. Older iPhones only record MP4.
-    const mimeType = ["audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+    const mimeType = recordingType(navigator.userAgent, (type) => MediaRecorder.isTypeSupported(type));
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     const chunks: Blob[] = [];
     let cancelled = false;
@@ -94,7 +102,7 @@ async function send(path: string, audio: Blob, language: Language, signal?: Abor
 }
 
 async function soundsSilent(audio: Blob): Promise<boolean> {
-  if (audio.size === 0) return true;
+  if (audio.size < MIN_AUDIO_BYTES) return true;
   try {
     const decoded = await new OfflineAudioContext(1, 1, 16_000).decodeAudioData(await audio.arrayBuffer());
     return isSilent(decoded.getChannelData(0), decoded.sampleRate);

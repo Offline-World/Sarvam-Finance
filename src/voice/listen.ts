@@ -59,7 +59,13 @@ export const recordingFile = (audio: Blob) => new File([audio], "recording", { t
 /** Sarvam's own errors, logged and turned into our codes. Ours pass through. */
 export function sarvamFailure(error: unknown, service: string, { type, size }: File): unknown {
   if (error instanceof VoiceError || error instanceof BudgetError) return error;
-  const status = error instanceof SarvamAIError ? error.statusCode : undefined;
-  console.warn(`Sarvam ${service} failed`, { status, type, bytes: size, errorType: error instanceof Error ? error.name : "unknown" });
+  const sarvam = error instanceof SarvamAIError ? error : undefined;
+  const status = sarvam?.statusCode;
+  const { code, message } = (sarvam?.body as Partial<SarvamAI.ErrorMessage> | undefined)?.error ?? {};
+  console.warn(`Sarvam ${service} failed`, {
+    status, type, bytes: size, errorType: error instanceof Error ? error.name : "unknown",
+    // Why Sarvam refused it, and the number their support asks for.
+    code, reason: message?.slice(0, 300), requestId: sarvam?.requestId,
+  });
   return new VoiceError(status === 429 ? "tooManyRequests" : "general", true, { cause: error });
 }
