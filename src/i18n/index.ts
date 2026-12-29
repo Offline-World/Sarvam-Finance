@@ -1,12 +1,13 @@
 import type { ISODate } from "@/lib/money/dates";
 import { en as screens, type TextKey as ScreenKey } from "./en";
-import { formatDate as writtenDate, formatMoney as writtenMoney, monthName } from "./format";
+import { formatDate as writtenDate, formatMoney as writtenMoney, monthName, withOwnDateNames } from "./format";
 import { guide, type GuideKey } from "./guide";
 import { guide as guideHi } from "./guide-hi";
 import { guide as guideTe } from "./guide-te";
 import { hi } from "./hi";
 import { LANGUAGE_NAMES, LANGUAGES, type Language } from "./languages";
 import { MESSAGES, type Messages } from "./messages";
+import { inOwnScript } from "./own-script";
 import { te } from "./te";
 
 export type TextKey = ScreenKey | GuideKey;
@@ -68,10 +69,30 @@ export function onText(listener: () => void): () => void {
 }
 
 export function translate(language: Language, key: TextKey, values: Values = {}): string {
-  const template = text[language]?.[key] ?? en[key];
+  const template = inOwnScript(text[language]?.[key] ?? en[key], language);
   const filled = template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
   return filled.replace(/\b1 (month|day|number)s\b/g, "1 $1");
 }
+
+/**
+ * Words that one of our own buttons wrote in one language, in another. Null when they aren't ours, or hold a value such as a date
+ * that would have to be translated too. Both languages have to be loaded.
+ */
+export function ownWordsIn(written: string, from: Language, to: Language): string | null {
+  const words = inOwnScript(written, from);
+  for (const key of Object.keys(en) as TextKey[]) {
+    const template = inOwnScript(text[from]?.[key] ?? "", from);
+    if (template === words) return translate(to, key);
+    const parts = template.split(/\{(\w+)\}/);
+    if (parts.length === 1 || parts.filter((_, i) => i % 2 === 0).join("").trim().length < 6) continue;
+    const pattern = parts.map((part, i) => (i % 2 ? "(₹?[\\d,]+)" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("");
+    const found = new RegExp(`^${pattern}$`).exec(words);
+    if (found) return translate(to, key, Object.fromEntries(parts.filter((_, i) => i % 2).map((name, i) => [name, found[i + 1]])));
+  }
+  return null;
+}
+
+export { inOwnScript };
 
 export function localeOf(language: Language): string {
   return `${language}-IN`;
@@ -106,11 +127,14 @@ export function formatDate(
   const key = language + JSON.stringify(options);
   let format = dateFormats.get(key);
   if (!format) {
-    format = new Intl.DateTimeFormat(`${localeOf(language)}-u-nu-latn`, { ...options, timeZone: "UTC" });
+    // Without the language, a browser would use its own, so ask for English and put our names in below.
+    const locale = Intl.DateTimeFormat.supportedLocalesOf(localeOf(language)).length > 0 ? localeOf(language) : "en-IN";
+    format = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { ...options, timeZone: "UTC" });
     dateFormats.set(key, format);
   }
   // Browsers without a language's month names write "M01", so those come from our own list.
-  return format.format(new Date(`${date}T00:00:00Z`)).replace(/\bM(\d\d)\b/, (_, month) => monthName(Number(month), language));
+  const written = format.format(new Date(`${date}T00:00:00Z`)).replace(/\bM(\d\d)\b/, (_, month) => monthName(Number(month), language));
+  return withOwnDateNames(written, language, { weekday: options.weekday === "short", month: options.month === "short" });
 }
 
-export { sampleQuestions } from "./questions";
+export { sampleQuestionIn, sampleQuestions } from "./questions";

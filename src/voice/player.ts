@@ -36,12 +36,16 @@ export async function canPlaySound(): Promise<boolean> {
   return new Audio(SILENCE).play().then(() => true, () => false);
 }
 
+/** An answer has a sound of its own in each language it is shown in. */
+const keptAs = (turnId: string, speech: string) => `${turnId}:${speech.slice(-43)}`;
+
 /** Read an answer aloud from its signed copy. Call it directly from the tap. Stops anything already playing. */
-export const playAnswer = (turnId: string, speech: string) => play(turnId, (signal) => fetchAnswer(speech, signal));
+export const playAnswer = (turnId: string, speech: string) => play(keptAs(turnId, speech), (signal) => fetchAnswer(speech, signal));
 
 /** Get an answer ready while something else plays. */
 export async function fetchAhead(turnId: string, speech: string): Promise<void> {
-  if (!kept.has(turnId)) keep(turnId, await fetchAnswer(speech, new AbortController().signal));
+  const id = keptAs(turnId, speech);
+  if (!kept.has(id)) keep(id, await fetchAnswer(speech, new AbortController().signal));
 }
 
 /** Play one of our own recordings from public/. */

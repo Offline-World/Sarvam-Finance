@@ -45,6 +45,38 @@ function collect(value: unknown, into: Set<number>) {
   else if (value && typeof value === "object") for (const item of Object.values(value)) collect(item, into);
 }
 
+/**
+ * A translation that is safe to show: every amount and date is still there, and no other amount is. Null when one was lost or changed.
+ * A minus sign the translation dropped is put back, because it is the difference between having money and owing it.
+ */
+export function withSameNumbers(original: string, translation: string): string | null {
+  // The page puts this between a minus sign and its amount.
+  const source = original.replace(/\u2060/g, "");
+  const has = (list: Written[], { value, isRounded }: Written) =>
+    list.some((item) => Math.abs(item.value - value) <= (isRounded || item.isRounded ? value * 0.01 : 0.005));
+  const before = numbersIn(source);
+  const after = numbersIn(translation);
+  if (!before.every((item) => has(after, item))) return null;
+  // "Two months" can come back as "2 months", so a small count may be new.
+  if (!after.every((item) => (!item.isAmount && item.value <= EVERYDAY) || has(before, item))) return null;
+  const MINUS = /(?<!\d\s*)(?<!\p{L})[-−–]\s*(₹\s*[\d,]+(?:\.\d+)?)/gu;
+  let shown = translation.replace(/\u2060/g, "");
+  const plus = source.replace(MINUS, "");
+  for (const [, amount] of source.matchAll(MINUS)) {
+    const exact = amount.replace(/[,.]$/, "");
+    const at = new RegExp(`([-−–]\\s*)?${exact.replace(/[.]/g, "\\.")}(?![\\d,]*\\d)`, "g");
+    // The same amount also stands without a minus, so there is no telling which one lost it.
+    if (plus.includes(exact) && [...shown.matchAll(at)].some(([, minus]) => !minus)) return null;
+    if (!shown.match(at)) return null;
+    shown = shown.replace(at, `-${exact}`);
+  }
+  // Nor may it add one.
+  const owed = [...source.matchAll(MINUS)].map(([, amount]) => numbersIn(amount)[0].value);
+  if ([...shown.matchAll(MINUS)].some(([, amount]) => !owed.includes(numbersIn(amount)[0].value))) return null;
+  if (negativeAmount(source) === null && negativeAmount(shown) !== null) return null;
+  return shown;
+}
+
 /** Numbers in an answer that no source backs, so the model may have made them up. */
 export function unsupportedNumbers(answer: string, sources: unknown[]): string[] {
   const known = new Set<number>();

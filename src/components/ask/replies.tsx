@@ -4,7 +4,7 @@ import { createContext, use, useEffect, useRef, useState, type ReactNode } from 
 import { localeOf, type TextKey } from "@/i18n";
 import { translate } from "@/i18n/translate";
 import { playAnswer, type Playback } from "@/voice/player";
-import { VoiceError } from "@/voice/shared";
+import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
@@ -106,7 +106,7 @@ export function Verdict({ view, title, safe, turn, saidBelow, children }: Verdic
 
 /** Reads the answer aloud with Bulbul when the server sent a copy to read, or a voice installed on this device. */
 function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: Turn; text: string }) {
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<VoiceErrorCode | "noVoice" | null>(null);
   const [playing, setPlaying] = useState(false);
   const playback = useRef<Pick<Playback, "done" | "stop"> | null>(null);
   const spoken = turn?.reply?.language ?? language;
@@ -136,20 +136,20 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   };
 
   const listen = async () => {
-    setNote("");
+    setNote(null);
     if (stopReading) return stopReading();
     if (playing) return playback.current?.stop();
     setPlaying(true);
     try {
       if (!turn?.reply?.speech) {
-        if (!(await speakOnDevice())) setNote(t("noVoice"));
+        if (!(await speakOnDevice())) setNote("noVoice");
         return;
       }
       playback.current = playAnswer(turn.id, turn.reply.speech);
       await playback.current.done;
     } catch (error) {
       if (!(error instanceof VoiceError)) throw error;
-      if (!(await speakOnDevice())) setNote(error.canRetry ? translate(language, `error.${error.code}`) : t("noVoice"));
+      if (!(await speakOnDevice())) setNote(error.canRetry ? error.code : "noVoice");
     } finally {
       setPlaying(false);
     }
@@ -161,7 +161,7 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
         <Icon name={on ? "stop" : "listen"} /> {on ? translate(language, "action.stop") : t("listen")}
       </Button>
       <span className="muted small" role="status">
-        {note}
+        {note && (note === "noVoice" ? t(note) : translate(language, `error.${note}`))}
       </span>
     </div>
   );

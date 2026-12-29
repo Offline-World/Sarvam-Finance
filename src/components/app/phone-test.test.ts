@@ -66,7 +66,10 @@ it("changes only what is shown, and never what someone typed in", () => {
   const app = { ...sampleApp("me"), language: "hi" as const };
   expect(shownApp(app).core.recurring[0].name).toBe("सैलरी");
   expect(app.core.recurring[0].name).toBe("Salary");
-  expect(shownApp({ ...app, mode: "own" }).core.recurring[0].name).toBe("Salary");
+  const [salary, ...others] = app.core.recurring;
+  const own = { ...app, mode: "own" as const, core: { ...app.core, recurring: [salary, { ...salary, id: "typed", name: "Netflix" }, ...others] } };
+  // "Salary" is a name we fill in, so it follows the language. Netflix is theirs.
+  expect(shownApp(own).core.recurring.slice(0, 2).map(({ name }) => name)).toEqual(["सैलरी", "Netflix"]);
   const plan = sampleStateForRole("me");
   const strip = (state: typeof plan) => JSON.stringify(state, (key, value) => (key === "name" ? undefined : value));
   expect(strip(withSampleNames(plan, "te"))).toBe(strip(plan));

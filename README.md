@@ -63,7 +63,7 @@ This catches made-up amounts. It can't prove that every sentence uses the right 
 | **Saaras v4** | Writes down spoken questions, and answers to Priya's questions one by one |
 | **Dictate** | Picks the salary, balance, rent, EMIs and goal out of one spoken answer to Priya. Our code keeps a figure only if it is also in the words that were heard |
 | **Bulbul** | Reads answers aloud, reads your numbers back when Priya checks them, and voices the buyer's payment reminder |
-| **sarvam-translate:v1** | Translates the reminder into the buyer's language. Our code adds the amount and date afterwards |
+| **sarvam-translate:v1** | Translates the reminder into the buyer's language. Our code adds the amount and date afterwards. Also translates earlier chat messages when the language changes, and our code refuses a translation that loses or changes an amount |
 | **Document AI** | Reads payslips, income-tax returns, weekly payout statements, purchase orders, invoices and delivery proofs. You confirm every figure before it counts |
 
 Our [MCP server](#connect-an-ai-agent-mcp) is also registered with Sarvam Managed Agents, and is waiting for Sarvam's review.

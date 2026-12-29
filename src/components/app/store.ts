@@ -117,6 +117,12 @@ export interface BusinessPaper {
   unsure?: (BusinessField | "signed")[];
 }
 
+export interface TranslatedTurn {
+  question?: string;
+  /** `from` is the answer it was made from, so an answer that changed is translated again. */
+  reply?: { from: string; text: string; speech?: string };
+}
+
 export interface Turn {
   id: string;
   question: string;
@@ -127,6 +133,10 @@ export interface Turn {
   result: Understood;
   /** The sentence from the server, for as long as it still matches the card. */
   reply?: Reply;
+  /** The page's language when they asked. In that language the question is shown as they wrote it. */
+  language?: Language;
+  /** The question and the answer in the languages the page has been switched to since. */
+  translated?: Partial<Record<Language, TranslatedTurn>>;
   /** What read the question. Missing when a button gave the answer directly. */
   readBy?: "ai" | "words";
   pick?: string;
