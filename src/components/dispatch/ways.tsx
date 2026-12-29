@@ -16,10 +16,12 @@ export interface PayWays {
 }
 
 /** How the supplier could be paid instead. Looking at a way changes nothing. Using it shows the whole page with it. */
-export function WaysCard({ view, found: { found, movable, ways }, chosen, onChoose }: {
+export function WaysCard({ view, found: { found, movable, ways }, chosen, asPlanned, onChoose }: {
   view: AppView;
   found: PayWays;
   chosen: PaymentPlan | undefined;
+  /** The page is trying other dates or amounts, and these ways are still for the saved plan. */
+  asPlanned: boolean;
   onChoose: (id: string | null) => void;
 }) {
   const { t, state } = view;
@@ -37,6 +39,7 @@ export function WaysCard({ view, found: { found, movable, ways }, chosen, onChoo
 
   return (
     <article className="pay-ways">
+      {asPlanned && <p><b>{t("picPlanned")}</b></p>}
       <h3>
         {second
           ? t("payParts", { n, a: formatMoney(first.amount), d: whole(first.date), b: formatMoney(second.amount), e: whole(second.date) })

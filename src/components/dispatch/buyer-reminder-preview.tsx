@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Language } from "@/i18n/languages";
+import { LANGUAGE_NAMES, type Language } from "@/i18n/languages";
 import { translate } from "@/i18n/translate";
 import type { Order } from "@/lib/money/orders";
 import { VoiceError, type VoiceErrorCode } from "@/voice/shared";
@@ -14,7 +14,7 @@ export function BuyerReminderPreview({ view, order }: { view: AppView; order: Or
 
   return (
     <details className="buyer-reminder">
-      <summary>{view.t("reminderPreview")}</summary>
+      <summary>{view.t("reminderPreview")} · {LANGUAGE_NAMES[reminder.language]}</summary>
       <div className="buyer-reminder-body">
         <Preview key={JSON.stringify([order.id, reminder])} view={view} {...reminder} />
       </div>

@@ -76,7 +76,7 @@ export const guide = {
 
   planShared: "Save {a} a month: {n}% to {x}, {m}% to {y}",
   planSaveLess: "Save what you can spare",
-  planSayLess: "You can’t spare {b} a month. Save {a}, and your bank stays above the minimum.",
+  planSayLess: "You can’t spare {b} a month. Save {a}, and your bank stays at or above the minimum.",
   goalsUnsafe: "Your bank falls below your minimum first, so these dates won’t hold.",
   errTooLarge: "That amount is too large. Use ₹1,000 crore or less.",
   errUnderOne: "Use 0, or an amount of ₹1 or more.",
