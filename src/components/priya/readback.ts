@@ -18,7 +18,8 @@ export function sentence(request: SpokenRequest): string {
   const day = (value: string) => formatDate(value, language as Language);
   if (request.kind === "tell") return say("priyaTell");
   if (request.kind === "power") return say("priyaQPower");
-  if (request.kind === "minus") return say("askMinus", { a: formatMoney(request.amount) });
+  if (request.kind === "minus" || request.kind === "mean")
+    return say(request.kind === "minus" ? "askMinus" : "priyaMean", { a: formatMoney(request.amount) });
   if (request.kind === "offer")
     return say(request.less ? "priyaOfferLess" : "priyaOffer", { a: formatMoney(request.amount), d: day(request.by) });
   const item = (id: SavingItem) => sampleName(SAVING_ITEMS[id], language as Language).toLowerCase();

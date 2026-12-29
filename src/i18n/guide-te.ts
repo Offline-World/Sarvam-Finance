@@ -99,4 +99,5 @@ export const guide: Record<GuideKey, string> = {
   askEmi: "{a}, నెలకు {b} EMI, {n} నెలలు",
   priyaManual: "నేనే నింపుతాను",
   errShopNeeds: "మీ బ్యాంక్ బ్యాలెన్స్ రాయండి.",
+  priyaMean: "మీ ఉద్దేశం {a} అనా?",
 };

@@ -1115,7 +1115,8 @@
   "askCash": "{a}, એકસાથે પૂરા",
   "askEmi": "{a}, દર મહિને {b} EMI, {n} મહિના",
   "priyaManual": "જાતે ભરો",
-  "errShopNeeds": "તમારું બેંક બેલેન્સ ભરો."
+  "errShopNeeds": "તમારું બેંક બેલેન્સ ભરો.",
+  "priyaMean": "શું તમારો મતલબ {a} છે?"
  },
  "messages": {
   "word.balance": "બેલેન્સ",

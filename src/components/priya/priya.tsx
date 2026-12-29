@@ -18,6 +18,7 @@ import {
   amountOf, arrival, DAY_OF, goalDate, isDated, minimumFor, nextOn, offerFor, PAGE_FOR, planOf, skipped, stepsFor,
   type Answers, type Dated, type Given, type Offer, type Step,
 } from "./plan";
+import { byTopic, correctedTo, namesAnother } from "./one-answer";
 import { Question, Row } from "./question";
 import { sentence, SPENDING, spendingName, type SpokenRequest } from "./readback";
 import { Caption, Spoken } from "./spoken";
@@ -124,6 +125,8 @@ function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: ()
   const [stage, setStage] = useState<Stage>(opening);
   const [problem, setProblem] = useState("");
   const [landing, setLanding] = useState(false);
+  /** What the last answer filled in, which can be more than what was asked. */
+  const [landed, setLanded] = useState<Given>({});
   const { say, sayNumbers, greet, speaking, saying, stop } = useVoice(
     language,
     opening.at === "ask" ? [t(QUESTIONS[opening.step])] : greeted ? [t("priyaTell")] : [t("priyaHello"), t("priyaTell")],
@@ -142,8 +145,9 @@ function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: ()
       if (code !== "notHeard") proceed({});
     },
   });
-  /** An amount said with a minus, until they say whether they meant it without. */
+  /** An amount she wasn't sure of, until they say whether it is what they meant. */
   const meant = useRef<Given>(undefined);
+  const asked = stage.at === "ask" ? stage.step : undefined;
   const next = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const ask = (step: Step) => {
@@ -223,6 +227,7 @@ function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: ()
   const accept = (answer: Given) => {
     const all = { ...given, ...answer };
     setGiven(all);
+    setLanded(answer);
     reply.setTyped("");
     setLanding(true);
     next.current = setTimeout(() => {
@@ -231,21 +236,57 @@ function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: ()
       proceed(all);
     }, LAND_MS);
   };
+  /** Ask whether an amount is what they meant. Nothing is filled in before a yes. */
+  const confirm = (request: SpokenRequest) => {
+    reply.setTyped("");
+    reply.setProblem(sentence(request));
+    void sayNumbers(request, sentence(request));
+  };
+  /** Each amount for its own question. Undefined when one can't be read, isn't asked of them, or was already answered. */
+  const readTopics = (topics: Partial<Record<Step, string>>): Given | undefined => {
+    const all: Given = {};
+    for (const [name, words] of Object.entries(topics) as [Step, string][]) {
+      const read = stepsFor(role, {}).includes(name) && (name === asked || given[name] === undefined) ? understood(name, words) : undefined;
+      if (!read) return undefined;
+      Object.assign(all, read);
+    }
+    return all;
+  };
   const answer = (step: Step, text: string) => {
     reply.show(text);
     const wanted = meant.current;
     meant.current = undefined;
     if (wanted && readYes(text)) return accept(wanted);
-    const read = understood(step, text);
+    // "No, 2,500" is a new answer. A plain "no" gets the question again.
+    if (wanted && readYes(text) === false) {
+      const rest = text.replace(/^\s*(no|nope|కాదు|వద్దు|లేదు|नहीं|नही)[\s,.।]*/i, "");
+      if (rest.trim() && rest !== text) return answer(step, rest);
+      return ask(step);
+    }
+    const money = step !== "payday" && step !== "goal" && !amountOf(step);
+    const corrected = money ? correctedTo(text) : undefined;
+    // The last amount could belong to something else that was said with it.
+    const last = corrected && namesAnother(step, text) ? null : corrected;
+    if (last) {
+      const change = understood(step, last);
+      const amount = change?.[step];
+      if (change && typeof amount === "number" && amount > 0) {
+        meant.current = change;
+        return confirm({ kind: "mean", language, amount });
+      }
+    }
+    const topics = money && last === undefined ? byTopic(step, text) : undefined;
+    if (topics) {
+      const filled = readTopics(topics);
+      if (filled) return accept(filled);
+    }
+    const read = last === null || topics !== undefined ? undefined : understood(step, text);
     if (read) return accept(read);
     const plus = saysMinus(text) ? understood(step, withoutMinus(text)) : undefined;
     const amount = plus?.[step];
     if (plus && typeof amount === "number" && amount > 0 && step !== "payday" && !amountOf(step)) {
       meant.current = plus;
-      const request: SpokenRequest = { kind: "minus", language, amount };
-      reply.setTyped("");
-      reply.setProblem(sentence(request));
-      return void sayNumbers(request, sentence(request));
+      return confirm({ kind: "minus", language, amount });
     }
     reply.setProblem(t("priyaUnsure"));
     void say("unsure", t("priyaUnsure"));
@@ -277,7 +318,7 @@ function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: ()
 
   /** The line of what is being asked. A date is on its amount's line. */
   const line = stage.at === "ask" ? (amountOf(stage.step) ?? stage.step) : undefined;
-  const isNew = (step: Step) => landing && (stage.at === "tell" ? given[step] !== undefined : line === step);
+  const isNew = (step: Step) => landing && (stage.at === "tell" ? given[step] !== undefined : line === step || landed[step] !== undefined);
   const skips = skipped(role);
   const checking = stage.at === "check";
   const title =
