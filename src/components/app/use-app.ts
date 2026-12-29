@@ -21,8 +21,10 @@ export interface AppView {
   longDate: (date: ISODate) => string;
 }
 
-export function useApp(): AppView {
-  const chosen = useAppState();
+/** `shownIn` is for an answer in another language than the page, so its headings and labels match its words. */
+export function useApp(shownIn?: Language): AppView {
+  const state = useAppState();
+  const chosen = useMemo(() => (shownIn && shownIn !== state.language ? { ...state, language: shownIn } : state), [state, shownIn]);
   const ready = useSyncExternalStore(onText, () => hasText(chosen.language), () => true);
   useEffect(() => {
     void loadText(chosen.language);

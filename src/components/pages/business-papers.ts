@@ -1,10 +1,11 @@
 import type { BusinessPaperReading, PayoutStatementReading } from "@/documents/kinds/reading-types";
 import { attachConfirmedPaperToOrders, findMatchingOrder, wrongInvoice } from "@/documents/kinds/match-order";
-import { sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
+import { laterBy, sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
 import type { ReadFailure } from "@/documents/read-payslip";
 import { MAX_FILE_BYTES } from "@/documents/upload";
 import type { TextKey } from "@/i18n";
 import { isHeld, missingPapers, syncHeldPayments, withPaperStatus, type Order, type OrderPaperKind } from "@/lib/money/orders";
+import { weeksOn } from "@/lib/money/samples";
 import { fitToSend } from "../app/payslip";
 import { getApp, newId, update, type AppState, type BusinessField, type BusinessPaper } from "../app/store";
 import type { AppView } from "../app/use-app";
@@ -52,7 +53,7 @@ const samples: Record<OrderPaperKind, () => BusinessPaperReading> = {
 };
 
 export const sampleBusinessPaper = (kind: OrderPaperKind, title: string): BusinessPaper => ({
-  ...businessPaper(kind, title, samples[kind]()),
+  ...businessPaper(kind, title, laterBy(weeksOn(getApp().core.today), samples[kind]())),
   sample: true,
   read: false,
 });

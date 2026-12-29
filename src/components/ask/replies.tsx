@@ -8,7 +8,7 @@ import { VoiceError } from "@/voice/shared";
 import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
-import { AnswerPicture, pictureIsSafe } from "./answer-picture";
+import { AnswerPicture, pictureIsSafe, pictureSubject } from "./answer-picture";
 import type { PurchaseCard } from "./options";
 import { poseFor, PriyaPose, type Pose } from "./priya-pose";
 import type { Failure } from "./understand";
@@ -114,12 +114,13 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
   const on = playing || stopReading !== undefined;
   useEffect(() => () => playback.current?.stop(), []);
 
-  const speakOnDevice = async () => {
+  /** False when this device has no voice for the language. */
+  const speakOnDevice = async (): Promise<boolean> => {
     const voices = speechSynthesis.getVoices().filter((voice) => voice.localService);
     const voice =
       voices.find((item) => item.lang.replace("_", "-") === localeOf(spoken)) ??
       voices.find((item) => item.lang.startsWith(spoken));
-    if (!voice) return setNote(t("noVoice"));
+    if (!voice) return false;
     speechSynthesis.cancel();
     const speech = new SpeechSynthesisUtterance(text);
     speech.voice = voice;
@@ -131,6 +132,7 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
     playback.current = { done, stop: () => speechSynthesis.cancel() };
     speechSynthesis.speak(speech);
     await done;
+    return true;
   };
 
   const listen = async () => {
@@ -139,14 +141,15 @@ function Listen({ view: { t, language }, turn, text }: { view: AppView; turn?: T
     if (playing) return playback.current?.stop();
     setPlaying(true);
     try {
-      if (!turn?.reply?.speech) return await speakOnDevice();
+      if (!turn?.reply?.speech) {
+        if (!(await speakOnDevice())) setNote(t("noVoice"));
+        return;
+      }
       playback.current = playAnswer(turn.id, turn.reply.speech);
       await playback.current.done;
     } catch (error) {
       if (!(error instanceof VoiceError)) throw error;
-      // Trying Bulbul again can't help when it is switched off or the copy has expired.
-      if (error.canRetry) setNote(translate(language, `error.${error.code}`));
-      else await speakOnDevice();
+      if (!(await speakOnDevice())) setNote(error.canRetry ? translate(language, `error.${error.code}`) : t("noVoice"));
     } finally {
       setPlaying(false);
     }
@@ -181,7 +184,7 @@ export function MessageAnswer({ turn, view }: { turn: Turn; view: AppView }) {
         head={
           <>
             {/* The numbers have an answer of their own, and it goes first. */}
-            {long && safe !== undefined && <h2 className="verdict">{view.t(safe ? "safe" : "notSafe")}</h2>}
+            {long && picture && safe !== undefined && <h2 className="verdict">{view.t(pictureSubject(picture))}: {view.t(safe ? "safe" : "notSafe")}</h2>}
             <p className={long ? "in-words" : "verdict"} lang={reply.language}><ReplyText text={reply.text} /></p>
             {/* Not in her bubble: the words are here, so it would hold nothing else. */}
             {reply.speech && <Listen key={reply.speech} view={view} turn={turn} text={reply.text} />}

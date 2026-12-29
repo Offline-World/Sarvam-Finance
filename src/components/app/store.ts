@@ -12,7 +12,7 @@ import {
 } from "@/lib/money/orders";
 import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
 import { SAMPLE_TODAY, sampleEntries } from "@/lib/money/sample";
-import { sampleStateForRole } from "@/lib/money/samples";
+import { sampleStateOn } from "@/lib/money/samples";
 import type { Cut, Entry, MoneyState } from "@/lib/money/types";
 import { validateMoneyState } from "@/lib/money/validate";
 import type { TaxFigure } from "@/documents/payslip-figures";
@@ -159,13 +159,17 @@ export function sampleApp(language: Language): AppState;
 export function sampleApp(role?: ShownRole, language?: Language): AppState;
 export function sampleApp(first: ShownRole | Language = "me", second: Language = "en"): AppState {
   const [role, language] = isShownRole(first) ? [first, second] : [app?.role ?? "me", first];
+  return sampleOn(todayInIndia(), role, language);
+}
+
+function sampleOn(day: ISODate, role: ShownRole, language: Language): AppState {
   return {
     role,
     language,
     mode: "sample",
     edited: false,
-    core: sampleStateForRole(role, SAMPLE_TODAY),
-    entries: role === "me" ? sampleEntries(SAMPLE_TODAY) : [],
+    core: sampleStateOn(role, day),
+    entries: role === "me" ? sampleEntries(day) : [],
     kept: [],
     paid: [],
     ideas: [],
@@ -211,8 +215,8 @@ function load(role: ShownRole): { state: AppState; unreadable: boolean } {
   if (text === null) return { state: sampleApp(role), unreadable: false };
   try {
     const saved = parseSaved(text, role);
-    const oldSample = saved.mode === "sample" && !saved.edited && saved.core.today !== SAMPLE_TODAY;
-    return { state: oldSample ? sampleApp(role, saved.language) : saved, unreadable: false };
+    const oldSample = saved.mode === "sample" && !saved.edited && saved.core.today !== todayInIndia();
+    return { state: oldSample ? { ...sampleApp(role, saved.language), turns: saved.turns } : saved, unreadable: false };
   } catch (error) {
     console.error(`The saved numbers for ${role} can't be read, so they were left as they are`, error);
     return { state: sampleApp(role), unreadable: true };
@@ -270,8 +274,8 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-/** What the server draws. A first visit has nothing saved and starts from exactly this, so the page never changes under it. */
-const FIRST_VISIT = sampleApp("me", "en");
+/** What the server draws, and the first render in the browser. The page is built once for every day, so the day it shows can't be the real one yet. */
+const FIRST_VISIT = sampleOn(SAMPLE_TODAY, "me", "en");
 
 /** Whether this browser remembered something before the page opened. Read once: what is saved later is already on the page. */
 let returning: boolean | null = null;
@@ -291,7 +295,7 @@ export function useReturning(): boolean {
 }
 
 function current(): AppState {
-  if (!app && !isReturning()) app = FIRST_VISIT;
+  if (!app && !isReturning()) app = sampleApp("me", "en");
   if (!app) open(lastRole());
   return app!;
 }
@@ -300,6 +304,11 @@ function open(role: ShownRole) {
   const loaded = load(role);
   app = loaded.state;
   unreadable = loaded.unreadable;
+}
+
+/** Today in India once the page is running. The server draws the samples' own day, because the page is built once for every day. */
+export function useToday(): ISODate {
+  return useSyncExternalStore(subscribe, todayInIndia, () => SAMPLE_TODAY);
 }
 
 /** The first visit's sample on the server and during the first render, because the numbers live in the browser. */
@@ -364,7 +373,7 @@ export function getApp(): AppState {
   return current();
 }
 
-/** The latest day an expense can be logged for. The sample stays on its own day. */
+/** The latest day an expense can be logged for. A sample someone has changed stays on the day they opened it. */
 export function lastDay({ mode, core }: AppState): ISODate {
   return mode === "own" ? todayInIndia() : core.today;
 }

@@ -66,7 +66,8 @@ export async function askServer(
     return null;
   });
   if (!response) return failed("offline", true);
-  if (response.status === 503) return "unavailable";
+  // 429 is the site's own limit on how often one person can ask.
+  if (response.status === 503 || response.status === 429) return "unavailable";
   if (!response.ok || !response.body) return failed("general", response.status !== 400);
 
   let card: CardEvent | undefined;
@@ -161,7 +162,7 @@ export function toCard({ tool, inputs, facts, referenceDate }: CardEvent, questi
       return { tool: "message", ...(dispatch.changes?.length && { dispatch }), picture: { kind: "dispatch", request: dispatch } };
     }
     case "check_slow_week":
-      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined } };
+      return { tool: "message", picture: { kind: "slowWeek", drop: inputs.drop as number | undefined, payout: inputs.earned as number | undefined } };
     case "what_if": {
       // The tool fills in the same two details when the model leaves them out.
       const { oneOff, newBill, ...rest } = inputs as {

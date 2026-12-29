@@ -2,11 +2,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import { translate, type TextKey, type Values } from "@/i18n";
 import { formatDate } from "@/i18n/format";
+import { runTool } from "@/agent/tools";
 import type { ShownRole } from "@/lib/money/roles";
 import { sampleStateForRole } from "@/lib/money/samples";
 import type { Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
-import { AnswerPicture, type Picture } from "./answer-picture";
+import { AnswerPicture, pictureSubject, type Picture } from "./answer-picture";
 import { toCard, type CardEvent } from "./live";
 
 vi.mock("server-only", () => ({}));
@@ -53,4 +54,21 @@ it("shows a change to the plan, and only the goals that move", () => {
 
 it("fills in the same day as the tool when the model leaves it out", () => {
   expect(words("me", "what_if", { oneOff: { direction: "out", amount: 12_000 } })).toMatch(/With that change, .+ ₹3,240/);
+});
+
+it("takes what the rider got as the whole payout, not as a cut", async () => {
+  // Usually ₹5,200 with ₹1,080 on the tightest day, so ₹3,000 leaves -₹1,120 and is ₹2,120 short of the ₹1,000 minimum.
+  expect(await runTool(sampleStateForRole("delivery"), "check_slow_week", { earned: 3_000 })).toMatchObject({
+    status: "ok", facts: { usualPayout: 5_200, slowPayout: 3_000, slowTightest: { left: -1_120 }, extraNeeded: 2_120 },
+  });
+  expect(words("delivery", "check_slow_week", { earned: 3_000 })).toContain("₹2,120 more would keep you safe");
+  expect(await runTool(sampleStateForRole("delivery"), "check_slow_week", { drop: 1_000 })).toMatchObject({ facts: { slowPayout: 4_200 } });
+  expect(await runTool(sampleStateForRole("delivery"), "check_slow_week", { drop: 1_000, earned: 3_000 })).not.toMatchObject({ status: "ok" });
+});
+
+it("says which plan the heading is about", () => {
+  expect(pictureSubject({ kind: "dispatch", request: { date: "2027-01-08" } })).toBe("picPlanned");
+  expect(pictureSubject({ kind: "dispatch", request: { date: "2027-01-08", changes: [{ id: "advance", amount: 25_000 }] } })).toBe("picChanged");
+  expect(pictureSubject({ kind: "slowWeek", payout: 3_000 })).toBe("picSlow");
+  expect(pictureSubject({ kind: "whatIf", change: {} })).toBe("picChanged");
 });

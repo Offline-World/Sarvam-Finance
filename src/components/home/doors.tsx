@@ -4,12 +4,13 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { formatDate, type Language, type TextKey } from "@/i18n";
 import { SHOWN_ROLES, type ShownRole } from "@/lib/money/roles";
-import { BUSINESS_PAYROLL_DATE } from "@/lib/money/samples";
+import { addDays } from "@/lib/money/dates";
+import { BUSINESS_PAYROLL_DATE, weeksOn } from "@/lib/money/samples";
 import business from "../../../public/home/door-business.webp";
 import delivery from "../../../public/home/door-delivery.webp";
 import me from "../../../public/home/door-me.webp";
 import { PEOPLE, PersonIcon } from "../app/mode-switch";
-import { switchRole, useOwnNumbers } from "../app/store";
+import { switchRole, useOwnNumbers, useToday } from "../app/store";
 import type { AppView } from "../app/use-app";
 import "./doors.css";
 
@@ -22,6 +23,7 @@ const DOORS: Record<ShownRole, { picture: StaticImageData; asks: TextKey; ownAsk
 /** Three people to choose from. Each door opens the pages with that person's money, or with the reader's own numbers. */
 export function Doors({ t, language }: { t: AppView["t"]; language: Language }) {
   const isOwn = useOwnNumbers();
+  const payday = addDays(BUSINESS_PAYROLL_DATE, weeksOn(useToday()));
   return (
     <section className="doors" aria-labelledby="doors-title">
       <div className="doors-head">
@@ -41,7 +43,7 @@ export function Doors({ t, language }: { t: AppView["t"]; language: Language }) 
                   <h3>{t(own ? "myNumbers" : PEOPLE[role].person)}</h3>
                   <span>{t(PEOPLE[role].type)}</span>
                 </span>
-                <span className="door-asks">“{t(own ? ownAsks : asks, { d: formatDate(BUSINESS_PAYROLL_DATE, language, { day: "numeric", month: "long" }) })}”</span>
+                <span className="door-asks">“{t(own ? ownAsks : asks, { d: formatDate(payday, language, { day: "numeric", month: "long" }) })}”</span>
                 <span className="door-opens">
                   <span>{t(own ? "homeOpensOwn" : opens)}</span>
                   <i aria-hidden="true"><HugeiconsIcon icon={ArrowRight02Icon} size={28} strokeWidth={2.5} /></i>

@@ -8,8 +8,8 @@ import type { AppView } from "../app/use-app";
 import { SignalMark } from "./signal-mark";
 
 /** The same weeks twice: as usual, and with one small payout. Sliding along them reads out any day. */
-export function SlowWeekPicture({ drop, state, view: { t, date } }: { drop?: number; state: MoneyState; view: AppView }) {
-  const week = compareSlowWeek(state, { drop });
+export function SlowWeekPicture({ drop, payout, state, view: { t, date } }: { drop?: number; payout?: number; state: MoneyState; view: AppView }) {
+  const week = compareSlowWeek(state, { drop, payout });
   const tightest = week?.slow.days.findIndex((day) => day.date === week.slow.tightest.date) ?? 0;
   const [picked, setPicked] = useState<number | null>(null);
   if (!week) return null;

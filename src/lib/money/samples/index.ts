@@ -9,6 +9,7 @@ import {
   businessSampleState,
 } from "./business";
 import { SLOW_WEEK_PAYOUT, USUAL_WEEK_PAYOUT, deliverySampleState } from "./delivery";
+export { sampleStateOn, weeksOn } from "./on-day";
 
 export {
   BUSINESS_ADVANCE_DATE,

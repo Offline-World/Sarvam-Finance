@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { LANGUAGES } from "../i18n/languages";
 import { sampleQuestions } from "../i18n/questions";
 import type { Role } from "../lib/money/roles";
-import { sampleState } from "../lib/money/sample";
+import { sampleStateOn } from "../lib/money/samples";
 import type { Outcome, Turn } from "./graph";
 import { PROMPT_VERSION } from "./prompt";
 import { redis } from "./redis";
@@ -20,7 +20,7 @@ function placeFor({ text, language, state, payslips, history }: Turn, role: Role
   if (role !== "me") return undefined;
   if (!process.env.VERCEL || !suggested.has(text) || history.length || payslips.length) return undefined;
   // The state came as JSON, which leaves out anything undefined.
-  if (!isDeepStrictEqual(asSent(state), asSent(sampleState(state.today)))) return undefined;
+  if (!isDeepStrictEqual(asSent(state), asSent(sampleStateOn("me", state.today)))) return undefined;
   // A new deployment may answer differently, so it starts again.
   return ["answer", PROMPT_VERSION, process.env.VERCEL_DEPLOYMENT_ID, role, language, state.today, text].join(":");
 }

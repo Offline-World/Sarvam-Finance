@@ -322,6 +322,7 @@ const tools = {
     description: [
       "Returns everything in the person's plan: balance, minimum balance, income and payday, every bill with its amount and day (largest first), dated one-off payments (including any held income), daily spending by category, monthly totals, what is left each month, the emergency reserve and goals.",
       "Examples: \"How much is my rent?\", \"When is my salary paid?\", \"Which bill is biggest?\", \"Give me a summary of my finances\", \"What should I fix first?\".",
+      "monthlyTotals is an average month. For \"next month\", or what will be left in it, use nextMonth, which counts that month's own days and is what the Today page shows.",
       "Start here for any question about what they earn, pay, spend or have left. For advice on what to fix, also call find_savings.",
       `Lists only the next ${MOST_DATED_PAYMENTS} dated payments: laterDatedPaymentsNotListed counts the rest.`,
     ].join(" "),
