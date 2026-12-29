@@ -8,6 +8,11 @@
   margin: 8px 0 0;
 }
 
+/* The coins and the year use the whole width, as they do for something to buy. */
+.picture.is-ways {
+  max-width: none;
+}
+
 .picture p,
 .picture h3,
 .picture ul {

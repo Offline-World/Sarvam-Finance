@@ -551,6 +551,14 @@ html:not([lang="en"]) .outcome h3 {
   font-weight: 400;
 }
 
+.daily-legend [data-planned]::before {
+  border-color: #77746a;
+}
+
+.daily-legend [data-again]::before {
+  border-top-style: dashed;
+}
+
 .daily-legend .daily-minimum::before {
   border-top: 2px dotted var(--ink);
 }
@@ -580,6 +588,15 @@ html:not([lang="en"]) .outcome h3 {
 .daily-plot path[data-safe] {
   stroke: var(--good);
   stroke-width: 2.5px;
+}
+
+.daily-plot path[data-planned] {
+  stroke: #77746a;
+  stroke-width: 2px;
+}
+
+.daily-plot path[data-again] {
+  stroke-dasharray: 7 4;
 }
 
 .daily-plot .daily-zero {

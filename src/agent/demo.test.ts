@@ -237,12 +237,11 @@ describe("Ask route", () => {
     expect(completeWithSarvam).not.toHaveBeenCalled();
   });
 
-  it("draws one card, and none when two things are compared", async () => {
+  it("draws two things that are compared side by side", async () => {
     modelCalls(["check_purchase", { price: 40_000 }], ["check_purchase", { price: 25_000 }]);
     modelSays("The trip is easier on your goals.");
-    const body = await (await ask("A phone for 40000 or a trip for 25000?")).text();
-    expect(body).toContain("The trip is easier");
-    expect(body).not.toContain("event: card");
+    const card = await eventIn(await ask("A phone for 40000 or a trip for 25000?"), "card");
+    expect(card).toMatchObject({ tool: "check_purchase", compared: [{ price: 40_000 }, { price: 25_000 }] });
   });
 
   it("shows the fixed sentence when the model keeps making up numbers", async () => {
