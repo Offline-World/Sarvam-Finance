@@ -6,7 +6,7 @@ import type { Role } from "../lib/money/roles";
 import type { MoneyState } from "../lib/money/types";
 import { paymentWeek } from "../lib/money/weekdays";
 
-export const PROMPT_VERSION = "agent-11";
+export const PROMPT_VERSION = "agent-12";
 
 const SYSTEM_PROMPT = `You are Priya, the AI money assistant inside PennyFlow, an app for individuals, delivery workers and small businesses in India. You help one person understand and plan their money, using tools that calculate from the numbers they entered.
 

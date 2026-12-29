@@ -4,7 +4,7 @@
 
 **[Open the live demo](https://sarvam-finance.vercel.app)** · [How the engine works](#how-the-money-engine-works) · [The twelve tools](#the-twelve-tools) · [MCP server](#connect-an-ai-agent-mcp) · [Architecture guide](ARCHITECTURE.md)
 
-![The front page: Priya waves and says hello, with buttons to start, watch the video or be shown around](docs/images/story.webp)
+![The front page: Priya waves and says hello, with buttons to start, watch the video or be shown around. Srishanth stands beside her with an open wallet](docs/images/story.webp)
 
 Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
@@ -12,29 +12,40 @@ Built for the **Save More Money** track of the Sarvam Year-End Hackathon 2026.
 
 You don't need to sign up. The front page opens with one question: **can Srishanth afford a ₹40,000 phone?** He is one of three made-up people. **Srishanth** has a monthly salary, **Ravi** is a delivery rider and **Lakshmi** runs a shop.
 
-1. **Try it with your own money.** Press **Start with my money** and tell Priya about it, by voice or by typing. She builds your year from the answers. [More about Priya](#priya-fills-in-your-plan)
-2. **See the same phone on two dates.** On the front page, choose **How it works**. Srishanth is below his minimum for 181 days if he buys the phone on 2 January, and never if he waits until 2 October. Open **Look at any day** to move through his year.
-3. **Ask about a slow week.** Choose **Ravi**, open **Ask** and tap “What if this week is slow?” He ends up at **−₹420 on 11 January** if this week pays ₹3,700 instead of ₹5,200, and the answer draws both weeks.
-4. **Pay everyone on Friday.** Choose **Lakshmi**, which opens **Pay everyone**. Try a smaller supplier advance or a later buyer payment and watch what is left after payroll.
+1. **Try it with your own money.** Press **Start with my money** and tell Priya whether you get a salary, ride for deliveries or run a shop. She builds your plan from your answers, by voice or by typing. [More about Priya](#priya-fills-in-your-plan)
+2. **See the same phone on two dates.** On the front page, choose **How it works**. If Srishanth buys the phone on 2 January, he falls below his minimum in 10 of the next 12 months. If he waits until 2 October, he never does. Press a month to see its amount.
+3. **Ask about a slow week.** Choose **Ravi**, open **Ask Priya** and tap “What if this week is slow?” He ends up at **−₹420 on 11 January** if this week pays ₹3,700 instead of ₹5,200, and the answer draws both weeks.
+4. **Pay everyone on Friday.** Choose **Lakshmi**, which opens **Pay everyone**. It is ₹15,000 short, so PennyFlow suggests paying staff in full and asking the supplier to take ₹25,000 now and the rest later.
 
 | | |
 | --- | --- |
-| ![Three people to choose from: Srishanth, Ravi and Lakshmi](docs/images/people.webp)<br>**Three people.** A salary, a delivery rider and a shop, each with their own question. | ![Srishanth's bank balance over a year if he buys the phone on 2 January or waits until 2 October](docs/images/two-dates.webp)<br>**Same phone, two dates.** Every day of his year, worked out by the money engine. |
-| ![Pay everyone showing the shop ₹15,000 below its minimum on Friday](docs/images/dispatch.webp)<br>**Pay everyone.** Whether a small business can pay everyone on Friday. | ![An answer in Ask with a picture of the slow week](docs/images/ask.webp)<br>**Ask.** The answer in words, with the calculation drawn under it. |
+| ![Three people to choose from: Srishanth, Ravi and Lakshmi](docs/images/people.webp)<br>**Three people.** A salary, a delivery rider and a shop, each with their own question. | ![The least money Srishanth has each month if he buys the phone on 2 January or waits until 2 October](docs/images/two-dates.webp)<br>**Same phone, two dates.** The least money he has each month, worked out by the money engine. |
+| ![Today showing ₹10,240 that Srishanth can spend, and what comes next](docs/images/today.webp)<br>**Today.** What is safe to spend now, after the bills that are coming. | ![Ask answering that the phone should wait until 2 October 2027, with both choices side by side](docs/images/phone.webp)<br>**Ask Priya: a purchase.** Buying today and waiting, side by side. |
+| ![Pay everyone showing the shop ₹15,000 below its minimum on Friday](docs/images/dispatch.webp)<br>**Pay everyone.** Whether a small business can pay everyone on Friday. | ![An answer in Ask with a picture of the slow week](docs/images/ask.webp)<br>**Ask Priya: a slow week.** The answer in words, with the calculation drawn under it. |
 
 ## Priya fills in your plan
 
-![Priya ready to listen, beside a board with a line for each answer](docs/images/priya.webp)
+| | |
+| --- | --- |
+| ![Priya asking whether you get a monthly salary, deliver orders or run a shop](docs/images/role.webp) | ![Priya ready to listen, beside a board with a line for each answer](docs/images/priya.webp) |
 
-Priya is PennyFlow's AI assistant. Tell her everything in one go, in English, Telugu or Hindi, or press **Ask me one by one** for twelve short questions: salary, payday, bank balance, the minimum you want to keep, rent, electricity and internet, EMIs, four kinds of spending, and what you are saving for. She asks about anything you leave out.
+Priya is PennyFlow's AI assistant. She first asks **who you are**, because each kind of person has different questions:
 
-1. **You answer by voice or by typing.** Each answer lands on the board beside her. If she isn't sure what you said, she asks again instead of guessing.
-2. **She offers a monthly saving.** It is what your goal needs over 12 months, but never more than the engine says is safe.
+| You | She asks about | She opens |
+| --- | --- | --- |
+| **Monthly salary** | Salary, payday, bank balance, the minimum you want to keep, rent, electricity and internet, EMIs, four kinds of spending, and what you are saving for | Today |
+| **Delivery rider** | A usual week's pay, bank balance, minimum, rent, EMIs and four kinds of spending | Today |
+| **Shop owner** | Bank balance, minimum, and the amount and date for staff pay, a supplier and a customer | Pay everyone |
+
+1. **You answer by voice or by typing.** With a salary, you can say everything in one go, and she asks about anything you leave out. Each answer lands on the board beside her. If she isn't sure what you said, she asks again instead of guessing.
+2. **She offers a monthly saving, if you get a salary.** It is what your goal needs over 12 months, but never more than the engine says is safe.
 3. **She reads everything back.** Tap any line to change it. Nothing is saved until you press **Yes, that's right**.
+
+You can also press **Fill it manually**, at the top right, for a form with the same questions.
 
 **The questions are fixed, and our own code checks that every amount is in what you said or typed**, so she can't make up a number. The plan is built by the same code as the typed form. Later, tell her what changed, such as “Rent went up by 2,000”, and she updates that line once you confirm it.
 
-She is there for a monthly salary, not yet for delivery payouts or a shop.
+Your numbers are kept in this browser, one profile for each kind of person. **Start again with sample data** resets only the profile that is open. To delete every profile, clear the site's data in your browser.
 
 ## How a question is answered
 
@@ -52,6 +63,8 @@ flowchart LR
 3. **The engine calculates.** The server checks the tool's inputs, runs the calculation and sends the figures back. The model can then call another tool.
 4. **The server checks the answer.** An amount that isn't in the results, your question or the recent chat is sent back once to be corrected. If it is still wrong, the app shows its own fixed sentence or the result card instead, or says it couldn't answer.
 
+**The answer is then shown and read aloud.** The words appear as Priya says them, and **Stop** ends the reading. Under them is a picture of the result: two purchases side by side, a changed bill, a slow week or Friday's payments.
+
 This catches made-up amounts. It can't prove that every sentence uses the right amount in the right place.
 
 ## How Sarvam powers the app
@@ -62,7 +75,7 @@ This catches made-up amounts. It can't prove that every sentence uses the right 
 | **Sarvam 105B and Prism** | The backup. If the main model fails, Prism ranks the tools that fit and Sarvam 105B takes over. The same checks apply |
 | **Saaras v4** | Writes down spoken questions, and answers to Priya's questions one by one |
 | **Dictate** | Picks the salary, balance, rent, EMIs and goal out of one spoken answer to Priya. Our code keeps a figure only if it is also in the words that were heard |
-| **Bulbul** | Reads answers aloud, reads your numbers back when Priya checks them, and voices the buyer's payment reminder |
+| **Bulbul v4 Flash and v3** | Reads answers aloud, reads your numbers back when Priya checks them, and voices the buyer's payment reminder |
 | **sarvam-translate:v1** | Translates the reminder into the buyer's language. Our code adds the amount and date afterwards. Also translates earlier chat messages when the language changes, and our code refuses a translation that loses or changes an amount |
 | **Document AI** | Reads payslips, income-tax returns, weekly payout statements, purchase orders, invoices and delivery proofs. You confirm every figure before it counts |
 
@@ -150,7 +163,7 @@ Each tool has a name, a description, checked inputs and results in a fixed shape
 | `what_if` | What if my rent goes up by ₹3,000? | **Srishanth:** still safe, but only ₹208 is left each month after saving |
 | `explain_balance` | Why does my balance drop in January? | Every payment that leads to that month's lowest day |
 | `get_overview` | Which bill is the biggest? | The balance, bills, pay, spending and goals in the plan |
-| `check_dispatch` | Can I pay everyone Friday? | **Lakshmi:** ₹10,000 left, ₹15,000 short |
+| `check_dispatch` | Can I pay everyone Friday? | **Lakshmi:** ₹10,000 left, ₹15,000 short. Pay staff in full, and ask the supplier to take ₹25,000 now |
 | `check_slow_week` | What if this week is slow? | **Ravi:** −₹420 on 11 January |
 | `draft_expense` | I spent ₹320 on dinner yesterday | A draft that waits for you to add it |
 | `search_documents` | What is my basic pay? | The figure from a payslip you have confirmed |
@@ -222,11 +235,11 @@ curl -X POST "$BASE/v2/agents/$AGENT_ID/deploy" "${H[@]}" -d '{"version": 1}'
 
 1. As **Srishanth**, use **Today** to check what he can safely spend. In **Ask**, try “How much can I spend today?” or compare ways to buy a ₹40,000 phone. Answers about a change to the plan, a slow week or Friday's payments also draw the result as a picture.
 2. As **Ravi**, look at the rider’s weekly payouts, room rent, and bike EMI. Compare a usual week with a slow week. The slow-week sample reaches **−₹420 on 11 January**. In **Papers**, open **Weekly payout** and confirm the sample statement: the first payout goes from ₹5,200 to ₹3,700, and the plan now shows that slow week.
-3. As **Lakshmi**, open **Pay everyone**. The sample has **₹10,000** left after Friday’s payroll with the full supplier advance. Try a different buyer payment date or a smaller supplier advance and see how the payroll forecast changes. With live mode on, open **Payment reminder preview** on the order to read and hear a reminder in the buyer’s language (Telugu in the sample). Nothing is sent.
-4. In Lakshmi’s **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Pay everyone** to see the expected payment enter the forecast on its due date. As **Srishanth**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**.
-5. With live mode on, switch the language to Telugu in **Ask**. Use the microphone to ask “ఈరోజు నేను ఎంత ఖర్చు చేయొచ్చు?” Check the transcript, send it, and tap **Listen** on the reply. Compare the spoken amount with the answer card. Use localhost or HTTPS for microphone access. Before answering a spoken purchase, emergency, expense, or change on Pay everyone, the app shows the day and amount it understood, with **Yes** and **Change**. **Ask aloud** on the home page does the same, and a strip there names the steps (Saaras, DeepSeek, our engine, Bulbul) and marks the one running.
+3. As **Lakshmi**, open **Pay everyone**. The sample has **₹10,000** left after Friday’s payroll with the full supplier advance. The suggested ways to pay the supplier are at the top, and staff pay is never one of the things to cut. If a way still falls below the minimum, its button says **Preview this unsafe plan** and a warning explains why. Try a different buyer payment date or a smaller supplier advance and see how the payroll forecast changes. With live mode on, open **Payment reminder preview** on the order to read and hear a reminder in the buyer’s language (Telugu in the sample). Nothing is sent.
+4. In Lakshmi’s **Papers**, open the purchase order, invoice, or delivery proof folder and try a sample paper. Review and confirm the signed delivery proof for Order 204, then return to **Pay everyone** to see the expected payment enter the forecast on its due date. As **Srishanth**, you can also confirm a sample payslip and ask “What is my basic pay?” The sample shows **₹32,000**. If gross pay minus deductions doesn't match the net pay, the payslip can't be confirmed and can't change your salary.
+5. With live mode on, switch the language to Telugu in **Ask**. Use the microphone to ask “ఈరోజు నేను ఎంత ఖర్చు చేయొచ్చు?” Check the transcript and send it. Priya reads the reply aloud, and **Listen** plays it again. Compare the spoken amount with the answer card. Use localhost or HTTPS for microphone access. Before answering a spoken purchase, emergency, expense, or change on Pay everyone, the app shows the day and amount it understood, with **Yes** and **Change**. **Ask aloud** on the home page does the same, and a strip there names the steps (Saaras, DeepSeek, our engine, Bulbul) and marks the one running.
 6. No microphone or live AI? Near the end of the home page, press one of the example questions to hear an answer recorded earlier.
-7. On the front page, press **Start with my money**. Priya asks whether you get a salary, ride for deliveries or run a shop, asks that person’s questions, and opens **Today** or **Dispatch** with your numbers. **Use my own numbers**, at the top of every other page, does the same. **Fill it manually** opens a form with the same questions. On **Plan**, as Srishanth, press **Ask Priya** and answer her questions. For Ravi, Lakshmi, or your own numbers, the same button changes one amount, such as the weekly payout or the supplier advance. Typing works without live mode. With it, you can also speak, and she reads your numbers back aloud. **Today** then shows your own year. To go back to Srishanth, press **My numbers**, then **Start again with sample data**.
+7. On the front page, press **Start with my money**. Priya asks whether you get a salary, ride for deliveries or run a shop, asks that person’s questions, and opens **Today** or **Pay everyone** with your numbers. On every other page, press the person at the top right, then **Use my own numbers**. **Fill it manually** opens a form with the same questions. On **Plan**, as Srishanth, press **Ask Priya** and answer her questions. For Ravi, Lakshmi, or your own numbers, the same button changes one amount, such as the weekly payout or the supplier advance. Typing works without live mode. With it, you can also speak, and she reads your numbers back aloud. **Today** then shows your own year. To go back to the sample, press the person at the top right, then **My numbers**, then **Start again with sample data**. That resets only the profile that is open.
 
 Open **Plan** to compare up to three ready-made plans and keep one: for Srishanth, putting the laptop first brings it 7 months sooner for the same ₹15,000 a month. You can also change the balance, recurring bills, and goals there, or use **Savings**: press **Tell me what I can save**, and Priya says how much, from what, and what it changes. The options come after that, for all three people.
 
@@ -269,4 +282,4 @@ npm run lint
 npm run build
 ```
 
-The suite has more than 1,000 tests, with local data and mocked AI replies. On 27 December 2026 we also asked the nine demo questions on the live site, in English and Telugu. All nine answers passed the checks, in 1.3 to 2.3 seconds each. For the model comparisons, domain cases, latency, and costs, open [the benchmark report](becnh/index.html) in a browser.
+The suite has more than 1,300 tests, with local data and mocked AI replies. On 27 December 2026 we also asked the nine demo questions on the live site, in English and Telugu. All nine answers passed the checks, in 1.3 to 2.3 seconds each. On 29 December 2026 we asked a local copy 39 questions, and 36 passed. Of the other three, one was too long, one didn't repeat the price, and one was too long and gave the wrong size for a shortfall. For the model comparisons, domain cases, latency, and costs, open [the benchmark report](becnh/index.html) in a browser.

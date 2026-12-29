@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/i18n";
 import { addDays, addMonths, type ISODate } from "@/lib/money/dates";
-import { checkDay, mostToPay, withDated } from "@/lib/money/dispatch";
+import { checkDay, isStaffPay, mostToPay, withDated } from "@/lib/money/dispatch";
 import { forecast } from "@/lib/money/forecast";
 import { isHeld } from "@/lib/money/orders";
 import { paymentPlans } from "@/lib/money/week-plans";
@@ -81,7 +81,7 @@ function Dispatch({ view }: { view: AppView }) {
   const order = orders.find(({ id }) => id === chosen) ?? orders[0];
   const payment = dated.find(({ id }) => id === order?.paymentId);
   const supplier = dated
-    .filter((item) => item.direction === "out" && item.date > state.today && item.date <= payday)
+    .filter((item) => item.direction === "out" && !isStaffPay(item) && item.date > state.today && item.date <= payday)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const paidOn = payment && inYear(paidText) ? paidText : null;
   const paying = supplier && advance !== null ? Math.min(advance, supplier.amount) : null;

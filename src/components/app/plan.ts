@@ -60,6 +60,15 @@ export function monthlyLows(state: MoneyState, days: Day[]): Day[] {
   return [...lows.values()];
 }
 
+/**
+ * The last payment a shop typed in. Own shop numbers hold only the next payment to staff, to a supplier and from a
+ * customer, so nothing can be promised after it. Null for every other plan, where bills and pay repeat all year.
+ */
+export function lastKnownDay({ mode, role }: Pick<AppState, "mode" | "role">, state: MoneyState): ISODate | null {
+  if (mode !== "own" || role !== "business") return null;
+  return (state.dated ?? []).reduce((last, { date }) => (date > last ? date : last), state.today);
+}
+
 /** The largest payment out on a day, from the plan's own items. Today's are already in the balance. */
 export function biggestPayment(state: MoneyState, date: ISODate) {
   const monthly = state.recurring.filter(

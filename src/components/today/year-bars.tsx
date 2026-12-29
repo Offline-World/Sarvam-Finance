@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatMoney, formatShort } from "@/i18n";
+import { checkDay } from "@/lib/money/dispatch";
 import { isBelowMinimum, type Day } from "@/lib/money/forecast";
-import { biggestPayment, monthlyLows } from "../app/plan";
+import { biggestPayment, lastKnownDay, monthlyLows } from "../app/plan";
 import { Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { dayName } from "./coming";
@@ -15,8 +16,11 @@ const SHORT = 4;
  * the jump on every payday. The tightest month is explained until another one is picked.
  */
 export function YearBars({ view, days, unsafe }: { view: AppView; days: Day[]; unsafe?: Day }) {
-  const { state, t, date } = view;
-  const months = useMemo(() => monthlyLows(state, days), [state, days]);
+  const { app, state, t, date } = view;
+  const last = lastKnownDay(app, state);
+  // Months after the last known payment would only repeat its balance, as if salaries were never paid again.
+  const end = last && unsafe && unsafe.date > last ? unsafe.date : last;
+  const months = useMemo(() => monthlyLows(state, end ? days.filter((day) => day.date <= end) : days), [state, days, end]);
   const tightest = months.reduce((low, day, i) => (day.low < months[low].low ? i : low), 0);
   const [picked, setPicked] = useState<number | null>(null);
   const at = Math.min(picked ?? tightest, months.length - 1);
@@ -34,9 +38,15 @@ export function YearBars({ view, days, unsafe }: { view: AppView; days: Day[]; u
     return [t(i === tightest ? "todayTightest" : "todayLeast", values), payment && t("todayGoesOut", { n: payment.name })].filter(Boolean).join(" ");
   };
 
+  const title = unsafe
+    ? t("tightestUnsafe", { m: minimum, d: dayName(view, unsafe.date) })
+    : last
+      ? t("leftOnDay", { d: dayName(view, last), a: formatMoney(Math.floor(checkDay(state, last).left)) })
+      : t("todayAbove", { m: minimum });
+
   return (
     <section className="year-bars" aria-labelledby="year-bars">
-      <h2 id="year-bars">{unsafe ? t("tightestUnsafe", { m: minimum, d: dayName(view, unsafe.date) }) : t("todayAbove", { m: minimum })}</h2>
+      <h2 id="year-bars">{title}</h2>
       <p>{t("todayMonths")} <span className="year-tap">{t("todayTap")}</span></p>
       <p className="year-picked">{about(at)}</p>
       <div
