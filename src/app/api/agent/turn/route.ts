@@ -51,15 +51,22 @@ const CARDS = new Set<ToolName>(["plan_break", "get_cash_flow", "get_goals", "fi
 /** Cards about one decision. They still fit when the model looked something else up as well. */
 const DECISIONS = new Set<ToolName>(["plan_break", "check_purchase", "draft_expense", "check_dispatch", "check_slow_week", "what_if"]);
 
+/** Tools whose options can be drawn side by side. */
+const COMPARABLE = new Set<ToolName>(["check_purchase", "what_if"]);
+const MOST_COMPARED = 3;
+
 /**
- * The one card that goes with an answer. A comparison of two things has none, because a card shows only one of them.
+ * The one card that goes with an answer. A comparison shows every option side by side, or nothing if the page can't draw that.
  * A general card has its own headline, so it only appears when it is the whole answer.
  */
 function cardFor(runs: ToolRun[]) {
   const done = runs.filter((run) => CARDS.has(run.tool) && run.result.status === "ok" && (DECISIONS.has(run.tool) || runs.length === 1));
   const last = done.at(-1);
-  const compared = done.some((run) => run.tool === last?.tool && JSON.stringify(run.inputs) !== JSON.stringify(last.inputs));
-  return last?.result.status === "ok" && !compared ? { ...last, facts: last.result.facts } : undefined;
+  if (last?.result.status !== "ok") return undefined;
+  const options = [...new Map(done.filter(({ tool }) => tool === last.tool).map(({ inputs }) => [JSON.stringify(inputs), inputs])).values()];
+  const card = { ...last, facts: last.result.facts };
+  if (options.length === 1) return card;
+  return COMPARABLE.has(last.tool) ? { ...card, compared: options.slice(-MOST_COMPARED) } : undefined;
 }
 
 /** The sentence shown when the model's own wording can't be trusted. */
@@ -110,12 +117,13 @@ export async function POST(request: Request) {
         const card = cardFor(runs);
         if (card) {
           const { tool, inputs, facts } = card;
+          const compared = "compared" in card ? card.compared : undefined;
           const draft = toolCatalog.find(({ name }) => name === tool)?.effect === "draft";
-          emit({ type: draft ? "confirm" : "card", tool, inputs, facts, sample, referenceDate: state.today });
+          emit({ type: draft ? "confirm" : "card", tool, inputs, facts, compared, sample, referenceDate: state.today });
         }
         const text = outcome.kind === "answer" ? outcome.text
           // A change to the plan has no fixed sentence, so without a trusted one the question is asked again.
-          : card && card.tool !== "what_if" && fixedAnswer(card.tool, card.facts, language);
+          : card && !("compared" in card) && card.tool !== "what_if" && fixedAnswer(card.tool, card.facts, language);
         if (!text) throw new AgentError("The answer had numbers from nowhere.", true);
         emit({ type: "text", text, language, sample, beta, speech: signAnswer({ answer: text, language }) });
       } catch (error) {

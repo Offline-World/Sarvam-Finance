@@ -9,7 +9,7 @@ import { explainBalance, moneyOverview, tightestDayIn, unknownIds, whatIf } from
 import { forecast, HORIZON_MONTHS, isSafe } from "../lib/money/forecast";
 import { forecastSaving } from "../lib/money/goals";
 import { mostSaving } from "../lib/money/most-saving";
-import { comparePurchase, coversPrice, outlastsPay } from "../lib/money/purchase";
+import { comparePurchase, coversPrice, outlastsPay, PURPOSES } from "../lib/money/purchase";
 import { cashFlowSafety, monthlyTakeHome } from "../lib/money/safety";
 import { daysLater, monthlySurplus, savingIdeas } from "../lib/money/savings";
 import type { ConfirmedPayslip } from "../documents/payslip-figures";
@@ -80,6 +80,7 @@ const draft = z.strictObject({
 });
 const purchase = z.strictObject({
   price: amount,
+  purpose: z.enum(PURPOSES).optional().describe("What the screen should call it: go for a trip or an event they go to, give for a gift or money for someone, pay for a fee, a course or a service, buy for a thing. Always set it."),
   cheaperPrice: amount.optional(),
   emi: z.strictObject({
     months: z.number().int().min(1).max(120),
@@ -94,6 +95,7 @@ const purchase = z.strictObject({
 });
 
 const change = z.strictObject({
+  balanceToday: money.optional().describe("Only when they ask about having another amount in the bank than their plan says, such as \"if I had 25,000\"."),
   amounts: z.array(z.strictObject({ id, perMonth: money.nonnegative() })).max(20).optional()
     .describe("New total per month for income, bills or daily spending already in the plan. When they say stop, give up or cancel, use 0, even for something find_savings only suggests reducing."),
   newBill: z.strictObject({ amount, dayOfMonth: z.number().int().min(1).max(31).optional() }).optional().describe("A monthly cost that isn't in the plan yet."),
@@ -115,11 +117,11 @@ function hasIncome(state: MoneyState): boolean {
 const tools = {
   plan_break: defineTool({
     description: [
-      "Works out how to pay for something unplanned today, such as a hospital bill, a broken phone or an unexpected trip.",
+      "Works out how to pay for something unplanned that can't wait, today, such as a hospital bill or a broken phone.",
       "Returns how much can be covered, whether it comes from spare money, the emergency reserve or goals, any part that can't be covered, and the new goal dates.",
       "Choose type emergency for health and family, urgent for something that must be fixed soon, and treat for something fun.",
       "Examples: \"My father is in hospital, I need 20,000\", \"My bike broke down, 8,000 to repair\".",
-      "Not for something they are choosing to buy: use check_purchase.",
+      "Not for anything they are choosing to pay for, such as something to buy, a trip, a gift or a wedding: use check_purchase.",
     ].join(" "),
     effect: "preview",
     input: z.strictObject({ type: z.enum(["emergency", "urgent", "treat"]), amount, date }),
@@ -242,10 +244,11 @@ const tools = {
   }),
   check_purchase: defineTool({
     description: [
-      "Compares every way to buy one planned thing: pay today, wait, EMI, a cheaper version, or paying with spending cuts.",
+      "Compares every way to pay for one thing they are choosing: something to buy, a trip, a gift, a wedding or a course. Pay today, wait, EMI, a cheaper version, or paying with spending cuts.",
       "Returns options with the best one marked recommended. Each has whether it is safe, the total cost, the payment date, the lowest balance and how many days it delays each goal.",
       "Only the price is needed, because paying today and waiting are always compared. Add emi only when the person mentions one. If they mention no upfront amount, payToday is 0.",
-      "Examples: \"Can I buy a 40,000 phone?\", \"60,000 laptop on a 12 month EMI of 5,500?\". To compare two things, call it once for each.",
+      "Pass goalId only when that goal is for this same thing, because its money is then used. Pass payOn when they name a day or month.",
+      "Examples: \"Can I buy a 40,000 phone?\", \"Can I go on a 20,000 trip in February?\", \"60,000 laptop on a 12 month EMI of 5,500?\". To compare two things, call it once for each.",
       "Not for an emergency or repair: use plan_break.",
     ].join(" "),
     effect: "preview",
@@ -360,6 +363,7 @@ const tools = {
       "Tests a change to the plan and returns the next 12 months before and after it: money left each month, the tightest day, the first day below the minimum, and new goal dates.",
       "ifTheExtraMoneyIsAlsoSaved shows the goal dates when money freed by the change goes into savings.",
       "Examples: rent goes up by 3,000 (amounts: rent with its new total, from get_overview), stop the gym (amounts: gym with 0), a 30,000 bonus put into a goal (oneOff in 30,000 and moveToGoal 30,000), three months without a salary (monthsWithoutIncome 3), save 5,000 more (monthlySaving with the new total).",
+      "\"If I had 25,000 in the bank, could I pay 20,000 for a trip?\" is balanceToday 25,000 with oneOff out 20,000.",
       "Combine several changes in one call. To compare ideas, call it once for each.",
     ].join(" "),
     effect: "preview",

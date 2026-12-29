@@ -1,7 +1,7 @@
-import { formatMoney } from "@/i18n";
+import { formatMoney, type TextKey, type Values } from "@/i18n";
 import { forecast, type Day } from "@/lib/money/forecast";
 import { forecastSaving, type SavingForecast } from "@/lib/money/goals";
-import { comparePurchase, type PurchaseOption, type PurchaseRequest } from "@/lib/money/purchase";
+import { comparePurchase, type PurchaseOption, type PurchaseRequest, type Purpose } from "@/lib/money/purchase";
 import type { MoneyState } from "@/lib/money/types";
 import { monthlyLows } from "../app/plan";
 import type { AppView } from "../app/use-app";
@@ -11,6 +11,14 @@ export interface PurchaseCard extends PurchaseOption {
   saving: SavingForecast;
   /** The plan after buying. A goal whose money is used for the purchase is gone. */
   after: MoneyState;
+  purpose?: Purpose;
+}
+
+type Worded = "yesToday" | "buyOn" | "ifToday" | "ifOn" | "ifCuts" | "payNow" | "wait" | "onDate" | "withCuts";
+/** "Buy it on 2 March" for a phone, and "Go on 2 March" for a trip. */
+export function worded(t: AppView["t"], key: Worded, { purpose = "buy" }: { purpose?: Purpose }, values?: Values): string {
+  const found: TextKey = purpose === "buy" ? key : `${key}_${purpose}`;
+  return t(found, values);
 }
 
 export function purchaseCards(state: MoneyState, request: PurchaseRequest): PurchaseCard[] {
@@ -21,6 +29,7 @@ export function purchaseCards(state: MoneyState, request: PurchaseRequest): Purc
     const { cashPayments, pausedMonths, cuts } = option;
     return {
       ...option,
+      purpose: request.purpose,
       after,
       days: forecast(after, { payments: cashPayments, pausedMonths, cuts }),
       saving: forecastSaving(after, { pausedMonths }),
@@ -39,7 +48,9 @@ export function optionName(card: PurchaseCard, state: MoneyState, { t, date }: P
   const year = first.slice(0, 4) === state.today.slice(0, 4) ? undefined : "numeric";
   const d = date(first, { day: "numeric", month: "short", year });
   if (card.kind === "cheaper") return first === state.today ? t("cheaperNow") : t("cheaperOn", { d });
-  return t(card.kind, { d });
+  if (card.kind === "emi") return t("emi", { d });
+  // Waiting and saving up are both only a later day.
+  return worded(t, card.kind === "saveUp" ? "wait" : card.kind, card, { d });
 }
 
 /** "If you wait until 2 October 2027": one way to pay, as the start of what it leads to. */
@@ -48,15 +59,15 @@ export function ifTitle(card: PurchaseCard, state: MoneyState, { t, longDate }: 
   const d = longDate(first);
   switch (card.kind) {
     case "payNow":
-      return t("ifToday");
+      return worded(t, "ifToday", card);
     case "onDate":
-      return t("ifOn", { d });
+      return worded(t, "ifOn", card, { d });
     case "emi":
       return t("ifEmi", { d });
     case "cheaper":
       return first === state.today ? t("ifCheaperNow") : t("ifCheaperOn", { d });
     case "withCuts":
-      return t("ifCuts");
+      return worded(t, "ifCuts", card);
     default:
       return t("ifWait", { d });
   }
@@ -112,13 +123,13 @@ export function purchaseVerdict(
   if (!best) return [t("noSafe"), t("noOptions")];
   if (!best.safe) return [t("noSafe"), t("why_none")];
 
-  const buyOn = t("buyOn", { d: longDate(best.payments[0].date) });
+  const buyOn = worded(t, "buyOn", best, { d: longDate(best.payments[0].date) });
   const unsafeToday = cards.find((card) => card.kind === "payNow" && !card.safe);
   const because = (...reasons: string[]) =>
     [unsafeToday && optionReason(unsafeToday, view), ...reasons].filter(Boolean).join(" ");
   switch (best.kind) {
     case "payNow":
-      return [t("yesToday"), optionReason(best, view)];
+      return [worded(t, "yesToday", best), optionReason(best, view)];
     case "emi":
       return [t("onEmi"), because(optionReason(best, view))];
     case "withCuts":

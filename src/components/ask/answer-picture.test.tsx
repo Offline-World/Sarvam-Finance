@@ -4,6 +4,7 @@ import { translate, type TextKey, type Values } from "@/i18n";
 import { formatDate } from "@/i18n/format";
 import { runTool } from "@/agent/tools";
 import type { ShownRole } from "@/lib/money/roles";
+import { whatIf } from "@/lib/money/explain";
 import { sampleStateForRole } from "@/lib/money/samples";
 import type { Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
@@ -14,12 +15,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 /** The words of the picture an answer gets, as the assistant's tool and inputs would make it. */
-function words(role: ShownRole, tool: CardEvent["tool"], inputs: object): string {
-  const card = toCard({ type: "card", tool, inputs, facts: {}, sample: true, referenceDate: "2026-12-26" } as CardEvent, "");
+function words(role: ShownRole, tool: CardEvent["tool"], inputs: object, compared?: object[]): string {
+  const card = toCard({ type: "card", tool, inputs, facts: {}, compared, sample: true, referenceDate: "2026-12-26" } as CardEvent, "");
   const picture = (card as { picture?: Picture }).picture!;
   const view = {
     t: (key: TextKey, values?: Values) => translate("en", key, values), date: (on: string | null) => (on ? formatDate(on, "en", { year: true }) : ""),
-    language: "en", app: { role, orders: [] },
+    longDate: (on: string) => formatDate(on, "en"), language: "en", app: { role, orders: [] },
   } as unknown as AppView;
   const turn = { id: "t", state: sampleStateForRole(role) } as Turn;
   return renderToStaticMarkup(<AnswerPicture picture={picture} turn={turn} view={view} />).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -53,7 +54,7 @@ it("shows a change to the plan, and only the goals that move", () => {
 });
 
 it("fills in the same day as the tool when the model leaves it out", () => {
-  expect(words("me", "what_if", { oneOff: { direction: "out", amount: 12_000 } })).toMatch(/With that change, .+ ₹3,240/);
+  expect(words("me", "what_if", { oneOff: { direction: "out", amount: 12_000 } })).toMatch(/Pay ₹12,000 on 26 December ₹3,240 left/);
 });
 
 it("takes what the rider got as the whole payout, not as a cut", async () => {
@@ -71,4 +72,37 @@ it("says which plan the heading is about", () => {
   expect(pictureSubject({ kind: "dispatch", request: { date: "2027-01-08", changes: [{ id: "advance", amount: 25_000 }] } })).toBe("picChanged");
   expect(pictureSubject({ kind: "slowWeek", payout: 3_000 })).toBe("picSlow");
   expect(pictureSubject({ kind: "whatIf", change: {} })).toBe("picChanged");
+});
+
+const trip = (date: string, more: object = {}) => ({ oneOff: { direction: "out", amount: 20_000, date }, ...more });
+
+it("shows every way that was compared, what goes wrong first, on one year", () => {
+  const text = words("me", "what_if", {}, [trip("2027-02-01", { monthlySaving: 0 }), trip("2027-02-01"), trip("2027-02-01")]);
+  const unsafe = text.indexOf("Pay ₹20,000 on 1 February -₹1,820");
+  const safe = text.search(/Pay ₹20,000 on 1 February \+ Pause saving ₹[\d,]+ left/);
+  expect(unsafe).toBeGreaterThan(-1);
+  expect(safe).toBeGreaterThan(unsafe);
+  expect(text).toContain("Your balance, every day for a year");
+  expect(text).not.toContain("Priya’s idea");
+});
+
+it("compares monthly changes by what they leave each month", () => {
+  const text = words("me", "what_if", {}, [{ amounts: [{ id: "gym", perMonth: 0 }] }, { amounts: [{ id: "eating-out", perMonth: 3_867 }] }]);
+  expect(text).toMatch(/Left each month As planned ₹3,208 Gym at ₹0 a month ₹4,708 Eating out at ₹3,867 a month ₹4,20\d/);
+  expect(text).not.toMatch(/₹[\d,]+ left/);
+});
+
+it("adds a safe way when none that was asked about is", () => {
+  expect(words("me", "what_if", trip("2027-02-01"))).toMatch(/-₹1,820 .+ Priya’s idea: If you wait until 2 \w+ ₹[\d,]+ left/);
+});
+
+it("works from another bank balance when they ask about one", () => {
+  // ₹18,000 is in the bank and ₹10,240 of it is free, so ₹7,000 more makes ₹17,240 free.
+  expect(words("me", "what_if", trip("2026-12-26", { balanceToday: 25_000 }))).toMatch(/With ₹25,000 in the bank \+ Pay ₹20,000 on 26 December ₹2,240 left/);
+  expect(whatIf(sampleStateForRole("me"), { balanceToday: 25_000 })).toMatchObject({ before: { tightestDay: { amount: 15_240 } }, after: { tightestDay: { amount: 22_240 } } });
+});
+
+it("puts two things to pay for side by side", () => {
+  const text = words("me", "check_purchase", {}, [{ price: 40_000 }, { price: 5_000 }]);
+  expect(text).toMatch(/₹40,000: If you wait until .+ ₹5,000: If you buy today/);
 });

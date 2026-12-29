@@ -9,7 +9,7 @@ import type { Turn } from "../app/store";
 import { Button, Icon } from "../app/ui";
 import type { AppView } from "../app/use-app";
 import { AnswerPicture, pictureIsSafe, pictureSubject } from "./answer-picture";
-import type { PurchaseCard } from "./options";
+import { worded, type PurchaseCard } from "./options";
 import { poseFor, PriyaPose, type Pose } from "./priya-pose";
 import type { Failure } from "./understand";
 
@@ -42,14 +42,14 @@ function ReplyText({ text }: { text: string }) {
 
 /** The headline for one way to pay. */
 export function cardTitle(card: PurchaseCard, { t, longDate }: Pick<AppView, "t" | "longDate">): string {
-  if (card.kind === "payNow") return t(card.safe ? "yesToday" : "notToday");
+  if (card.kind === "payNow") return card.safe ? worded(t, "yesToday", card) : t("notToday");
   if (card.kind === "onDate" && !card.safe) return t("notOn", { d: longDate(card.payments[0].date) });
   // Another way may still be safe, so this only speaks for the one chosen.
   if (!card.safe) return `${t("falls")}.`;
   if (card.kind === "cheaper") return t("cheaper");
   if (card.kind === "emi") return t("onEmi");
   if (card.kind === "withCuts") return t("cutBack");
-  return t("buyOn", { d: longDate(card.payments[0].date) });
+  return worded(t, "buyOn", card, { d: longDate(card.payments[0].date) });
 }
 
 /**

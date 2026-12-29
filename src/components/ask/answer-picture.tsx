@@ -5,6 +5,7 @@ import { formatMoney, type TextKey } from "@/i18n";
 import { withDated } from "@/lib/money/dispatch";
 import { dispatchCheck, type DispatchRequest } from "@/lib/money/dispatch-check";
 import { whatIf, type Change } from "@/lib/money/explain";
+import type { PurchaseRequest } from "@/lib/money/purchase";
 import type { MoneyState } from "@/lib/money/types";
 import { missingPapers } from "@/lib/money/orders";
 import { compareSlowWeek } from "@/lib/money/slow-week";
@@ -14,6 +15,7 @@ import { paperNames } from "../dispatch/order";
 import { dispatchRows } from "../dispatch/rows";
 import type { Turn } from "../app/store";
 import type { AppView } from "../app/use-app";
+import { ChangesPicture, PurchasesPicture } from "./plans-picture";
 import { SignalMark } from "./signal-mark";
 import { SlowWeekPicture } from "./slow-week-picture";
 import "../dispatch/dispatch.css";
@@ -26,7 +28,10 @@ import "./answer-picture.css";
 export type Picture =
   | { kind: "dispatch"; request: DispatchRequest }
   | { kind: "slowWeek"; drop?: number; payout?: number }
-  | { kind: "whatIf"; change: Change };
+  | { kind: "whatIf"; change: Change }
+  /** Several changes, or several things to pay for, that were compared. */
+  | { kind: "ways"; changes: Change[] }
+  | { kind: "purchases"; requests: PurchaseRequest[] };
 
 export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn: Turn; view: AppView }) {
   switch (picture.kind) {
@@ -36,12 +41,20 @@ export function AnswerPicture({ picture, turn, view }: { picture: Picture; turn:
       return <SlowWeekPicture drop={picture.drop} payout={picture.payout} state={turn.state} view={view} />;
     case "whatIf":
       return <WhatIfPicture change={picture.change} state={turn.state} view={view} />;
+    case "ways":
+      return <ChangesPicture changes={picture.changes} state={turn.state} view={view} />;
+    case "purchases":
+      return <PurchasesPicture requests={picture.requests} state={turn.state} view={view} />;
   }
 }
 
 /** Whether what the picture shows keeps the person safe, from the same sums it is drawn from. */
 export function pictureIsSafe(picture: Picture, state: MoneyState): boolean | undefined {
   switch (picture.kind) {
+    // Each way has its own coin, so no one word fits them all.
+    case "ways":
+    case "purchases":
+      return undefined;
     case "dispatch": {
       const check = dispatchCheck(state, picture.request);
       return check.status === "ok" ? (check.facts.after ?? check.facts.before).short === 0 : undefined;
@@ -126,10 +139,13 @@ function WhatIfPicture({ change, state, view }: { change: Change; state: MoneySt
   const low = Math.min(0, ...amounts);
   const high = Math.max(1, ...amounts);
   const place = (amount: number) => (100 * (amount - low)) / (high - low);
+  // Paying for something once changes one stretch of the year, not each month, so the coins and the year say it best.
+  if (change.oneOff?.direction === "out") return <ChangesPicture changes={[change]} state={state} view={view} />;
   const goals = (saved ?? same).goals.filter(({ plannedDate, newDate }) => plannedDate !== newDate);
   return (
-    <figure className="picture">
-      {groups.map(({ name, minimum, rows }) => (
+    <figure className="picture is-ways">
+      <ChangesPicture changes={[change]} state={state} view={view} />
+      {groups.slice(0, 1).map(({ name, minimum, rows }) => (
         <section key={name} className="picture-compare">
           <h3>{name}</h3>
           {rows.map(({ amount, note }, i) => (
