@@ -70,8 +70,8 @@ export function WaysCard({ view, found: { found, movable, ways }, chosen, otherT
       </p>
       <Bars view={view} now={plans[0].payday.left} then={left} />
       <div className="pay-act">
-        <Button look={chosen ? "plain" : "main"} onClick={() => onChoose(chosen ? null : way.id)}>
-          {t(chosen ? "payStop" : "payUse")}
+        <Button look={chosen || !way.safe ? "plain" : "main"} onClick={() => onChoose(chosen ? null : way.id)}>
+          {t(chosen ? "payStop" : way.safe ? "payUse" : "payPreview")}
           {!chosen && <Icon name="next" size={22} />}
         </Button>
         <span className={`safety pay-tag ${way.safe ? "is-safe" : "is-unsafe"}`}>
@@ -79,7 +79,8 @@ export function WaysCard({ view, found: { found, movable, ways }, chosen, otherT
           {t(way.safe ? "paySafeOn" : "payNotSafeOn", { d: weekday(last.date) })}
         </span>
       </div>
-      <p className="small">{say(t("planAskSupplier"), t("payOnlyShows"))}</p>
+      {!way.safe && <p className="error">{t("payPreviewWarn")}</p>}
+      <p className="small">{say(way.safe && t("planAskSupplier"), t("payOnlyShows"))}</p>
     </article>
   );
 }
