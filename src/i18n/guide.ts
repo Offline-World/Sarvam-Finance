@@ -81,6 +81,22 @@ export const guide = {
   errTooLarge: "That amount is too large. Use ₹1,000 crore or less.",
   errUnderOne: "Use 0, or an amount of ₹1 or more.",
   askMinus: "The amount has a minus sign. Do you mean {a}?",
+
+  // Priya's questions for a rider and a shop
+  priyaQRole: "First, who are you? Do you get a monthly salary, deliver orders, or run a shop?",
+  priyaQWeek: "How much do you earn in a usual week?",
+  priyaWeekHint: "I’ll count it as paid every Monday.",
+  priyaQStaff: "How much will you pay your staff this time, in total?",
+  priyaQStaffDay: "On which date do you pay them?",
+  priyaQSupplier: "How much do you have to pay your supplier next?",
+  priyaQSupplierDay: "On which date do you pay the supplier?",
+  priyaQCustomer: "How much will a customer pay you next?",
+  priyaQCustomerDay: "On which date will that money come?",
+  priyaCustomer: "Customer payment",
+  priyaSayWeek: "You earn {a} in a usual week.",
+  priyaSayStaff: "You pay your staff {a} on {d}.",
+  priyaSaySupplier: "You pay your supplier {a} on {d}.",
+  priyaSayCustomer: "A customer pays you {a} on {d}.",
 } as const;
 
 export type GuideKey = keyof typeof guide;

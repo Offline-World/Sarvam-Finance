@@ -74,4 +74,20 @@ export const guide: Record<GuideKey, string> = {
   datesOk: "पैसा पूरा है",
   datesPhone: "फोन खरीदता है",
   datesPress: "रकम देखने के लिए महीने पर दबाएँ",
+
+  // Priya's questions for a rider and a shop
+  priyaQRole: "सबसे पहले, आप क्या करते हैं? महीने की सैलरी आती है, डिलीवरी करते हैं, या दुकान चलाते हैं?",
+  priyaQWeek: "आम तौर पर एक हफ़्ते में कितना कमाते हैं?",
+  priyaWeekHint: "मैं मानूँगी कि यह हर सोमवार को आता है।",
+  priyaQStaff: "इस बार अपने स्टाफ़ को कुल कितनी सैलरी देनी है?",
+  priyaQStaffDay: "उन्हें किस तारीख़ को देते हैं?",
+  priyaQSupplier: "सप्लायर को अगली बार कितना देना है?",
+  priyaQSupplierDay: "सप्लायर को किस तारीख़ को देना है?",
+  priyaQCustomer: "ग्राहक से आपको कितना मिलने वाला है?",
+  priyaQCustomerDay: "वह पैसा किस तारीख़ को आएगा?",
+  priyaCustomer: "ग्राहक से आने वाला पैसा",
+  priyaSayWeek: "आप आम तौर पर हफ़्ते में {a} कमाते हैं।",
+  priyaSayStaff: "स्टाफ़ को {d} को {a} देने हैं।",
+  priyaSaySupplier: "सप्लायर को {d} को {a} देने हैं।",
+  priyaSayCustomer: "ग्राहक से {d} को {a} आएँगे।",
 };

@@ -20,12 +20,7 @@ const DOORS: Record<ShownRole, { picture: StaticImageData; asks: TextKey; ownAsk
 };
 
 /** Three people to choose from. Each door opens the pages with that person's money, or with the reader's own numbers. */
-export function Doors({ t, language, onOwn }: {
-  t: AppView["t"];
-  language: Language;
-  /** Missing for a shop, whose numbers don't fit the form. */
-  onOwn?: () => void;
-}) {
+export function Doors({ t, language }: { t: AppView["t"]; language: Language }) {
   const isOwn = useOwnNumbers();
   return (
     <section className="doors" aria-labelledby="doors-title">
@@ -33,7 +28,6 @@ export function Doors({ t, language, onOwn }: {
         <h2 id="doors-title" className="home-title">{t("homeWhoTitle")}</h2>
         <p className="home-lead">{t("homeWhoLine")}</p>
       </div>
-      {onOwn && <button type="button" className="station-button doors-own" onClick={onOwn}>{t("own")}</button>}
       <ul className="doors-row">
         {SHOWN_ROLES.map((role) => {
           const { picture, asks, ownAsks, opens, page } = DOORS[role];

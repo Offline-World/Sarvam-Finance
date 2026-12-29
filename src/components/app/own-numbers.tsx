@@ -122,6 +122,8 @@ export function ownApp(app: AppState, core: Core): AppState {
     edited: true,
     entries: [],
     core,
+    // The shop in the sample has an order, which isn't theirs.
+    orders: [],
     papers: app.papers.filter((item) => !item.sample),
     businessPapers: app.businessPapers.filter((item) => !item.sample),
     // The plan is new, so no statement has set anything in it.

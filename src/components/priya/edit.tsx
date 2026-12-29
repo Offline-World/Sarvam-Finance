@@ -22,7 +22,12 @@ type Stage =
 const idOf = (target: Target) => (target.kind === "new" ? undefined : target.id);
 
 /** For a plan that is already there: say or tap what changed, see it, and only that one thing is changed. */
-export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) {
+export function Edit({ view, onClose, onDone = onClose }: {
+  view: AppView;
+  onClose: () => void;
+  /** After "That's all", when it should do more than close. */
+  onDone?: () => void;
+}) {
   const { app, t, language } = view;
   const [stage, setStage] = useState<Stage>({ at: "what", done: false });
   const [changed, setChanged] = useState<string>();
@@ -109,7 +114,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
       const meant = readChange(text, lines, language);
       if (meant) return "change" in meant ? confirm(meant.change) : howMuch(meant.needsAmount);
       // "No, that's all" to "Anything else?"
-      return (stage.done || changed !== undefined) && readYes(text) === false ? onClose() : unclear();
+      return (stage.done || changed !== undefined) && readYes(text) === false ? onDone() : unclear();
     }
     const target = stage.at === "much" ? stage.target : stage.change.target;
     // A correction, such as "no, 12,500", or a different line altogether.
@@ -157,7 +162,7 @@ export function Edit({ view, onClose }: { view: AppView; onClose: () => void }) 
               </li>
             ))}
           </ul>
-          <Button look="main" onClick={onClose}>{t("priyaFinish")}</Button>
+          <Button look="main" onClick={onDone}>{t("priyaFinish")}</Button>
         </div>
       </div>
     </Dialog>
