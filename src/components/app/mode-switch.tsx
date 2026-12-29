@@ -102,14 +102,12 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
                 {one === role && <HugeiconsIcon icon={Tick02Icon} size={26} strokeWidth={3} aria-hidden="true" className="icon" />}
               </button>
             ))}
-            {canUseOwn(app) && (
-              <Button look="main" onClick={() => {
-                setChoosing(false);
-                onOwn();
-              }}>
-                {t(app.mode === "own" ? "myNumbers" : "own")}
-              </Button>
-            )}
+            <Button look="main" onClick={() => {
+              setChoosing(false);
+              onOwn();
+            }}>
+              {t(app.mode === "own" ? "myNumbers" : "own")}
+            </Button>
             <p className="muted small">{t("modeNote")}</p>
           </div>
         </Dialog>
@@ -117,9 +115,6 @@ export function ModeSwitch({ view: { app, t }, onOwn }: { view: AppView; onOwn: 
     </>
   );
 }
-
-/** The form asks about a salary and bills, so a shop only sees it once it holds its own numbers. */
-const canUseOwn = ({ role, mode }: AppView["app"]) => role !== "business" || mode === "own";
 
 /** The black strip under the sign: whose money this is, and that it is made up. */
 export function ModeStrip({ view, onOwn }: { view: AppView; onOwn: () => void }) {
@@ -139,11 +134,9 @@ export function ModeStrip({ view, onOwn }: { view: AppView; onOwn: () => void })
           </>
         )}
       </p>
-      {canUseOwn(app) && (
-        <Button look="link" onClick={onOwn}>
-          {t(own ? "myNumbers" : "own")}
-        </Button>
-      )}
+      <Button look="link" onClick={onOwn}>
+        {t(own ? "myNumbers" : "own")}
+      </Button>
     </div>
   );
 }

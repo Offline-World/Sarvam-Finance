@@ -6,6 +6,7 @@ dialog:has(> .priya) {
 }
 
 .priya {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: min(620px, 82svh);
@@ -24,6 +25,46 @@ dialog:has(> .priya) {
 
 .priya-talk p {
   margin: 0;
+}
+
+/* In the corner on every one of her screens, so typing is always easy to find. */
+.priya .priya-manual {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 2px solid #111111;
+  background: #ffffff;
+  color: #111111;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.priya .priya-manual:is(:hover, :focus-visible) {
+  background: #111111;
+  color: #ffc80a;
+}
+
+/* Room for it above what is in the middle of that side. */
+@media (min-width: 760px) {
+  .priya .priya-plan,
+  .priya-who .priya-talk {
+    padding-top: 84px;
+  }
+}
+
+@media (max-width: 759px) {
+  .priya .priya-manual {
+    top: 12px;
+    right: 12px;
+    padding-inline: 14px;
+    font-size: 1rem;
+  }
+
+  .priya .priya-talk {
+    padding-top: 72px;
+  }
 }
 
 /* Only a question and three answers, so there is no board beside it. */

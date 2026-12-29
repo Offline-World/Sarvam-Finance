@@ -6,7 +6,8 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { languages, type Language, type TextKey } from "@/i18n";
 import { BalanceQuestion, useToday } from "./balance-question";
 import { Horizon } from "./horizon";
-import { OwnNumbers } from "./dialogs";
+import { unlockPlayer } from "@/voice/player";
+import { OwnNumbers, Priya } from "./dialogs";
 import { balanceIsOld, hideToast, replaceApp, sampleApp, switchRole, undo, update, useReturning, useStorageTrouble, useToast } from "./store";
 import { Button, Icon, Select, type IconName } from "./ui";
 import { Brand } from "./brand";
@@ -47,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const today = useToday();
   const returning = useReturning();
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState<"priya" | "own" | null>(null);
   const language = view.language;
   useEffect(() => {
     document.documentElement.lang = language;
@@ -62,7 +63,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const active = pages.findIndex(({ page }) => path.startsWith(`/${page}`));
   const label = (page: TextKey) => view.t(page);
 
-  const openOwn = () => setEditing(true);
+  /** Priya asks who someone is and builds their plan. With their own numbers already there, they can change them or go back to the sample. */
+  const openOwn = () => {
+    if (view.app.mode === "own") return setOpen("own");
+    // Phones only play sound that a tap started, and she speaks first.
+    unlockPlayer();
+    setOpen("priya");
+  };
 
   return (
     <div className="shell">
@@ -104,7 +111,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      {editing && <OwnNumbers onClose={() => setEditing(false)} />}
+      {open === "priya" && <Priya askRole onClose={() => setOpen(null)} />}
+      {open === "own" && <OwnNumbers onClose={() => setOpen(null)} />}
       <Toasts />
     </div>
   );

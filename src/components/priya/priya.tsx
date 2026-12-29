@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, formatMoney, type TextKey } from "@/i18n";
 import { recordingToAnswers } from "@/voice/recorder";
 import type { ShownRole } from "@/lib/money/roles";
-import { ownApp } from "../app/own-numbers";
+import { ownApp, OwnNumbers } from "../app/own-numbers";
 import { replaceApp, switchRole } from "../app/store";
 import { Button, Dialog } from "../app/ui";
 import { useApp, type AppView } from "../app/use-app";
@@ -72,27 +72,31 @@ function understood(step: Step, text: string): Given | undefined {
 
 export function Priya({ onClose, askRole = false }: {
   onClose: () => void;
-  /** On the home page nobody has said yet whose numbers these are, so she asks that first. */
+  /** On the home page, or from someone made up, nobody has said yet who they are, so she asks that first. */
   askRole?: boolean;
 }) {
   const view = useApp();
   const [asking, setAsking] = useState(askRole);
+  /** They chose the form. What they had told her goes into it. */
+  const [typing, setTyping] = useState<Given>();
+  if (typing) return <OwnNumbers onClose={onClose} start={typing} pickRole={askRole} />;
   if (asking)
     return (
       <Who
         view={view}
         onClose={onClose}
+        onManual={() => setTyping({})}
         onPick={(role) => {
           switchRole(role);
           setAsking(false);
         }}
       />
     );
-  return <Conversation view={view} onClose={onClose} fromHome={askRole} />;
+  return <Conversation view={view} onClose={onClose} fromHome={askRole} onManual={setTyping} />;
 }
 
 /** New numbers from the start, or changes to the ones already there. Saving a new plan doesn't switch from one to the other. */
-function Conversation({ fromHome, ...props }: { view: AppView; onClose: () => void; fromHome: boolean }) {
+function Conversation({ fromHome, ...props }: { view: AppView; onClose: () => void; fromHome: boolean; onManual: (given: Given) => void }) {
   const { app } = props.view;
   const router = useRouter();
   // From home, nobody has seen the sample as their own, so everyone without numbers starts from the first question.
@@ -110,7 +114,7 @@ function Conversation({ fromHome, ...props }: { view: AppView; onClose: () => vo
 }
 
 /** A few questions, a monthly amount for the goal, then everything read back. Nothing is saved before the last button. */
-function Talk({ view, onClose, greeted }: { view: AppView; onClose: () => void; /** She has already said who she is. */ greeted: boolean }) {
+function Talk({ view, onClose, onManual, greeted }: { view: AppView; onClose: () => void; onManual: (given: Given) => void; /** She has already said who she is. */ greeted: boolean }) {
   const { app, t, language } = view;
   // Saying everything in one go only works for a salary.
   const [role] = useState<ShownRole>(app.role);
@@ -335,6 +339,7 @@ function Talk({ view, onClose, greeted }: { view: AppView; onClose: () => void; 
           <p className="muted small">{t("priyaPrivate")}</p>
           <Button look="link" onClick={onClose}>{t("cancel")}</Button>
         </div>
+        <Button className="priya-manual" onClick={() => onManual(given)}>{t("priyaManual")}</Button>
       </div>
     </Dialog>
   );
