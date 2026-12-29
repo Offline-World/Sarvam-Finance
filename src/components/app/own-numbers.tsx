@@ -14,8 +14,8 @@ import { useApp, type AppView } from "./use-app";
 
 const usualBills: TextKey[] = ["billRent", "billPower", "billPhone"];
 
-/** Days after payday, staying within day 28 so it exists in every month. */
-const afterPayday = (payday: number, days: number) => ((payday + days - 1) % 28) + 1;
+/** Days after payday, staying within day 28 so it exists in every month. After a payday at the end of a month it is early in the next one. */
+const afterPayday = (payday: number, days: number) => (payday + days <= 28 ? payday + days : days);
 
 /** An empty box counts as 0. Text that isn't a number gives NaN, which no check lets through. */
 const amountIn = (form: FormData, name: string) =>

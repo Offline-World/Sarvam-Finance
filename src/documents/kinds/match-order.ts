@@ -16,7 +16,7 @@ export function normalizeOrderRef(raw: string | null | undefined): string {
  * Matches a confirmed business paper to an existing order by `orderNumber`,
  * or (for a delivery proof) by `invoiceNumber` against the order's invoice
  * (`invoiceNumbersByPaperId[paper.paperId]` or `paper.paperId` as fallback).
- * Returns `null` if no unambiguous match is found.
+ * Returns `null` if no unambiguous match is found, or if a delivery proof names another invoice than the order's.
  */
 export function findMatchingOrder(
   reading: BusinessPaperReading,
@@ -26,7 +26,7 @@ export function findMatchingOrder(
   const orderRef = normalizeOrderRef(reading.orderNumber);
   if (orderRef) {
     const byOrder = orders.filter((order) => normalizeOrderRef(order.id) === orderRef);
-    if (byOrder.length === 1) return byOrder[0];
+    if (byOrder.length === 1) return namesAnotherInvoice(reading, byOrder[0], invoiceNumbersByPaperId) ? null : byOrder[0];
     if (byOrder.length > 1) return null;
   }
 
@@ -48,6 +48,15 @@ export function findMatchingOrder(
   }
 
   return null;
+}
+
+/** A signed proof for one invoice says nothing about another, even with the right order number on it. */
+function namesAnotherInvoice(reading: BusinessPaperReading, order: Order, invoiceNumbersByPaperId?: Readonly<Record<string, string>>): boolean {
+  if (reading.kind !== "delivery_proof") return false;
+  const invoice = order.papers.find(({ kind }) => kind === "invoice");
+  const known = normalizeOrderRef((invoice?.paperId && invoiceNumbersByPaperId?.[invoice.paperId]) || invoice?.number);
+  const named = normalizeOrderRef(reading.invoiceNumber);
+  return known !== "" && named !== "" && known !== named;
 }
 
 export interface AttachPaperResult {

@@ -1,10 +1,11 @@
 import type { BusinessPaperReading, PayoutStatementReading } from "@/documents/kinds/reading-types";
 import { attachConfirmedPaperToOrders, findMatchingOrder } from "@/documents/kinds/match-order";
-import { sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
+import { laterBy, sampleDeliveryProof, sampleInvoice, samplePurchaseOrder } from "@/documents/kinds/samples";
 import type { ReadFailure } from "@/documents/read-payslip";
 import { MAX_FILE_BYTES } from "@/documents/upload";
 import type { TextKey } from "@/i18n";
 import { isHeld, missingPapers, syncHeldPayments, withPaperStatus, type Order, type OrderPaperKind } from "@/lib/money/orders";
+import { weeksOn } from "@/lib/money/samples";
 import { fitToSend } from "../app/payslip";
 import { getApp, newId, update, type AppState, type BusinessField, type BusinessPaper } from "../app/store";
 import type { AppView } from "../app/use-app";
@@ -52,7 +53,7 @@ const samples: Record<OrderPaperKind, () => BusinessPaperReading> = {
 };
 
 export const sampleBusinessPaper = (kind: OrderPaperKind, title: string): BusinessPaper => ({
-  ...businessPaper(kind, title, samples[kind]()),
+  ...businessPaper(kind, title, laterBy(weeksOn(getApp().core.today), samples[kind]())),
   sample: true,
   read: false,
 });
@@ -77,9 +78,14 @@ const payable = ({ orders, core }: AppState) =>
 const orderUsing = (app: AppState, id: string) =>
   payable(app).find(({ papers }) => papers.some(({ paperId }) => paperId === id));
 
+/** The number on each confirmed invoice, so a delivery proof for another invoice isn't taken for this one. */
+const invoiceNumbers = ({ businessPapers }: AppState): Record<string, string> =>
+  Object.fromEntries(businessPapers.flatMap(({ id, kind, status, fields }) =>
+    (kind === "invoice" && status === "ready" && fields.invoiceNumber ? [[id, fields.invoiceNumber]] : [])));
+
 function orderFor(app: AppState, paper: BusinessPaper): Order | null {
   const reading = readingOf(paper);
-  return reading && findMatchingOrder(reading, payable(app));
+  return reading && findMatchingOrder(reading, payable(app), invoiceNumbers(app));
 }
 
 function setOrders(draft: AppState, changed: Order[]) {
@@ -89,7 +95,7 @@ function setOrders(draft: AppState, changed: Order[]) {
 
 function attach(draft: AppState, paper: BusinessPaper) {
   const reading = readingOf(paper);
-  if (reading) setOrders(draft, attachConfirmedPaperToOrders(reading, paper.id, payable(draft)).orders);
+  if (reading) setOrders(draft, attachConfirmedPaperToOrders(reading, paper.id, payable(draft), invoiceNumbers(draft)).orders);
 }
 
 /** The order that used this paper waits for one again, unless another confirmed paper of the same kind can stand in. */

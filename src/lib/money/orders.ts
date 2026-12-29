@@ -9,6 +9,8 @@ export interface OrderPaper {
   kind: OrderPaperKind;
   status: "have" | "missing";
   paperId?: string;
+  /** The number on it, when it is known. */
+  number?: string;
   owner: string;
 }
 
@@ -47,7 +49,8 @@ export function withPaperStatus(
     papers: order.papers.map((paper) => {
       if (paper.kind !== kind) return paper;
       if (status === "have") {
-        return paperId !== undefined ? { ...paper, status, paperId } : { ...paper, status };
+        // A new paper has a number of its own.
+        return paperId !== undefined ? { kind: paper.kind, status, paperId, owner: paper.owner } : { ...paper, status };
       }
       return { kind: paper.kind, status, owner: paper.owner };
     }),
@@ -76,7 +79,7 @@ export function sampleOrders(): Order[] {
       buyerLanguage: "te",
       papers: [
         { kind: "purchase_order", status: "have", owner: "Sample Stores" },
-        { kind: "invoice", status: "have", owner: "The shop" },
+        { kind: "invoice", status: "have", number: "INV-204", owner: "The shop" },
         { kind: "delivery_proof", status: "missing", owner: "Delivery partner" },
       ],
     },

@@ -69,8 +69,13 @@ function split(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Each amount in the words, in order, and the words that belong to none. */
+/** "-10,000", "₹-10,000" or "minus ten thousand". A range or a date has a digit before its dash. */
+const BELOW_ZERO = /(?<!\d\s*)(?<!\p{L})[-−–](?=₹|\d)|(?<!\p{L})(?:minus|माइनस|मायनस|మైనస్)(?!\p{L})/iu;
+
+/** Each amount in the words, in order, and the words that belong to none. Null when one can't be read for certain. */
 export function amountsIn(text: string): { amounts: number[]; rest: string[] } | null {
+  // Leaving out the sign would turn it into money they have.
+  if (BELOW_ZERO.test(plain(text))) return null;
   const words = split(text);
   const amounts: number[] = [];
   const rest: string[] = [];

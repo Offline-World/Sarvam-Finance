@@ -76,7 +76,7 @@ it("releases order 204 with the sample delivery proof, on Dispatch and after a r
 
   tab.papers.confirmBusinessPaper(sample.id, { fields: sample.fields, signed: true }, t);
   expectReleased(tab, sample.id);
-  expect(tab.result(sample.id)).toBe("Matched order 204. All its papers are here, so its payment is released.");
+  expect(tab.result(sample.id)).toBe("Matched order 204. All its papers are here, so your forecast now counts its payment. No money has moved.");
   expectReleased(await open(), sample.id);
 
   tab.store.undo();
@@ -183,7 +183,7 @@ it("keeps someone's own business papers when they start with their own numbers, 
   const id = tab.prove();
   const sample = tab.papers.sampleBusinessPaper("invoice", "Sample");
   tab.store.update((draft) => void draft.businessPapers.unshift(sample));
-  expect(tab.result(id)).toContain("released");
+  expect(tab.result(id)).toContain("your forecast now counts its payment");
 
   // Own numbers have no dated payments, so the sample's order has nothing to release.
   const { dated, ...core } = tab.store.getApp().core;
